@@ -106,7 +106,7 @@ button:disabled {
     text-align: left;
     padding-right: var(--space-10);
     color: var(--color-text-muted);
-    background-image: url("../assets/ui/chevron-down.svg");
+    background-image: url("../../assets/ui/chevron-down.svg");
     background-position: right var(--space-4) center;
     background-size: var(--space-3);
     background-repeat: no-repeat;
@@ -264,8 +264,8 @@ a:hover {
 }
 .category-grass-tint,
 .category-grass-light {
-    -webkit-mask-image: url("../assets/Isometric%20City/Roads%20and%20Grounds/tile_ground_grass.png");
-    mask-image: url("../assets/Isometric%20City/Roads%20and%20Grounds/tile_ground_grass.png");
+    -webkit-mask-image: url("../../assets/Isometric%20City/Roads%20and%20Grounds/tile_ground_grass.png");
+    mask-image: url("../../assets/Isometric%20City/Roads%20and%20Grounds/tile_ground_grass.png");
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
     -webkit-mask-size: 100% 100%;
@@ -562,7 +562,7 @@ a:hover {
     top: 23px;
     width: 12px;
     height: 8px;
-    background: url("../assets/ui/new-bubble-tail.svg") center / 12px 8px no-repeat;
+    background: url("../../assets/ui/new-bubble-tail.svg") center / 12px 8px no-repeat;
 }
 #building-labels {
     position: absolute;

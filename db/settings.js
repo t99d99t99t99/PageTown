@@ -5,7 +5,7 @@ import { storage, withWriteLock } from "./storage.js";
 export const DECORATION_DENSITIES = ["low", "normal", "high"];
 // "칸 여백": how many land cells each building gets (layout.js `SPACINGS`).
 export const LAND_SPACINGS = ["tight", "normal", "wide"];
-// Ground kinds under "타일" (homepage/background.js).
+// Ground kinds under "타일" (homepage/map/background.js).
 export const TILE_KINDS = ["dirt", "grass", "water", "mixed"];
 export const DEFAULT_EMPTY_SPACE_FILL = Object.freeze({
     mode: "tile",

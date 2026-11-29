@@ -1,4 +1,4 @@
-import { wallColorAdjustments } from "../../homepage/category-colors.js";
+import { wallColorAdjustments } from "../../homepage/map/category-colors.js";
 import { createMaskArchive } from "./mask-archive.js";
 import { createMaskEditor } from "./mask-editor.js";
 

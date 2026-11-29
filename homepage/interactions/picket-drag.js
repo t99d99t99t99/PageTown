@@ -3,8 +3,8 @@
 // land or back on its own cell leaves it where it was; it never moves to another land.
 // Decorations are not obstacles: they are laid out again around the picket's new cell.
 
+import { project, TILE_WIDTH } from "../map/layout.js";
 import { gridAt } from "./building-move.js";
-import { project, TILE_WIDTH } from "./layout.js";
 
 const MOVE_TOLERANCE = 4; // Moving the pressed pointer farther than this picks the picket up.
 
