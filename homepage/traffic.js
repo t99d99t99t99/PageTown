@@ -14,6 +14,9 @@ const CROSSWALK = 0.7; // stripes of a crosswalk tile next to a junction
 const LIGHT_SIDE = 0.46; // traffic lights stand on the outer half of the sidewalk
 const LIGHTS_SHARE = 0.3; // share of crosswalks that get traffic lights
 const LIGHT_ALONG = 0.22; // just behind the crosswalk stripes (0.25–0.35 towards the junction)
+// Walkers keep this far from a traffic light pole (about 7 px on screen, half a walker plus half a pole),
+// stepping toward the curb to pass it: the pole stands on the sidewalk they walk along.
+const LIGHT_CLEARANCE = 0.1;
 
 // Half the length and width of a car's ground footprint, in cells, for depth sorting.
 const CAR_HALF_LENGTH = 0.3;
@@ -177,7 +180,42 @@ export function createTraffic(container) {
             points.push(to);
         }
         if (Math.random() < PEDESTRIAN.pauseChance) points.at(-1).stop = between(PEDESTRIAN.pause);
-        return points;
+        return aroundLights(cell, points);
+    }
+
+    // Adds a sidestep to each leg of the route that would pass through a traffic light in `cell`.
+    function aroundLights(cell, points) {
+        const nearby = lights.filter(
+            ({ position }) => Math.floor(position.x) === cell.x && Math.floor(position.y) === cell.y,
+        );
+        if (!nearby.length) return points;
+        const result = [points[0]];
+        for (let i = 1; i < points.length; i++) {
+            const [from, to] = [points[i - 1], points[i]];
+            const [dx, dy] = [to.x - from.x, to.y - from.y];
+            const length = Math.hypot(dx, dy);
+            for (const { position: pole } of nearby) {
+                if (length < 1e-6) break;
+                const t = ((pole.x - from.x) * dx + (pole.y - from.y) * dy) / length ** 2;
+                const closest = { x: from.x + dx * t, y: from.y + dy * t };
+                const distance = Math.hypot(closest.x - pole.x, closest.y - pole.y);
+                if (t <= 0 || t >= 1 || distance >= LIGHT_CLEARANCE) continue;
+                // Away from the pole, or toward the middle of the road when walking straight at it.
+                const [nx, ny] =
+                    distance > 1e-6
+                        ? [(closest.x - pole.x) / distance, (closest.y - pole.y) / distance]
+                        : [cell.x + 0.5 - pole.x, cell.y + 0.5 - pole.y].map(
+                              (value, _, all) => value / Math.hypot(...all),
+                          );
+                const shift = LIGHT_CLEARANCE - distance;
+                const back = LIGHT_CLEARANCE / length;
+                for (const s of [Math.max(0, t - back), Math.min(1, t + back)]) {
+                    result.push({ x: from.x + dx * s + nx * shift, y: from.y + dy * s + ny * shift });
+                }
+            }
+            result.push(to);
+        }
+        return result;
     }
 
     // Car route through `cell`: one point in the right-hand lane, shifted for turns.
