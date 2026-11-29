@@ -18,6 +18,7 @@ import { isBookmarkEmoji } from "../shared/emoji/emoji-data.js";
 import { createEmojiPicker } from "../shared/emoji/emoji-picker.js";
 import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
 import { bookmarkNameError, categoryError, webUrl } from "../shared/validation.js";
+import { createAreaDrag } from "./interactions/area-drag.js";
 import { createBuildingDrag } from "./interactions/building-drag.js";
 import { layoutFingerprint, planMove, snapshotFromGroups } from "./interactions/building-move.js";
 import { createPicketDrag } from "./interactions/picket-drag.js";
@@ -318,7 +319,7 @@ function showTooltipCategory(category) {
 
 function showTooltip(bookmark, category, link) {
     // No detail card while a building is being dragged (focus can return mid-drag).
-    if (buildingDrag.isDragging() || picketDrag.isDragging() || camera.isInteracting()) return;
+    if (buildingDrag.isDragging() || picketDrag.isDragging() || areaDrag.isDragging() || camera.isInteracting()) return;
     if (activeLink && activeLink !== link) activeLink.removeAttribute("aria-describedby");
     activeLink = link;
     activeBookmark = bookmark;
@@ -767,6 +768,8 @@ async function arrangeCity(refit = false) {
 }
 // Layout the map last drew, used to preview and check a building move.
 let mapState = null;
+// Where each land is drawn right now (category id → area), so a redraw can slide lands from there.
+let displayedAreas = null;
 let lastGroups = [];
 let renderWaiting = false;
 
@@ -853,13 +856,98 @@ function commitPicket(categoryId, offset, swap) {
     });
 }
 
+// Saves a dragged land (and the lands that made room) exactly as the drag planned and showed it.
+// Cancels if storage no longer matches the map the drag started from (then that plan no longer holds).
+function commitAreaMove(result, fingerprint) {
+    return moveBookmark((savedCategories, savedBookmarks) => {
+        if (layoutFingerprint(savedCategories, savedBookmarks) !== fingerprint) return null;
+        const areas = new Map(result.plan.groups.map((group) => [String(group.category.id), group.area]));
+        const cells = new Map();
+        for (const group of result.plan.groups) for (const [id, cell] of group.cells) cells.set(String(id), cell);
+        return {
+            categories: savedCategories.map((item) => {
+                const area = areas.get(String(item.id));
+                return area ? { ...item, area: { x: area.x, y: area.y, w: area.w, h: area.h } } : item;
+            }),
+            bookmarks: savedBookmarks.map((item) => {
+                const cell = cells.get(String(item.id));
+                return cell ? { ...item, cell: { x: cell.x, y: cell.y } } : item;
+            }),
+        };
+    });
+}
+
+const areaDrag = createAreaDrag({
+    surface: $("city"),
+    world: $("world"),
+    canvas: $("canvas"),
+    getState: () => mapState,
+    canStart: () => !buildingDrag.isDragging() && !picketDrag.isDragging() && !document.querySelector("dialog[open]"),
+    onStart: hideTooltip,
+    // The city as it will be after the drop (or back as it is), the lands sliding over from where they
+    // were shown. The empty ground is painted everywhere meanwhile, so sliding lands leave no holes.
+    preview(result, movingId) {
+        const before = displayedAreas;
+        const groups = result ? result.plan.groups : lastGroups;
+        drawCity(groups, { movingId: null, showMoving: true, fillAll: true });
+        applyFilter();
+        slideLands(before, groups, movingId);
+    },
+    // The dragged land's copy already stands where it goes; the other lands slide from where they were.
+    async onEnd({ saved, previewed, movingId }) {
+        if (!saved && !previewed && !renderWaiting) return;
+        renderWaiting = false;
+        const before = displayedAreas;
+        await render();
+        slideLands(before, lastGroups, movingId);
+    },
+    commit: commitAreaMove,
+    toast,
+});
+
+// Slides every land whose place changed from its old place (`before`: category id → area) to where it
+// is drawn now, its road tiles along with it. A road tile goes with a land it borders, preferring one
+// that did not move, so roads between lands that stay put stay put too. `skipId` (the dragged land,
+// carried by its own copy) does not slide.
+function slideLands(before, groups, skipId) {
+    if (!before || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const offsets = groups.map((group) => {
+        const id = String(group.category.id);
+        const old = before.get(id);
+        if (!old || id === skipId) return { group, x: 0, y: 0 };
+        const from = project(old.x, old.y);
+        const to = project(group.area.x, group.area.y);
+        return { group, x: from.left - to.left, y: from.top - to.top };
+    });
+    const timing = { duration: 450, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
+    const slide = (node, { x, y }) => node.animate([{ translate: `${x}px ${y}px` }, { translate: "0 0" }], timing);
+    for (const offset of offsets) {
+        if (!offset.x && !offset.y) continue;
+        const id = CSS.escape(String(offset.group.category.id));
+        for (const node of $("world").querySelectorAll(`[data-category="${id}"]`))
+            if (!node.closest("#zones")) slide(node, offset);
+    }
+    for (const tile of $("ground").querySelectorAll(":scope > .tile[data-x]")) {
+        const x = Number(tile.dataset.x);
+        const y = Number(tile.dataset.y);
+        const bordering = offsets.filter(
+            ({ group: { area } }) => x >= area.x - 1 && x <= area.x + area.w && y >= area.y - 1 && y <= area.y + area.h,
+        );
+        if (!bordering.length || bordering.some((offset) => !offset.x && !offset.y)) continue;
+        slide(tile, bordering[0]);
+    }
+}
+
 let cameraBackgroundTimer;
 const camera = createMapCamera({
     surface: $("city"),
     canvas: $("canvas"),
     world: $("world"),
     canStart: () =>
-        !buildingDrag.isDragging() && !picketDrag.isDragging() && !document.querySelector(".drag-arming, dialog[open]"),
+        !buildingDrag.isDragging() &&
+        !picketDrag.isDragging() &&
+        !areaDrag.isDragging() &&
+        !document.querySelector(".drag-arming, dialog[open]"),
     onChange(view) {
         backgroundView = view;
         if (activeLink || !tooltip.hidden) hideTooltip();
@@ -955,8 +1043,9 @@ function groupRenderKey(group) {
     ]);
 }
 
-// Draws the city from planned groups. `preview` ({movingId, showMoving}) draws a still
-// copy for a building drag: the zoom, the category zones and the saved background stay.
+// Draws the city from planned groups. `preview` ({movingId, showMoving, fillAll}) draws a still
+// copy for a building or land drag: the zoom, the category zones and the saved background stay.
+// `fillAll` paints the empty ground under the lands and roads too (lands slide over it).
 function drawCity(groups, preview = null) {
     if (preview) drawnSignature = null;
     buildingIndex = new SpatialIndex();
@@ -1025,7 +1114,11 @@ function drawCity(groups, preview = null) {
     const { ground, zones, map, labels } = layers;
     const roads = planRoads(groups.map((group) => group.area));
     for (const road of roads) {
-        ground.append(groundTile(road.x, road.y, road.tile));
+        const tile = groundTile(road.x, road.y, road.tile);
+        // Its cell, so a land drag can carry the road tiles around a land (area-drag.js, slideLands).
+        tile.dataset.x = String(road.x);
+        tile.dataset.y = String(road.y);
+        ground.append(tile);
         tiles.push(road);
     }
     const land = new Set(tiles.map((road) => `${road.x},${road.y}`));
@@ -1041,17 +1134,18 @@ function drawCity(groups, preview = null) {
         traffic.update(tiles);
     }
     const background = element("div", "background-tiles");
-    drawBackground(background, land);
+    drawBackground(background, preview?.fillAll ? new Set() : land);
     ground.prepend(background);
     $("ground").replaceChildren(ground);
     if (!preview) $("zones").replaceChildren(zones);
     $("buildings").replaceChildren(map);
     $("building-labels").replaceChildren(labels);
+    displayedAreas = new Map(groups.map((group) => [String(group.category.id), group.area]));
 }
 
 async function render() {
     // Keep the map still under a dragged building or picket; redraw when the drag ends.
-    if (buildingDrag.isDragging() || picketDrag.isDragging()) {
+    if (buildingDrag.isDragging() || picketDrag.isDragging() || areaDrag.isDragging()) {
         renderWaiting = true;
         return;
     }
@@ -1069,7 +1163,7 @@ async function render() {
         openInNewTab = mapSettings.openInNewTab;
         emptySpaceFill = mapSettings.emptySpaceFill;
         traffic.setEnabled(mapSettings.cityAnimation);
-        if (buildingDrag.isDragging() || picketDrag.isDragging()) {
+        if (buildingDrag.isDragging() || picketDrag.isDragging() || areaDrag.isDragging()) {
             renderWaiting = true;
             return;
         }
@@ -1282,7 +1376,7 @@ window.addEventListener("resize", () => {
     backgroundFrame = requestAnimationFrame(() => {
         // During a drag the ground may show a planned map; the redraw after the drag fits it.
         const background = document.querySelector("#ground > .background-tiles");
-        if (background && !buildingDrag.isDragging()) drawBackground(background);
+        if (background && !buildingDrag.isDragging() && !areaDrag.isDragging()) drawBackground(background);
     });
 });
 // NEW stays until the user has seen it: bookmarks saved before this visit began are

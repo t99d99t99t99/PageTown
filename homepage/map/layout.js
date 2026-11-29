@@ -99,13 +99,13 @@ function blocks(a, b) {
     return overlaps(a, b) || doubleRoad(a, b);
 }
 
-function isFree(area, others) {
+export function isFree(area, others) {
     return others.every((other) => !blocks(area, other));
 }
 
 // Road rings of two areas meet when the areas are at most one cell apart on both axes
 // (corners included); three or more cells leave separate streets.
-function sharesRoad(a, b) {
+export function sharesRoad(a, b) {
     const [gx, gy] = gaps(a, b);
     return gx <= 1 && gy <= 1;
 }
@@ -205,7 +205,7 @@ function reconnect(groups, pinned) {
 }
 
 // Closest free position for a w*h area to the point (nearX, nearY).
-function findSpot(w, h, obstacles, nearX, nearY) {
+export function findSpot(w, h, obstacles, nearX, nearY) {
     let minX = Math.floor(nearX) - w;
     let maxX = Math.ceil(nearX);
     let minY = Math.floor(nearY) - h;
