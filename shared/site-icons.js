@@ -1,4 +1,4 @@
-import { isBookmarkEmoji } from "./emoji-data.js";
+import { isBookmarkEmoji } from "./emoji/emoji-data.js";
 import { webUrl } from "./validation.js";
 
 // Service workers cannot observe the system color scheme; defer missing values to a UI read.

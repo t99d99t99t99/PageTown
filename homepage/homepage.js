@@ -11,11 +11,11 @@ import {
     updateCity,
 } from "../db/db.js";
 import { DEFAULT_SETTINGS } from "../db/settings.js";
-import { buildingPicker } from "../shared/building-picker.js";
+import { buildingPicker } from "../shared/buildings/building-picker.js";
 import { categorySelect } from "../shared/category-select.js";
-import { createColorPicker } from "../shared/color-picker.js";
-import { isBookmarkEmoji } from "../shared/emoji-data.js";
-import { createEmojiPicker } from "../shared/emoji-picker.js";
+import { createColorPicker } from "../shared/colors/color-picker.js";
+import { isBookmarkEmoji } from "../shared/emoji/emoji-data.js";
+import { createEmojiPicker } from "../shared/emoji/emoji-picker.js";
 import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
 import { bookmarkNameError, categoryError, webUrl } from "../shared/validation.js";
 import { createBuildingDrag } from "./interactions/building-drag.js";

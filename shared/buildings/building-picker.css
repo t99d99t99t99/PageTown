@@ -1,4 +1,4 @@
-/* Building design strip (shared/building-picker.js). Same look as the popup's strip in popup/popup.css. */
+/* Building design strip (shared/buildings/building-picker.js). Same look as the popup's strip in popup/popup.css. */
 .building-selector {
     position: relative;
     overflow: hidden;

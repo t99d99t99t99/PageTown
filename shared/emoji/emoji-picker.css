@@ -35,7 +35,7 @@
     left: var(--spec-content-gap);
     width: 17px;
     height: 17px;
-    background: url("../assets/ui/emoji-search.svg") no-repeat center;
+    background: url("../../assets/ui/emoji-search.svg") no-repeat center;
     content: "";
     pointer-events: none;
 }

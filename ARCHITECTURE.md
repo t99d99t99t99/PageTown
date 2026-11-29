@@ -45,13 +45,16 @@
 | `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·도시 애니메이션·새 탭 열기·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
 | `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·취소(설정 취소·X·설정 버튼 다시 누르기) 시 복원, 장식 밀도·칸 여백, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
 | `homepage/panels/background-image.js` | 업로드 사진 검증 및 자동 압축. 긴 변 2560px·인코딩 결과 1MiB 이내를 목표로 WebP 화질과 해상도를 조절하고, 이미 목표 이내인 사진은 원본을 유지 |
-| `shared/` | 홈페이지 이름·URL 검증, 사이트 아이콘 URL 생성, 키보드로 조작할 수 있는 카테고리 선택 목록 |
-| `shared/building-designs.js` | 건물 5개 계열의 성장 에셋과 좌우 방향별 기본 디자인 10종. 팝업 선택·DB 검증·지도 렌더링이 공유 |
+| `shared/` | 홈페이지와 팝업, DB가 함께 쓰는 UI·데이터·검증 모듈 |
+| `shared/buildings/` | 건물 디자인 정의와 건물 선택 UI·스타일 |
+| `shared/colors/` | 공용 컬러피커 UI·스타일 |
+| `shared/emoji/` | 이모지 선택 UI·스타일·데이터·라이선스 |
+| `shared/buildings/building-designs.js` | 건물 5개 계열의 성장 에셋과 좌우 방향별 기본 디자인 10종. 팝업 선택·DB 검증·지도 렌더링이 공유 |
 | `shared/site-icons.js` | Chrome Favicon API 조회 URL 생성, 저장할 아이콘 URL 검증. 지도·호버 카드·카테고리 건물 목록이 함께 쓰는 대표 이모지(`bookmarkEmoji`)와 사이트 아이콘 주소(`bookmarkIconUrl`) 결정 |
-| `shared/building-picker.js`, `shared/building-picker.css` | 홈페이지 북마크 수정 창의 건물 디자인 선택 띠(좌우 화살표, 3개씩 표시, 카테고리 색 벽면 미리보기). 사용자 선택 변경은 `onChange`로 알리며 초기값 설정은 알리지 않음. 팝업은 아직 같은 모양의 자체 코드를 씀 |
-| `shared/color-picker.js`, `shared/color-picker.css` | 홈페이지와 팝업이 함께 쓰는 컬러피커 UI·스타일. 채도/밝기 드래그·방향키, 색조, HEX, Escape·바깥 클릭 닫기. 저장은 호출 화면에서 처리 |
-| `shared/emoji-picker.js`, `shared/emoji-picker.css` | 저장 팝업·홈페이지 북마크 수정 창의 대표 아이콘 선택창. 한국어·영어 검색, 최근 사용(선택기 인스턴스 동안 유지)과 사람·자연·음식·활동·여행·사물·기호·깃발 분류, 키보드 이동, 사이트 아이콘 복귀. 저장은 호출 화면에서 처리하며 `position` 콜백으로 배율이 적용된 대화상자 안의 위치를 계산할 수 있음 |
-| `shared/emoji-data.js`, `shared/emoji-LICENSE.txt` | Unicode Emoji 17.0의 기본 피부색 이모지와 CLDR 48 한국어 이름·영어 검색어, 허용 이모지 검증 및 데이터 라이선스 |
+| `shared/buildings/building-picker.js`, `shared/buildings/building-picker.css` | 홈페이지 북마크 수정 창의 건물 디자인 선택 띠(좌우 화살표, 3개씩 표시, 카테고리 색 벽면 미리보기). 사용자 선택 변경은 `onChange`로 알리며 초기값 설정은 알리지 않음. 팝업은 아직 같은 모양의 자체 코드를 씀 |
+| `shared/colors/color-picker.js`, `shared/colors/color-picker.css` | 홈페이지와 팝업이 함께 쓰는 컬러피커 UI·스타일. 채도/밝기 드래그·방향키, 색조, HEX, Escape·바깥 클릭 닫기. 저장은 호출 화면에서 처리 |
+| `shared/emoji/emoji-picker.js`, `shared/emoji/emoji-picker.css` | 저장 팝업·홈페이지 북마크 수정 창의 대표 아이콘 선택창. 한국어·영어 검색, 최근 사용(선택기 인스턴스 동안 유지)과 사람·자연·음식·활동·여행·사물·기호·깃발 분류, 키보드 이동, 사이트 아이콘 복귀. 저장은 호출 화면에서 처리하며 `position` 콜백으로 배율이 적용된 대화상자 안의 위치를 계산할 수 있음 |
+| `shared/emoji/emoji-data.js`, `shared/emoji/emoji-LICENSE.txt` | Unicode Emoji 17.0의 기본 피부색 이모지와 CLDR 48 한국어 이름·영어 검색어, 허용 이모지 검증 및 데이터 라이선스 |
 | `homepage/panels/google-account.js` | 계정 표시 전용 어댑터. 전달받은 이름·HTTPS 사진 URL을 표시하고 사진 부재·실패 시 기본 아바타로 복귀. 인증·권한·저장소 접근 없음 |
 | `homepage/panels/google-launcher.js` | Google Service 런처 편집(USER-MAIN-CATEGORY-008). `homepage.html`에 있는 앱 링크 27개를 런처 9칸과 **추가 앱** 목록 사이에서 옮김. 추가 앱을 런처 칸에 끌어다 놓으면 그 칸에 있던 앱과 서로 바꿈(나머지 앱은 제자리). 불러오기·저장은 콜백(`settings`의 `googleLauncher`)으로 받고 저장소에 직접 접근하지 않음 |
 | `homepage/panels/category-manager.js` | 카테고리 목록 패널. 건물명·도메인 검색(다중 단어·초성·공백/문자 정규화, 일치 강조, 50개씩 추가 표시, 키보드 조작), 선택한 카테고리 아래 건물 목록(호버·클릭은 `homepage.js`의 `hoverBuilding`·`selectBuilding`으로 지도 강조·상세 카드 고정), 생성·이름 수정·드래그 순서 이동·삭제 확인, 색상 칩이나 연필로 이름 수정 칸과 컬러피커를 함께 열기(카테고리 일반의 색상 칩은 컬러피커만), 수정 중 확인·취소, 휴지통 버튼으로 삭제 창 열기, 카테고리 강조 선택 |
@@ -79,8 +82,8 @@
 
 | 화면 | manifest 항목 | 불러오는 순서 |
 |---|---|---|
-| 새 탭 | `chrome_url_overrides.newtab` | `homepage/homepage.html` → `daisyui.generated.css`, `style.css`, `homepage.css`, `settings.css`, `shared/color-picker.css`, `shared/building-picker.css`, `shared/emoji-picker.css`, `homepage.js`(module) |
-| 팝업 | `action.default_popup` | `popup/popup.html` → `daisyui.generated.css`, `style.css`, `popup.css`, `shared/color-picker.css`, `shared/emoji-picker.css`, `popup.js`(module) |
+| 새 탭 | `chrome_url_overrides.newtab` | `homepage/homepage.html` → `daisyui.generated.css`, `style.css`, `homepage.css`, `settings.css`, `shared/colors/color-picker.css`, `shared/buildings/building-picker.css`, `shared/emoji/emoji-picker.css`, `homepage.js`(module) |
+| 팝업 | `action.default_popup` | `popup/popup.html` → `daisyui.generated.css`, `style.css`, `popup.css`, `shared/colors/color-picker.css`, `shared/emoji/emoji-picker.css`, `popup.js`(module) |
 
 ## 호출 관계
 
@@ -101,7 +104,7 @@ homepage/homepage.js ──> homepage/map/category-colors.js
 homepage/homepage.js ──> homepage/map/building-rules.js / homepage/map/building-appearance.js
 homepage/homepage.js ──> homepage/panels/category-manager.js / homepage/panels/google-account.js / homepage/panels/google-launcher.js
 homepage/panels/category-manager.js ──> homepage/interactions/category-reorder.js / homepage/interactions/building-reorder.js / homepage/panels/bookmark-search.js
-homepage/homepage.js ──> homepage/panels/settings-panel.js ──> db/db.js (settings, resetAllData) / shared/color-picker.js / homepage/panels/background-image.js
+homepage/homepage.js ──> homepage/panels/settings-panel.js ──> db/db.js (settings, resetAllData) / shared/colors/color-picker.js / homepage/panels/background-image.js
 homepage/homepage.js ──> homepage/map/traffic.js ──> homepage/map/layout.js (project, planRoads 결과의 칸·타일 이름)
 homepage/homepage.js ─┐
                       ├─> db/db.js ──> db/bookmark.js / db/category.js ──> db/storage.js
@@ -111,17 +114,17 @@ popup/popup.js ──> chrome.tabs.query / shared/site-icons.js (현재 탭 제�
 homepage/homepage.js ──> chrome.bookmarks.getTree → db/db.js (importChromeBookmarks)
 background.js ──> chrome.tabs.onUpdated / onActivated → db/db.js (저장된 사이트 파비콘 갱신)
 shared/site-icons.js ──> chrome.runtime.getURL (Chrome Favicon API 주소 생성)
-shared/site-icons.js ──> shared/emoji-data.js (저장된 대표 이모지 검증)
+shared/site-icons.js ──> shared/emoji/emoji-data.js (저장된 대표 이모지 검증)
 popup/popup.js ──> shared/category-select.js / shared/validation.js
-popup/popup.js / homepage/homepage.js ──> shared/emoji-picker.js ──> shared/emoji-data.js
-homepage/homepage.js ──> shared/emoji-data.js (수정 창의 저장된 이모지 초기값 검증)
-db/bookmark.js ──> shared/emoji-data.js (저장·수정할 이모지 검증)
+popup/popup.js / homepage/homepage.js ──> shared/emoji/emoji-picker.js ──> shared/emoji/emoji-data.js
+homepage/homepage.js ──> shared/emoji/emoji-data.js (수정 창의 저장된 이모지 초기값 검증)
+db/bookmark.js ──> shared/emoji/emoji-data.js (저장·수정할 이모지 검증)
 popup/popup.js / homepage/panels/category-manager.js ──> db/category.js (기본 카테고리 판별)
 popup/popup.js ──> homepage/map/category-colors.js (기존 카테고리 색상·새 카테고리 초기 색상)
 popup/popup.js ──> homepage/map/building-appearance.js (미리보기 벽면 마스크)
-popup/popup.js / homepage/homepage.js ──> shared/color-picker.js
-popup/popup.js / db/bookmark.js / homepage/map/building-rules.js / shared/building-picker.js ──> shared/building-designs.js
-homepage/homepage.js ──> shared/building-picker.js ──> homepage/map/building-appearance.js / homepage/map/category-colors.js (벽면 마스크·색)
+popup/popup.js / homepage/homepage.js ──> shared/colors/color-picker.js
+popup/popup.js / db/bookmark.js / homepage/map/building-rules.js / shared/buildings/building-picker.js ──> shared/buildings/building-designs.js
+homepage/homepage.js ──> shared/buildings/building-picker.js ──> homepage/map/building-appearance.js / homepage/map/category-colors.js (벽면 마스크·색)
 homepage/panels/category-manager.js ──> db/db.js
 homepage/homepage.js ──> shared/
 homepage/panels/category-manager.js / db/db.js / db/bookmark.js / db/category.js ──> shared/validation.js
@@ -191,7 +194,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 - `memo`: 글자 수 제한 없는 문자열 메모. 기존 데이터에 없으면 빈 메모로 표시합니다. 팝업에서는 최종 저장 버튼을 누를 때만 북마크와 함께 저장합니다.
 - `useEmoji`: 대표 아이콘으로 이모지를 쓸지 여부(boolean). 새 북마크의 기본값은 false이고, 필드가 없는 기존 북마크도 사이트 아이콘을 사용하는 것으로 해석합니다.
 - `emoji`: 선택한 이모지 문자열. 새 북마크의 기본값은 `😊`이며 `useEmoji`가 false여도 선택값을 보존합니다. 팝업의 아이콘 선택은 최종 저장 시 두 필드와 기존 `iconUrl`을 함께 저장하며, `BookmarkDB.add`와 `edit`는 타입 및 허용 이모지 목록을 검증합니다. `useEmoji`가 true이고 이모지가 유효하면 홈페이지 지도 라벨·호버 카드·카테고리 건물 목록에 해당 이모지를 텍스트로 표시합니다. 그 외에는 기존 사이트 아이콘 경로를 사용합니다.
-- `buildingDesign`: 선택적 디자인 ID (`blue-homes:a` 등). `shared/building-designs.js`의 ID를 `add`/`edit`에서 검증합니다. 선택한 계열과 방향을 성장·파손 단계에서도 유지하며, 필드가 없으면 ID 기반 규칙을 사용합니다. 데이터 호환을 위해 `cafe:a`·`pizza:a`도 허용하며 각각 카페·피자 가게의 외형 단계부터 표시합니다.
+- `buildingDesign`: 선택적 디자인 ID (`blue-homes:a` 등). `shared/buildings/building-designs.js`의 ID를 `add`/`edit`에서 검증합니다. 선택한 계열과 방향을 성장·파손 단계에서도 유지하며, 필드가 없으면 ID 기반 규칙을 사용합니다. 데이터 호환을 위해 `cafe:a`·`pizza:a`도 허용하며 각각 카페·피자 가게의 외형 단계부터 표시합니다.
 - `savedColorMode`: 저장 당시 시스템(`prefers-color-scheme`) 모드인 `"light"` 또는 `"dark"`. 신규 저장·Chrome 가져오기에서 기록합니다. 누락·빈 값·잘못된 값은 `BookmarkDB` 조회·변경 시 공통 쓰기 잠금 안에서 발견 당시 모드로 보정합니다. 모드를 읽을 수 없는 서비스 워커에서는 보정을 미룹니다. `updateCity`도 같은 잠금 안에서 보정된 북마크를 읽어 최초 지도 렌더부터 적용합니다. 정상 값은 보존합니다. 지도·상세 카드·카테고리 및 검색 목록·수정창의 파비콘 배경은 이 값이 dark이면 공용 어두운 배경 토큰을 사용하며 이모지는 제외합니다. 저장 팝업의 현재 탭 미리보기도 현재 모드를 사용합니다.
 - `iconUrl`: 선택 사항인 웹사이트 아이콘 URL. 저장 팝업은 현재 탭 파비콘 URL을 저장하고, 없으면 Chrome Favicon API 주소를 생성합니다. 기존 북마크는 `webprg-bookmarkmap-icon-backfill-v1` 표시를 두고 홈페이지 최초 실행에서 한 번 보정합니다. Chrome 북마크 API는 파비콘을 제공하지 않으므로 동기화한 URL을 Favicon API로 연결합니다. 탭에서 파비콘이 갱신되거나 페이지가 활성화되면 서비스 워커가 같은 URL의 저장된 북마크를 찾아 실제 파비콘 URL을 저장합니다. 아이콘 정보가 없거나 로딩이 실패하면 홈페이지 지도는 지구본 이모지를 표시합니다. 호버 카드는 사이트명 앞에 지도와 같은 아이콘 주소(`shared/site-icons.js`의 `bookmarkIconUrl`)를 표시하며, 불러온 뒤에 바꿔 깨진 이미지를 보이지 않고, 불러오지 못하면 확장 프로그램 아이콘(`assets/icons/icon32.png`)을 표시합니다.
 - `isNew`: 새로 저장한 건물의 NEW 표시. 건물을 호버·포커스하면 false로 저장합니다. 새 탭을 떠날 때(다른 탭으로 전환), 그 화면을 보기 시작한 시각보다 먼저 저장된 북마크도 false로 저장합니다. 따라서 새로 연 탭에서는 NEW가 보이고, 한 번 본 뒤 다시 들어오면 사라집니다. 기존 데이터에는 표시하지 않습니다.
@@ -232,7 +235,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 | 두 페이지 공통 색·크기 | `style.css` 변수 |
 | 새 Chrome API 사용 | `manifest.json` `permissions` (먼저 팀에 묻기) |
 
-- `shared/building-designs.js`는 계열별 성장 에셋과 선택 가능한 디자인을 정의하고, `building-rules.js`는 북마크의 디자인·방문 횟수·마지막 방문 시각으로 이미지를 결정합니다. 선택한 디자인이 없으면 ID 해시로 계열과 방향을 정합니다. 성장 단계와 파손 규칙, 사용·미사용 목록은 `BUILDING_FAMILIES.md`에 있습니다. 에셋은 원본 픽셀 크기로 그립니다(대부분 128px 폭, 일부 129~132px).
+- `shared/buildings/building-designs.js`는 계열별 성장 에셋과 선택 가능한 디자인을 정의하고, `building-rules.js`는 북마크의 디자인·방문 횟수·마지막 방문 시각으로 이미지를 결정합니다. 선택한 디자인이 없으면 ID 해시로 계열과 방향을 정합니다. 성장 단계와 파손 규칙, 사용·미사용 목록은 `BUILDING_FAMILIES.md`에 있습니다. 에셋은 원본 픽셀 크기로 그립니다(대부분 128px 폭, 일부 129~132px).
 - `building-appearance.js`는 알파 128 미만의 그림자·여백을 제외한 호버 윤곽을 이미지 URL별 Promise로 캐시합니다. 벽면 마스크는 `assets/wall-mask-buildings/wall-mask-<건물 이미지 파일명>` 규칙으로 정적 PNG를 연결하며, 디버그 페이지도 같은 경로를 사용합니다.
 - 집과 잔디는 카테고리 `color`로 착색합니다. 집은 정적 벽면 마스크에 색상층과 명도 보정층을 적용합니다. 상점 지붕 테두리·문틀·창틀·벽 접합부는 포함하고 유리·문짝·벽돌 줄눈은 제외하며, 파손 얼룩과 모서리는 벽면에 포함합니다. 검정 보정층의 불투명도는 0.6 이하로 제한해 원본 명암 차이를 최소 40% 남깁니다. 홈페이지와 디버그 페이지가 같은 `wallColorAdjustments`를 사용합니다. 잔디는 `category-colors.js`에서 채도·명도를 보정한 뒤 색상층과 명도 보정층을 적용합니다. 구역 강조는 카테고리 색으로 채운 영역으로 표시합니다.
 - 잔디는 모든 카테고리에서 `tile_ground_grass.png` 한 장을 쓰고, 카테고리 색으로 착색합니다.

@@ -1,5 +1,5 @@
-import { buildingDesignById } from "../shared/building-designs.js";
-import { isBookmarkEmoji } from "../shared/emoji-data.js";
+import { buildingDesignById } from "../shared/buildings/building-designs.js";
+import { isBookmarkEmoji } from "../shared/emoji/emoji-data.js";
 import { currentColorMode, isSiteIconUrl } from "../shared/site-icons.js";
 import { bookmarkNameError, webUrl } from "../shared/validation.js";
 import { storage, withWriteLock } from "./storage.js";
