@@ -3,8 +3,8 @@
 // EXPAND_MS, then that land's expansion slots appear; only over a slot is the whole map redrawn
 // as it will be after the drop. The move is saved only when released on a valid cell.
 
+import { project, TILE_HEIGHT, TILE_WIDTH } from "../map/layout.js";
 import { gridAt, planMove, resolveDrop, slotsOf } from "./building-move.js";
-import { project, TILE_HEIGHT, TILE_WIDTH } from "./layout.js";
 
 const HOLD_MS = 400; // Proposed value; adjust after user testing.
 const MOVE_TOLERANCE = 6; // Moving the pressed pointer farther than this picks up at once.

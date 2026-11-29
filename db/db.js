@@ -1,5 +1,5 @@
 import { createDemoData } from "../demo/seed-data.js";
-import { siteIconUrlForPage } from "../shared/site-icons.js";
+import { currentColorMode, siteIconUrlForPage } from "../shared/site-icons.js";
 import { webUrl } from "../shared/validation.js";
 import { BookmarkDB } from "./bookmark.js";
 import { CategoryDB, GENERAL_CATEGORY_NAME, generalCategoryFirst, isGeneralCategory } from "./category.js";
@@ -148,6 +148,7 @@ export async function importChromeBookmarks(tree) {
                     name: node.title?.trim() || url.hostname,
                     category: category.id,
                     savedAt: node.dateAdded ?? Date.now(),
+                    savedColorMode: currentColorMode(),
                     lastVisitedAt: Date.now(),
                     clickCount: 0,
                     isNew: true,
@@ -262,6 +263,7 @@ export async function updateCity(planner) {
     await ready;
     return withWriteLock(async () => {
         const data = await storage.get({ [BOOKMARK_DB_KEY]: [], [CATEGORY_DB_KEY]: [] });
+        data[BOOKMARK_DB_KEY] = await bookmarks.readBookmarks();
         const reassigned = assignUncategorized(data);
         const result = planner(generalCategoryFirst(data[CATEGORY_DB_KEY]), data[BOOKMARK_DB_KEY]);
         const { areas, cells } = result.plan.changed;

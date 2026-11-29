@@ -1,6 +1,6 @@
-import { BUILDING_FAMILIES, buildingDesignById } from "../shared/building-designs.js";
+import { BUILDING_FAMILIES, buildingDesignById } from "../../shared/building-designs.js";
 
-export { BUILDING_FAMILIES } from "../shared/building-designs.js";
+export { BUILDING_FAMILIES } from "../../shared/building-designs.js";
 
 // Pure appearance rules: bookmark family and variation, visit-count growth, disrepair.
 const BUILDING_DIR = "../assets/Isometric City/Buildings/";

@@ -16,24 +16,29 @@ import { categorySelect } from "../shared/category-select.js";
 import { createColorPicker } from "../shared/color-picker.js";
 import { isBookmarkEmoji } from "../shared/emoji-data.js";
 import { createEmojiPicker } from "../shared/emoji-picker.js";
-import { bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
+import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
 import { bookmarkNameError, categoryError, webUrl } from "../shared/validation.js";
-import { BACKGROUND_OVERSCAN, paintBackground } from "./background-renderer.js";
-import { applyPreparedWallMask, buildingVisualBounds, prepareBuildingAppearance } from "./building-appearance.js";
-import { createBuildingDrag } from "./building-drag.js";
-import { layoutFingerprint, planMove, snapshotFromGroups } from "./building-move.js";
-import { buildingTexture, isDamaged } from "./building-rules.js";
-import { assignCategoryColors, colors, grassAppearanceForCategory, wallColorAdjustments } from "./category-colors.js";
-import { categoryManager } from "./category-manager.js";
-import { decorationsFor, yardFor } from "./decorations.js";
-import { setGoogleAccount } from "./google-account.js";
-import { createGoogleLauncher } from "./google-launcher.js";
-import { planCity, planRoads, project, setLandSpacing, TILE_HEIGHT, TILE_WIDTH } from "./layout.js";
-import { createMapCamera } from "./map-camera.js";
-import { createPicketDrag } from "./picket-drag.js";
-import { createSettingsPanel } from "./settings-panel.js";
-import { SpatialIndex } from "./spatial-index.js";
-import { createTraffic } from "./traffic.js";
+import { createBuildingDrag } from "./interactions/building-drag.js";
+import { layoutFingerprint, planMove, snapshotFromGroups } from "./interactions/building-move.js";
+import { createPicketDrag } from "./interactions/picket-drag.js";
+import { BACKGROUND_OVERSCAN, paintBackground } from "./map/background-renderer.js";
+import { applyPreparedWallMask, buildingVisualBounds, prepareBuildingAppearance } from "./map/building-appearance.js";
+import { buildingTexture, isDamaged } from "./map/building-rules.js";
+import {
+    assignCategoryColors,
+    colors,
+    grassAppearanceForCategory,
+    wallColorAdjustments,
+} from "./map/category-colors.js";
+import { decorationsFor, yardFor } from "./map/decorations.js";
+import { planCity, planRoads, project, setLandSpacing, TILE_HEIGHT, TILE_WIDTH } from "./map/layout.js";
+import { createMapCamera } from "./map/map-camera.js";
+import { SpatialIndex } from "./map/spatial-index.js";
+import { createTraffic } from "./map/traffic.js";
+import { categoryManager } from "./panels/category-manager.js";
+import { setGoogleAccount } from "./panels/google-account.js";
+import { createGoogleLauncher } from "./panels/google-launcher.js";
+import { createSettingsPanel } from "./panels/settings-panel.js";
 
 // Canvas region the city is fitted into (left of the category panel).
 const MAP_AREA = { left: 24, top: 200, width: 1400, height: 800 };
@@ -133,6 +138,7 @@ const DEFAULT_SITE_ICON = "../assets/icons/icon32.png";
 let tooltipIconLoad = null;
 function showTooltipIcon(bookmark) {
     const icon = $("tooltip-icon");
+    applyBookmarkIconMode(icon, bookmark);
     tooltipIconLoad = null; // an earlier, slower load must not replace this one
     const emoji = bookmarkEmoji(bookmark);
     if (emoji) {
@@ -503,6 +509,7 @@ function createBuilding(bookmark, category, cell, labels, interactive = true) {
     const light = element("span", "building-wall-light");
     applyWallColor(tint, light, category.color, texture.size);
     const siteIcon = element("span", "building-icon");
+    applyBookmarkIconMode(siteIcon, bookmark);
     siteIcon.setAttribute("aria-hidden", "true");
     siteIcon.dataset.category = category.id;
     siteIcon.style.left = `${position.left}px`;
@@ -1326,6 +1333,7 @@ let editEmoji = "😊";
 function renderEditIcon() {
     const preview = $("edit-icon-preview");
     preview.replaceChildren();
+    applyBookmarkIconMode(preview, { ...editingBookmark, useEmoji: editUseEmoji });
     if (editUseEmoji) {
         preview.textContent = editEmoji;
         return;

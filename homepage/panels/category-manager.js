@@ -1,10 +1,10 @@
-import { isGeneralCategory } from "../db/category.js";
-import { bookmarks, categories, deleteCategory, mergeCategory } from "../db/db.js";
-import { bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
-import { categoryError } from "../shared/validation.js";
+import { isGeneralCategory } from "../../db/category.js";
+import { bookmarks, categories, deleteCategory, mergeCategory } from "../../db/db.js";
+import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../../shared/site-icons.js";
+import { categoryError } from "../../shared/validation.js";
+import { buildingReorder } from "../interactions/building-reorder.js";
+import { categoryReorder } from "../interactions/category-reorder.js";
 import { createBookmarkSearch, searchHighlightRanges } from "./bookmark-search.js";
-import { buildingReorder } from "./building-reorder.js";
-import { categoryReorder } from "./category-reorder.js";
 
 const $ = (id) => document.getElementById(id);
 function node(tag, cls, text) {
@@ -172,6 +172,7 @@ export function categoryManager({
         select.setAttribute("aria-pressed", "false");
         select.title = bookmark.name;
         const badge = node("span", "building-row-icon");
+        applyBookmarkIconMode(badge, bookmark);
         const emoji = bookmarkEmoji(bookmark);
         badge.setAttribute("aria-hidden", "true");
         if (emoji) badge.textContent = emoji;

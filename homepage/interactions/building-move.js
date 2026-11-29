@@ -7,7 +7,7 @@
 // other area beyond that line shifts one cell away. The edited layout is normalised with
 // layout.js `planCity`, so the preview, the saved result and later renders all agree.
 
-import { planCity, TILE_HEIGHT, TILE_WIDTH } from "./layout.js";
+import { planCity, TILE_HEIGHT, TILE_WIDTH } from "../map/layout.js";
 
 const same = (a, b) => a && b && a.x === b.x && a.y === b.y;
 const inside = (area, cell) =>

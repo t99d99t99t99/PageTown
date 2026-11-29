@@ -1,5 +1,5 @@
-import { applyPreparedWallMask } from "../homepage/building-appearance.js";
-import { wallColorAdjustments } from "../homepage/category-colors.js";
+import { applyPreparedWallMask } from "../homepage/map/building-appearance.js";
+import { wallColorAdjustments } from "../homepage/map/category-colors.js";
 import { BUILDING_DESIGNS } from "./building-designs.js";
 
 // Building design strip with left/right arrows: three designs at a time, the selected one highlighted.

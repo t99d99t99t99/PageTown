@@ -1,6 +1,16 @@
 import { isBookmarkEmoji } from "./emoji-data.js";
 import { webUrl } from "./validation.js";
 
+// Service workers cannot observe the system color scheme; defer missing values to a UI read.
+export function currentColorMode() {
+    if (typeof globalThis.matchMedia !== "function") return undefined;
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+export function applyBookmarkIconMode(element, bookmark) {
+    element.classList.toggle("favicon-dark", !bookmarkEmoji(bookmark) && bookmark.savedColorMode === "dark");
+}
+
 export function siteIconUrlForPage(pageUrl, size = 32) {
     const normalizedPageUrl = webUrl(pageUrl);
     if (!globalThis.chrome?.runtime?.getURL || !normalizedPageUrl) return "";
