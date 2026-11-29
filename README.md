@@ -83,7 +83,7 @@ VS Code를 쓰면 Biome 확장을 설치해 저장할 때 자동으로 맞출 �
 ### 카테고리 목록 아이콘
 
 - 디자인 원본: Figma 화면명세(11.19) `Components / Main Map`의 `Icon / Search`, `Main / Reorder Button`, `Main / Category List Item`
-- 파일: `assets/ui/search.svg`(17×17px), `clear-search.svg`(17×17px), `drag-handle-row.svg`(8×3px, 드래그 손잡이의 점 두 개 한 줄 — 세 줄을 2px 간격으로 쌓아 32×32 손잡이를 만듦), `edit.svg`(20×20px), `delete.svg`(18×18px, 빨간 선). 카테고리 아이콘(쌓인 타일 3장)은 `homepage/category-manager.js`가 SVG로 그립니다.
+- 파일: `assets/ui/search.svg`(17×17px), `clear-search.svg`(17×17px), `drag-handle-row.svg`(8×3px, 드래그 손잡이의 점 두 개 한 줄 — 세 줄을 2px 간격으로 쌓아 32×32 손잡이를 만듦), `edit.svg`(20×20px), `delete.svg`(18×18px, 빨간 선). 카테고리 아이콘(쌓인 타일 3장)은 `homepage/panels/category-manager.js`가 SVG로 그립니다.
 
 ### 팝업 건물 선택 화살표
 

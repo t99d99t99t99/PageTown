@@ -1,8 +1,8 @@
 import { Bookmark } from "../db/bookmark.js";
 import { Category, isGeneralCategory } from "../db/category.js";
 import { bookmarks, categories } from "../db/db.js";
-import { applyPreparedWallMask } from "../homepage/building-appearance.js";
-import { assignCategoryColors, colors, wallColorAdjustments } from "../homepage/category-colors.js";
+import { applyPreparedWallMask } from "../homepage/map/building-appearance.js";
+import { assignCategoryColors, colors, wallColorAdjustments } from "../homepage/map/category-colors.js";
 import { BUILDING_DESIGNS } from "../shared/building-designs.js";
 import { categorySelect } from "../shared/category-select.js";
 import { createColorPicker } from "../shared/color-picker.js";
