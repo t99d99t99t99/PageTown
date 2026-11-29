@@ -3,10 +3,10 @@ import { Category, isGeneralCategory } from "../db/category.js";
 import { bookmarks, categories } from "../db/db.js";
 import { applyPreparedWallMask } from "../homepage/map/building-appearance.js";
 import { assignCategoryColors, colors, wallColorAdjustments } from "../homepage/map/category-colors.js";
-import { BUILDING_DESIGNS } from "../shared/building-designs.js";
+import { BUILDING_DESIGNS } from "../shared/buildings/building-designs.js";
 import { categorySelect } from "../shared/category-select.js";
-import { createColorPicker } from "../shared/color-picker.js";
-import { createEmojiPicker } from "../shared/emoji-picker.js";
+import { createColorPicker } from "../shared/colors/color-picker.js";
+import { createEmojiPicker } from "../shared/emoji/emoji-picker.js";
 import { applyBookmarkIconMode, currentColorMode, siteIconUrlForPage } from "../shared/site-icons.js";
 import { bookmarkNameError, categoryError as getCategoryError, webUrl } from "../shared/validation.js";
 

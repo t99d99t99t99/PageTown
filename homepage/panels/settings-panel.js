@@ -1,5 +1,5 @@
 import { resetAllData, settings } from "../../db/db.js";
-import { createColorPicker } from "../../shared/color-picker.js";
+import { createColorPicker } from "../../shared/colors/color-picker.js";
 import { prepareBackgroundImage } from "./background-image.js";
 
 const $ = (id) => document.getElementById(id);

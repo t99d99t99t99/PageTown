@@ -1,6 +1,6 @@
 # 사용 중인 건물 계열
 
-지도에서 사용하는 계열은 아래 5개입니다. 계열 정의는 [shared/building-designs.js](shared/building-designs.js)의 `BUILDING_FAMILIES`, 렌더링 규칙은 [homepage/map/building-rules.js](homepage/map/building-rules.js)에 있습니다. 계열이나 단계별 건물을 바꾸면 이 문서도 함께 갱신합니다.
+지도에서 사용하는 계열은 아래 5개입니다. 계열 정의는 [shared/buildings/building-designs.js](shared/buildings/building-designs.js)의 `BUILDING_FAMILIES`, 렌더링 규칙은 [homepage/map/building-rules.js](homepage/map/building-rules.js)에 있습니다. 계열이나 단계별 건물을 바꾸면 이 문서도 함께 갱신합니다.
 
 ## 계열과 성장 단계
 
