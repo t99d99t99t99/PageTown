@@ -51,6 +51,9 @@ export function createMapCamera({ surface, canvas, world, canStart, onChange }) 
     // Wheel/pinch input collected (in log-zoom units) until it is enough for one zoom level.
     let pendingZoom = 0;
     const LEVEL_STEP = 0.15;
+    // Animation frame of a focus() glide; a wheel or drag gesture stops it.
+    let glide = 0;
+    const GLIDE_SECONDS = 1.2;
 
     const ratio = () => geometry().scale * devicePixelRatio;
     // Keep the zoom on a crisp level and the origin on the device pixel grid.
@@ -84,6 +87,8 @@ export function createMapCamera({ surface, canvas, world, canStart, onChange }) 
     }
     // Zoom steps glide between levels (CSS .camera-zooming); panning follows the pointer directly.
     function change(next, zooming = false) {
+        cancelAnimationFrame(glide);
+        glide = 0;
         world.classList.toggle("camera-zooming", zooming);
         view = snap(contain(next));
         manual = true;
@@ -191,6 +196,45 @@ export function createMapCamera({ surface, canvas, world, canStart, onChange }) 
             view = snap(manual ? contain({ ...view, zoom: Math.max(view.zoom, lowest) }) : next);
             apply();
             return { ...view };
+        },
+        // Glides to `zoom` (rounded to a crisp level) with the world point `center` at `screen` (canvas
+        // coordinates), easing in and out frame by frame. In between, the zoom is not snapped, and the
+        // background is repainted a few times a second rather than every frame (it scales along meanwhile).
+        focus(center, screen, zoom) {
+            if (!view) return;
+            cancelAnimationFrame(glide);
+            const from = { ...view };
+            const r = ratio();
+            const endZoom = levelZoom(levelIndex(zoom, r), r);
+            const to = snap(
+                contain({ x: screen.x - center.x * endZoom, y: screen.y - center.y * endZoom, zoom: endZoom }),
+            );
+            // The world points at `screen` at the start and the end; the glide moves between them.
+            const fromCenter = { x: (screen.x - from.x) / from.zoom, y: (screen.y - from.y) / from.zoom };
+            const toCenter = { x: (screen.x - to.x) / to.zoom, y: (screen.y - to.y) / to.zoom };
+            manual = true;
+            world.classList.add("camera-controlled");
+            world.classList.remove("camera-zooming");
+            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const start = performance.now();
+            let notified = start;
+            const step = (now) => {
+                const t = reduced ? 1 : Math.min(1, (now - start) / (GLIDE_SECONDS * 1000));
+                const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+                if (t < 1) {
+                    const z = from.zoom * (to.zoom / from.zoom) ** eased; // even steps when zooming in or out
+                    const cx = fromCenter.x + (toCenter.x - fromCenter.x) * eased;
+                    const cy = fromCenter.y + (toCenter.y - fromCenter.y) * eased;
+                    view = { x: screen.x - cx * z, y: screen.y - cy * z, zoom: z };
+                } else view = to;
+                apply();
+                if (t === 1 || now - notified > 150) {
+                    notified = now;
+                    onChange({ ...view });
+                }
+                glide = t < 1 ? requestAnimationFrame(step) : 0;
+            };
+            glide = requestAnimationFrame(step);
         },
         crispZoomAtMost: (zoom) => crispZoomAtMost(zoom, ratio()),
         pixelRatio: ratio,

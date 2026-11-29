@@ -43,6 +43,8 @@ import { createSettingsPanel } from "./panels/settings-panel.js";
 // Canvas region the city is fitted into (left of the category panel).
 const MAP_AREA = { left: 24, top: 200, width: 1400, height: 800 };
 const MAX_ZOOM = 1.7;
+// Zoom the camera glides to when a new category lands on the map (see showArea).
+const NEW_CATEGORY_ZOOM = 1.5;
 
 const $ = (id) => document.getElementById(id);
 const tooltip = $("bookmark-tooltip");
@@ -693,6 +695,17 @@ function fitCity(tiles) {
     return view;
 }
 
+// Glides to NEW_CATEGORY_ZOOM with a land (a new category's) in the middle of the screen.
+function showArea(area) {
+    const middle = project(area.x + area.w / 2, area.y + area.h / 2);
+    const canvas = $("canvas");
+    camera.focus(
+        { x: middle.left, y: middle.top },
+        { x: canvas.offsetWidth / 2, y: canvas.offsetHeight / 2 },
+        NEW_CATEGORY_ZOOM,
+    );
+}
+
 // Lot ground under the whole canvas outside categories and roads. Kept apart from
 // fitCity so the background never changes the zoom. Redrawn when the canvas resizes.
 let backgroundLand = null;
@@ -976,6 +989,11 @@ function drawCity(groups, preview = null) {
         }
         nextGroups.set(group.category.id, entry);
     });
+    // A category that was not on the map before (created, or brought in by the Chrome sync).
+    const newArea =
+        !preview && renderedGroups.size > 0
+            ? groups.find((group) => !renderedGroups.has(group.category.id))?.area
+            : undefined;
     if (!preview) renderedGroups = nextGroups;
     const { ground, zones, map, labels } = layers;
     const roads = planRoads(groups.map((group) => group.area));
@@ -991,6 +1009,7 @@ function drawCity(groups, preview = null) {
     }
     if (!preview) {
         backgroundView = fitCity(tiles) ?? null;
+        if (newArea) showArea(newArea);
         backgroundLand = land;
         traffic.update(tiles);
     }
