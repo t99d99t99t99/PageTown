@@ -78,6 +78,7 @@ let emphasizedBuildings = new Set();
 let emphasizedIcons = new Set();
 let renderedGroups = new Map();
 let editDesignPreview = null;
+let editIconPreview = null;
 const buildingWorldRects = new WeakMap();
 
 function setObstructedBuildings(next = new Set()) {
@@ -290,6 +291,31 @@ function intersectsHoverCorridor(rect) {
     });
 }
 
+function showTooltipCategory(category) {
+    const badge = $("tooltip-category");
+    const background = category.color || colors[0];
+    badge.textContent = category.name;
+    badge.title = category.name;
+    badge.style.setProperty("--zone-color", background);
+
+    // Compare the actual theme colors in linear sRGB, including saturated category colors.
+    function luminance(hex) {
+        const [r, g, b] = hex.match(/[\da-f]{2}/gi).map((part) => {
+            const channel = Number.parseInt(part, 16) / 255;
+            return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    const style = getComputedStyle(badge);
+    const backgroundLight = luminance(background);
+    const candidates = ["--color-base-content", "--color-surface-raised"];
+    const contrast = candidates.map((token) => {
+        const textLight = luminance(style.getPropertyValue(token).trim());
+        return (Math.max(backgroundLight, textLight) + 0.05) / (Math.min(backgroundLight, textLight) + 0.05);
+    });
+    badge.style.color = `var(${candidates[contrast[0] >= contrast[1] ? 0 : 1]})`;
+}
+
 function showTooltip(bookmark, category, link) {
     // No detail card while a building is being dragged (focus can return mid-drag).
     if (buildingDrag.isDragging() || picketDrag.isDragging() || camera.isInteracting()) return;
@@ -305,9 +331,10 @@ function showTooltip(bookmark, category, link) {
     showTooltipIcon(bookmark);
     $("tooltip-name").textContent = bookmark.name;
     $("tooltip-name").title = bookmark.name;
-    $("tooltip-category").textContent = category.name;
+    showTooltipCategory(category);
 
-    $("preview-domain").textContent = url?.hostname ?? "주소를 확인해 주세요";
+    $("preview-domain").textContent = url?.href ?? "주소를 확인해 주세요";
+    $("preview-domain").title = url?.href ?? "";
 
     $("tooltip-memo").value = bookmark.memo || "";
     if (bookmark.isNew) {
@@ -1048,13 +1075,19 @@ async function render() {
         }
         const snapshot = snapshotFromGroups(groups);
         mapState = { snapshot, fingerprint: layoutFingerprint(snapshot.categories, snapshot.bookmarks) };
-        if (editDesignPreview)
+        if (editDesignPreview || editIconPreview)
             for (const group of groups)
-                group.items = group.items.map((bookmark) =>
-                    bookmark.id === editDesignPreview.id
-                        ? { ...bookmark, buildingDesign: editDesignPreview.buildingDesign }
-                        : bookmark,
-                );
+                group.items = group.items.map((bookmark) => {
+                    const design = bookmark.id === editDesignPreview?.id ? editDesignPreview : null;
+                    const icon = bookmark.id === editIconPreview?.id ? editIconPreview : null;
+                    return design || icon
+                        ? {
+                              ...bookmark,
+                              ...(design ? { buildingDesign: design.buildingDesign } : {}),
+                              ...icon?.changes,
+                          }
+                        : bookmark;
+                });
         hideTooltip();
         lastGroups = groups;
         // The photo data URL can be over 1MB; its length and both ends identify it without copying it.
@@ -1357,15 +1390,29 @@ function renderEditIcon() {
     image.src = src;
     preview.append(image);
 }
+function editIconChanges() {
+    const changes = {};
+    if (editUseEmoji !== (editingBookmark.useEmoji === true)) changes.useEmoji = editUseEmoji;
+    if (editEmoji !== editingBookmark.emoji && (editUseEmoji || editingBookmark.emoji !== undefined))
+        changes.emoji = editEmoji;
+    return changes;
+}
+function previewEditIcon() {
+    renderEditIcon();
+    if (!editingBookmark || !$("bookmark-editor").open) return;
+    const changes = editIconChanges();
+    editIconPreview = Object.keys(changes).length ? { id: editingBookmark.id, changes } : null;
+    render();
+}
 const editEmojiPicker = createEmojiPicker($("edit-emoji-picker"), {
     onChange(emoji) {
         editEmoji = emoji;
         editUseEmoji = true;
-        renderEditIcon();
+        previewEditIcon();
     },
     onUseSiteIcon() {
         editUseEmoji = false;
-        renderEditIcon();
+        previewEditIcon();
     },
     position(picker, trigger) {
         // The dialog is scaled with the homepage; convert viewport bounds to its local coordinates.
@@ -1439,6 +1486,29 @@ function closeEditor() {
     hideTooltip();
 }
 $("cancel-editor").addEventListener("click", closeEditor);
+let editorBackdropPressed = false;
+function isEditorBackdrop(event) {
+    const editor = $("bookmark-editor");
+    if (event.target !== editor) return false;
+    const bounds = editor.getBoundingClientRect();
+    return (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+    );
+}
+$("bookmark-editor").addEventListener("pointerdown", (event) => {
+    editorBackdropPressed = event.button === 0 && isEditorBackdrop(event);
+});
+$("bookmark-editor").addEventListener("pointercancel", () => {
+    editorBackdropPressed = false;
+});
+$("bookmark-editor").addEventListener("click", (event) => {
+    const dismiss = editorBackdropPressed && event.button === 0 && isEditorBackdrop(event);
+    editorBackdropPressed = false;
+    if (dismiss && !$("save-editor").disabled) closeEditor();
+});
 $("edit-bookmark").addEventListener("click", async () => {
     const id = activeBookmark?.id;
     try {
@@ -1531,9 +1601,7 @@ $("edit-form").addEventListener("submit", async (event) => {
         if (nameChanged()) changes.name = $("edit-name").value.trim();
         if (urlChanged()) changes.url = $("edit-url").value.trim();
         if (editDesign.value !== initialDesign) changes.buildingDesign = editDesign.value;
-        if (editUseEmoji !== (editingBookmark.useEmoji === true)) changes.useEmoji = editUseEmoji;
-        if (editEmoji !== editingBookmark.emoji && (editUseEmoji || editingBookmark.emoji !== undefined))
-            changes.emoji = editEmoji;
+        Object.assign(changes, editIconChanges());
         const result = await bookmarks.edit(editingBookmark.id, changes);
         if (!result) throw new Error("삭제된 북마크입니다.");
         closeEditor();
@@ -1548,8 +1616,9 @@ $("edit-form").addEventListener("submit", async (event) => {
     }
 });
 $("bookmark-editor").addEventListener("close", () => {
-    const hadPreview = editDesignPreview !== null;
+    const hadPreview = editDesignPreview !== null || editIconPreview !== null;
     editDesignPreview = null;
+    editIconPreview = null;
     editEmojiPicker.close();
     editingBookmark = null;
     draftEditCategory = null;
@@ -1567,17 +1636,19 @@ $("bookmark-editor").addEventListener("cancel", async (event) => {
         editEmojiPicker.close(true);
         return;
     }
-    if (!editDesignPreview) return;
+    if (!editDesignPreview && !editIconPreview) return;
     event.preventDefault();
     $("save-editor").disabled = true;
     $("cancel-editor").disabled = true;
     document.querySelector(".editor-content").inert = true;
     try {
-        const result = await bookmarks.edit(editingBookmark.id, { buildingDesign: editDesignPreview.buildingDesign });
+        const changes = editIconChanges();
+        if (editDesignPreview) changes.buildingDesign = editDesignPreview.buildingDesign;
+        const result = await bookmarks.edit(editingBookmark.id, changes);
         if (!result) throw new Error("삭제된 북마크입니다.");
         closeEditor();
     } catch (error) {
-        $("edit-status").textContent = "건물 디자인을 저장하지 못했습니다. 다시 시도해 주세요.";
+        $("edit-status").textContent = "변경 사항을 저장하지 못했습니다. 다시 시도해 주세요.";
         console.error(error);
     } finally {
         $("save-editor").disabled = false;

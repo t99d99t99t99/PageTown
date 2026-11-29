@@ -1368,11 +1368,19 @@ body.building-sorting-active * {
 }
 .tooltip-heading {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    align-items: center;
+    min-height: var(--popup-header-height);
     gap: var(--space-3);
 }
-/* Site icon before the name, on the round plate of the Figma hover card. */
+.tooltip-icon-alignment {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--popup-header-icon-size);
+    height: var(--popup-header-height);
+    padding-block: var(--space-1);
+}
+/* The icon is dynamic bookmark data; its round plate keeps the recorded favicon mode. */
 .tooltip-site-icon {
     display: grid;
     place-items: center;
@@ -1397,6 +1405,7 @@ body.building-sorting-active * {
     flex: 1;
     min-width: 0;
     margin: 0;
+    color: var(--color-base-content);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
     line-height: var(--line-height-md);
@@ -1406,43 +1415,45 @@ body.building-sorting-active * {
     -webkit-line-clamp: 3;
 }
 #tooltip-category {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
-    max-width: 100px;
+    height: var(--icon-size-large);
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-pill);
     background: var(--zone-color);
-    color: var(--color-secondary);
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-xs);
-    overflow-wrap: anywhere;
-}
-#preview-domain {
-    display: block;
-    max-width: 100%;
-    margin: var(--space-2) 0 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
+    color: var(--color-base-content);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-regular);
     line-height: var(--line-height-xs);
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
 }
-.memo-heading {
+.tooltip-divider {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    margin-top: 0;
-    padding-top: var(--space-3);
-    border-top: var(--border-width) solid var(--color-neutral-500);
+    height: 1.2346px;
+}
+.tooltip-divider-image {
+    display: block;
+    transform: rotate(0.215deg);
+}
+.tooltip-memo-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+.memo-heading {
     font-size: var(--font-size-base);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-semibold);
     line-height: var(--line-height-sm);
 }
 #tooltip-memo {
     display: block;
     width: 100%;
     min-height: var(--popup-textarea-height);
-    margin-top: calc(-1 * var(--space-2));
+    margin: 0;
     padding: var(--space-3) var(--space-4);
     border: var(--border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-box);
@@ -1461,27 +1472,56 @@ body.building-sorting-active * {
 }
 .tooltip-bottom {
     display: flex;
-    justify-content: flex-end;
-    gap: var(--space-4);
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--line-height-sm);
+}
+.tooltip-link-field {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    height: var(--line-height-sm);
+    padding-left: var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-200);
+}
+#preview-domain {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .tooltip-bottom button {
+    flex-shrink: 0;
     border: 0;
     background: transparent;
-    min-height: var(--line-height-sm);
-    padding: var(--button-padding-block) var(--button-padding-inline);
+    padding: 0;
     border-radius: var(--radius-field);
     color: var(--color-base-content);
     font-size: var(--font-size-xs);
-    line-height: var(--line-height-compact);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-xs);
+    white-space: nowrap;
 }
 .tooltip-bottom button:hover {
     background: var(--color-base-200);
 }
 #copy-link {
-    color: var(--color-link);
+    width: var(--space-16);
+    height: var(--line-height-sm);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-300);
+    color: var(--color-secondary);
+}
+#copy-link:hover {
+    background: var(--color-base-200);
 }
 #delete-bookmark {
     color: var(--color-error);
