@@ -5,16 +5,20 @@ import {
     dismissNewBefore,
     importChromeBookmarks,
     moveBookmark,
+    saveCategoryPicket,
     settings,
     subscribe,
     updateCity,
 } from "../db/db.js";
 import { DEFAULT_SETTINGS } from "../db/settings.js";
+import { buildingPicker } from "../shared/building-picker.js";
 import { categorySelect } from "../shared/category-select.js";
 import { createColorPicker } from "../shared/color-picker.js";
-import { bookmarkIconUrl } from "../shared/site-icons.js";
-import { bookmarkNameError, webUrl } from "../shared/validation.js";
-import { paintBackground } from "./background-renderer.js";
+import { isBookmarkEmoji } from "../shared/emoji-data.js";
+import { createEmojiPicker } from "../shared/emoji-picker.js";
+import { bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
+import { bookmarkNameError, categoryError, webUrl } from "../shared/validation.js";
+import { BACKGROUND_OVERSCAN, paintBackground } from "./background-renderer.js";
 import { applyPreparedWallMask, buildingVisualBounds, prepareBuildingAppearance } from "./building-appearance.js";
 import { createBuildingDrag } from "./building-drag.js";
 import { layoutFingerprint, planMove, snapshotFromGroups } from "./building-move.js";
@@ -23,7 +27,11 @@ import { assignCategoryColors, colors, grassAppearanceForCategory, wallColorAdju
 import { categoryManager } from "./category-manager.js";
 import { decorationsFor, yardFor } from "./decorations.js";
 import { setGoogleAccount } from "./google-account.js";
-import { planCity, planRoads, project, TILE_HEIGHT, TILE_WIDTH } from "./layout.js";
+import { createGoogleLauncher } from "./google-launcher.js";
+import { planCity, planRoads, project, setLandSpacing, TILE_HEIGHT, TILE_WIDTH } from "./layout.js";
+import { createMapCamera } from "./map-camera.js";
+import { createPicketDrag } from "./picket-drag.js";
+import { createSettingsPanel } from "./settings-panel.js";
 import { SpatialIndex } from "./spatial-index.js";
 import { createTraffic } from "./traffic.js";
 
@@ -42,6 +50,10 @@ let toastTimer;
 let renderVersion = 0;
 let lastCityTiles = [];
 let selectedCategory = null;
+// A building row in the category panel that opened the detail card, and the bookmark whose card
+// a click on such a row pinned (stays open until unpinned; see selectBuilding).
+let panelAnchor = null;
+let pinnedBookmark = null;
 let pickerCategory = null;
 let colorSaveTimer;
 let pendingColorChange = null;
@@ -51,8 +63,14 @@ let obstructedBuildings = new Set();
 let drawnSignature = null;
 // "지도 장식 밀도" from the saved settings, read on every render.
 let decorationDensity = DEFAULT_SETTINGS.decorationDensity;
+// "칸 여백" the last plan used; null until the first render.
+let landSpacing = null;
+let openInNewTab = DEFAULT_SETTINGS.openInNewTab;
+let emptySpaceFill = { ...DEFAULT_SETTINGS.emptySpaceFill };
 let emphasizedBuildings = new Set();
+let emphasizedIcons = new Set();
 let renderedGroups = new Map();
+let editDesignPreview = null;
 const buildingWorldRects = new WeakMap();
 
 function setObstructedBuildings(next = new Set()) {
@@ -82,7 +100,7 @@ function fitCanvas() {
     $("viewport").style.height = `${canvasHeight * scale}px`;
     MAP_AREA.top = Math.min(200, canvasHeight * 0.18);
     MAP_AREA.height = Math.max(250, canvasHeight - MAP_AREA.top - 70);
-    fitCity(lastCityTiles);
+    backgroundView = fitCity(lastCityTiles) ?? backgroundView;
     hideTooltip();
 }
 
@@ -108,23 +126,31 @@ function safeUrl(raw) {
     }
 }
 
-// Hover card icon: the same address as the building's map icon (already loaded, so it shows
-// at once). It is swapped in only after it loads, so no broken image shows; when it cannot
-// load, the extension icon is shown.
+// The hover card uses the same emoji or favicon as the building's map icon.
 const DEFAULT_SITE_ICON = "../assets/icons/icon32.png";
 let tooltipIconLoad = null;
 function showTooltipIcon(bookmark) {
     const icon = $("tooltip-icon");
-    const src = bookmarkIconUrl(bookmark) || DEFAULT_SITE_ICON;
     tooltipIconLoad = null; // an earlier, slower load must not replace this one
-    if (icon.getAttribute("src") === src) return;
+    const emoji = bookmarkEmoji(bookmark);
+    if (emoji) {
+        icon.textContent = emoji;
+        return;
+    }
+    const src = bookmarkIconUrl(bookmark) || DEFAULT_SITE_ICON;
+    if (icon.querySelector("img")?.getAttribute("src") === src) return;
+    const image = element("img", "tooltip-site-image");
+    image.alt = "";
+    image.src = DEFAULT_SITE_ICON;
+    icon.replaceChildren(image);
+    if (src === DEFAULT_SITE_ICON) return;
     const loader = new Image();
     tooltipIconLoad = loader;
     loader.onload = () => {
-        if (tooltipIconLoad === loader) icon.src = src;
+        if (tooltipIconLoad === loader) image.src = src;
     };
     loader.onerror = () => {
-        if (tooltipIconLoad === loader) icon.src = DEFAULT_SITE_ICON;
+        if (tooltipIconLoad === loader) image.src = DEFAULT_SITE_ICON;
     };
     loader.src = src;
 }
@@ -137,11 +163,20 @@ function hideTooltip() {
     activeLink = null;
     setObstructedBuildings();
     for (const item of $("buildings").querySelectorAll(".focused-building")) item.classList.remove("focused-building");
+    panelAnchor = null;
+    pinnedBookmark = null;
+    syncPanelRows();
     syncMapEmphasis();
 }
 
 function scheduleHide(event) {
     if ($("bookmark-editor").open) return;
+    // A pinned card closes only when the pointer leaves the card itself (other rules: selectBuilding).
+    if (pinnedBookmark !== null) {
+        if (event.type === "mouseleave" && event.currentTarget === tooltip && !tooltip.contains(event.relatedTarget))
+            hideTooltip();
+        return;
+    }
     const next = event.relatedTarget;
     if (next && (tooltip.contains(next) || hoverBridge.contains(next) || activeLink?.contains(next))) return;
     if (event.type === "mouseleave" && inHoverCorridor(event.clientX, event.clientY)) return;
@@ -249,7 +284,7 @@ function intersectsHoverCorridor(rect) {
 
 function showTooltip(bookmark, category, link) {
     // No detail card while a building is being dragged (focus can return mid-drag).
-    if (buildingDrag.isDragging()) return;
+    if (buildingDrag.isDragging() || picketDrag.isDragging() || camera.isInteracting()) return;
     if (activeLink && activeLink !== link) activeLink.removeAttribute("aria-describedby");
     activeLink = link;
     activeBookmark = bookmark;
@@ -304,13 +339,19 @@ function showTooltip(bookmark, category, link) {
     const gap = Number.parseFloat(getComputedStyle(tooltip).getPropertyValue("--building-popup-gap"));
     const left = visible.left - box.width - gap;
     const right = visible.right + gap;
+    const y = Math.max(12, Math.min(visible.top, innerHeight - box.height - 12));
+    // The category panel sits at the top right; keep the card clear of it where they share rows.
+    const panel = (
+        document.querySelector(".category-panel:not([hidden])") ?? $("settings-panel")
+    ).getBoundingClientRect();
+    const besidePanel = panel.width && y < panel.bottom && y + box.height > panel.top;
+    const rightEdge = besidePanel ? panel.left : innerWidth;
     const leftFits = left >= 12;
-    const rightFits = right + box.width <= innerWidth - 12;
+    const rightFits = right + box.width <= rightEdge - 12;
     let x = preferRight ? right : left;
     if (preferRight && !rightFits && leftFits) x = left;
     if (!preferRight && !leftFits && rightFits) x = right;
-    const y = Math.max(12, Math.min(visible.top, innerHeight - box.height - 12));
-    tooltip.style.left = `${Math.max(12, Math.min(x, innerWidth - box.width - 12))}px`;
+    tooltip.style.left = `${Math.max(12, Math.min(x, rightEdge - box.width - 12))}px`;
     tooltip.style.top = `${y}px`;
     positionHoverBridge();
 }
@@ -322,7 +363,19 @@ function highlightCategory(id) {
 }
 
 function syncMapEmphasis() {
+    const categoryFocus = !activeLink && selectedCategory !== null;
     $("world").classList.toggle("detail-focus", Boolean(activeLink) || selectedCategory !== null);
+    $("world").classList.toggle("category-focus", categoryFocus);
+    const icons = new Set(
+        categoryFocus
+            ? [...$("building-labels").querySelectorAll(".building-icon")].filter(
+                  (icon) => icon.dataset.category === selectedCategory,
+              )
+            : [],
+    );
+    for (const icon of emphasizedIcons) if (!icons.has(icon)) icon.classList.remove("emphasized-icon");
+    for (const icon of icons) if (!emphasizedIcons.has(icon)) icon.classList.add("emphasized-icon");
+    emphasizedIcons = icons;
     const hoveredCategory = activeLink?.closest(".building").dataset.category;
     for (const row of $("category-list").children)
         row.querySelector(".category-filter")?.classList.toggle(
@@ -350,8 +403,31 @@ function applyFilter() {
             "aria-pressed",
             String(row.dataset.category === selectedCategory),
         );
+        // The selected category lists its buildings under its row.
+        const buildings = row.querySelector(".building-list");
+        if (buildings) buildings.hidden = row.dataset.category !== selectedCategory;
     }
+    syncPanelRows();
     highlightCategory(selectedCategory);
+}
+
+function syncPanelRows() {
+    for (const button of document.querySelectorAll(".category-panel .building-row-select"))
+        button.setAttribute("aria-pressed", String(button.dataset.bookmark === String(pinnedBookmark)));
+}
+
+// Shows a building's detail card from its row in the category panel, as hovering the building does.
+function showFromPanel(id, row) {
+    const link = $("buildings").querySelector(`.building[data-bookmark="${CSS.escape(String(id))}"] .building-link`);
+    for (const group of lastGroups) {
+        const bookmark = group.items.find((item) => String(item.id) === String(id));
+        if (!bookmark || !link) continue;
+        panelAnchor = row;
+        highlightCategory(group.category.id);
+        showTooltip(bookmark, group.category, link);
+        return true;
+    }
+    return false;
 }
 
 function paintCategory(categoryId, color) {
@@ -409,6 +485,8 @@ function createBuilding(bookmark, category, cell, labels, interactive = true) {
     const url = safeUrl(bookmark.url);
     if (url) link.href = url.href;
     else link.tabIndex = 0;
+    link.target = openInNewTab ? "_blank" : "_self";
+    link.rel = "noopener noreferrer";
     link.setAttribute(
         "aria-label",
         `${bookmark.name} · ${category.name}${damaged ? " · 7일 넘게 방문하지 않음" : ""} · 사이트 방문`,
@@ -427,7 +505,7 @@ function createBuilding(bookmark, category, cell, labels, interactive = true) {
     siteIcon.dataset.category = category.id;
     siteIcon.style.left = `${position.left}px`;
     siteIcon.style.top = `${position.top - 6}px`;
-    const fallbackIcon = element("span", "building-icon-fallback", "🌐");
+    const fallbackIcon = element("span", "building-icon-fallback", bookmarkEmoji(bookmark) || "🌐");
     siteIcon.append(fallbackIcon);
     const iconUrl = bookmarkIconUrl(bookmark);
     if (iconUrl) {
@@ -472,13 +550,14 @@ function createBuilding(bookmark, category, cell, labels, interactive = true) {
     }
     wrapper.append(link);
     if (!interactive) {
-        wrapper.classList.add("building-preview");
+        wrapper.classList.add("map-preview-building");
         link.removeAttribute("href");
         link.tabIndex = -1;
         return wrapper;
     }
     buildingDrag.attach(link, wrapper, bookmark);
     link.addEventListener("mouseenter", (event) => {
+        if (pinnedBookmark !== null) return;
         if (activeLink && activeLink !== link && inHoverCorridor(event.clientX, event.clientY)) return;
         highlightCategory(category.id);
         showTooltip(bookmark, category, link);
@@ -488,7 +567,9 @@ function createBuilding(bookmark, category, cell, labels, interactive = true) {
         highlightCategory(selectedCategory);
         scheduleHide(event);
     });
-    link.addEventListener("focus", () => showTooltip(bookmark, category, link));
+    link.addEventListener("focus", () => {
+        if (pinnedBookmark === null) showTooltip(bookmark, category, link);
+    });
     link.addEventListener("blur", scheduleHide);
     link.addEventListener("click", (event) => {
         if (!url) {
@@ -498,7 +579,7 @@ function createBuilding(bookmark, category, cell, labels, interactive = true) {
         }
 
         const keepDefaultNavigation =
-            event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+            openInNewTab || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
         if (keepDefaultNavigation) {
             bookmarks.incrementClickCount(bookmark.id).catch((error) => console.error(error));
             return;
@@ -590,32 +671,37 @@ function fitCity(tiles) {
     minTop -= TILE_HEIGHT; // room for buildings and labels above the top row
     const width = maxRight - minLeft;
     const height = maxBottom - minTop;
-    const zoom = Math.min(MAX_ZOOM, MAP_AREA.width / width, MAP_AREA.height / height);
+    // Round down to a crisp pixel-art zoom (see map-camera.js), so the city still fits.
+    const zoom = camera.crispZoomAtMost(Math.min(MAX_ZOOM, MAP_AREA.width / width, MAP_AREA.height / height));
     const x = MAP_AREA.left + (MAP_AREA.width - width * zoom) / 2 - minLeft * zoom;
     const y = MAP_AREA.top + (MAP_AREA.height - height * zoom) / 2 - minTop * zoom;
     const world = $("world");
     const first = !world.style.transform;
-    world.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+    const view = camera.fit({ x, y, zoom }, { left: minLeft, top: minTop, right: maxRight, bottom: maxBottom });
     if (first) {
         // Animate later zoom changes only, not the first placement on page load.
         void world.offsetWidth;
         world.classList.add("animated");
     }
-    return { x, y, zoom };
+    return view;
 }
 
 // Lot ground under the whole canvas outside categories and roads. Kept apart from
 // fitCity so the background never changes the zoom. Redrawn when the canvas resizes.
 let backgroundLand = null;
 let backgroundView = null;
+let paintedView = null; // the view the background canvas was last painted for
 function drawBackground(layer, land = backgroundLand) {
     if (!land || !backgroundView) return;
+    paintedView = backgroundView;
     const canvas = $("canvas");
     paintBackground(layer, {
         land,
         view: backgroundView,
         width: canvas.offsetWidth,
         height: canvas.offsetHeight,
+        pixelRatio: camera.pixelRatio(),
+        fill: emptySpaceFill,
     }).catch((error) => {
         console.error(error);
         toast("배경을 불러오지 못했습니다. 새로고침해 주세요.");
@@ -623,11 +709,11 @@ function drawBackground(layer, land = backgroundLand) {
 }
 
 // Plan positions and save what changed. The lock keeps several new tabs from planning at once.
-async function arrangeCity() {
+async function arrangeCity(refit = false) {
     return updateCity((savedCategories, savedBookmarks) => {
         const assigned = assignCategoryColors(savedCategories);
         return {
-            plan: planCity(assigned.categories, savedBookmarks),
+            plan: planCity(assigned.categories, savedBookmarks, { refit }),
             colors: assigned.changes,
         };
     });
@@ -681,13 +767,102 @@ const buildingDrag = createBuildingDrag({
     toast,
 });
 
+const picketDrag = createPicketDrag({
+    world: $("world"),
+    canvas: $("canvas"),
+    overlay: $("zones"),
+    onStart: hideTooltip,
+    // Changes that arrived while dragging (the saved move included) are drawn now.
+    onEnd() {
+        if (renderWaiting) {
+            renderWaiting = false;
+            render();
+        }
+    },
+    commit: commitPicket,
+    toast,
+});
+
+// Saves a dragged picket. Dropped on a building of its land, that building takes the picket's old
+// cell in the same write; cancelled if the building is no longer where the drag saw it.
+function commitPicket(categoryId, offset, swap) {
+    if (!swap) return saveCategoryPicket(categoryId, offset);
+    return moveBookmark((savedCategories, savedBookmarks) => {
+        const bookmark = savedBookmarks.find((item) => item.id === swap.bookmarkId);
+        const inPlace =
+            bookmark &&
+            String(bookmark.category) === String(categoryId) &&
+            bookmark.cell?.x === swap.from.x &&
+            bookmark.cell?.y === swap.from.y;
+        if (!inPlace) return null;
+        return {
+            categories: savedCategories.map((category) =>
+                category.id === categoryId ? { ...category, picket: { ...offset } } : category,
+            ),
+            bookmarks: savedBookmarks.map((item) =>
+                item.id === swap.bookmarkId ? { ...item, cell: { ...swap.to } } : item,
+            ),
+        };
+    });
+}
+
+let cameraBackgroundTimer;
+const camera = createMapCamera({
+    surface: $("city"),
+    canvas: $("canvas"),
+    world: $("world"),
+    canStart: () =>
+        !buildingDrag.isDragging() && !picketDrag.isDragging() && !document.querySelector(".drag-arming, dialog[open]"),
+    onChange(view) {
+        backgroundView = view;
+        if (activeLink || !tooltip.hidden) hideTooltip();
+        // Keep the cached background during a gesture and rasterise once the camera settles. Repaint
+        // right away when the zoom changes (a zoom-out shows more than the canvas covers) or half of the
+        // overscan is used up, so the unpainted area never comes into view.
+        const repaint = () => {
+            const background = document.querySelector("#ground > .background-tiles");
+            if (background) drawBackground(background);
+        };
+        clearTimeout(cameraBackgroundTimer);
+        if (
+            paintedView &&
+            (view.zoom !== paintedView.zoom ||
+                Math.max(Math.abs(view.x - paintedView.x), Math.abs(view.y - paintedView.y)) > BACKGROUND_OVERSCAN / 2)
+        )
+            repaint();
+        else cameraBackgroundTimer = setTimeout(repaint, 120);
+    },
+});
+
 const renderCategories = categoryManager({
     openColorPicker,
     highlightCategory: (id) => highlightCategory(id ?? selectedCategory),
     toast,
     toggleCategory(id) {
+        if (pinnedBookmark !== null) hideTooltip();
         selectedCategory = selectedCategory === id ? null : id;
         applyFilter();
+    },
+    onSearchChange: hideTooltip,
+    // Hovering a building row previews it like hovering the building; nothing changes while a card is pinned.
+    hoverBuilding(id, row) {
+        if (pinnedBookmark !== null) return;
+        if (id !== null) showFromPanel(id, row);
+        else if (panelAnchor === row) {
+            highlightCategory(selectedCategory);
+            hideTooltip();
+        }
+    },
+    // Clicking a row pins its card; clicking the same row again unpins. Another row, a category name, the
+    // empty map, or leaving the card after entering it also unpins (scheduleHide, document click).
+    selectBuilding(id, row) {
+        if (String(pinnedBookmark) === String(id)) {
+            hideTooltip();
+            return;
+        }
+        if (!showFromPanel(id, row)) return;
+        pinnedBookmark = id;
+        syncPanelRows();
     },
 });
 
@@ -709,6 +884,7 @@ function createDecoration({ x, y, src, flip = false, anchor = 0.92 }, categoryId
 
 // The category's name on a wooden sign in its picket cell (layout.js keeps that cell empty).
 // Decorative: the category list already names every category for screen readers.
+// The sign can be dragged to another empty cell of its land (picket-drag.js).
 function createPicket(cell, category) {
     const position = project(cell.x + 0.5, cell.y + 0.5);
     const picket = element("div", "category-picket");
@@ -776,11 +952,16 @@ function drawCity(groups, preview = null) {
             map.append(building);
             const { src } = buildingTexture(bookmark.clickCount, bookmark.id, false, bookmark.buildingDesign);
             if (src.includes("/bld_house_"))
-                for (const prop of yardFor(bookmark.id, cells.get(bookmark.id)))
+                for (const prop of yardFor(bookmark.id, cells.get(bookmark.id), decorationDensity))
                     map.append(createDecoration(prop, category.id));
         }
         for (const prop of decorationsFor(group, decorationDensity)) map.append(createDecoration(prop, category.id));
-        if (group.picket) map.append(createPicket(group.picket, category));
+        if (group.picket) {
+            const picket = createPicket(group.picket, category);
+            // Only saved categories keep a picket position; the preview map is pictures only.
+            if (!preview && group.category.id !== "uncategorized") picketDrag.attach(picket, group);
+            map.append(picket);
+        }
         const entry = { key };
         for (const [name, fragment] of Object.entries({ ground, zones, map, labels })) {
             entry[name] = [...fragment.childNodes];
@@ -816,26 +997,48 @@ function drawCity(groups, preview = null) {
 }
 
 async function render() {
-    // Keep the map still under a dragged building; redraw when the drag ends.
-    if (buildingDrag.isDragging()) {
+    // Keep the map still under a dragged building or picket; redraw when the drag ends.
+    if (buildingDrag.isDragging() || picketDrag.isDragging()) {
         renderWaiting = true;
         return;
     }
     const version = ++renderVersion;
     try {
-        const [{ groups, total }, mapSettings] = await Promise.all([arrangeCity(), settings.get()]);
+        // "칸 여백" goes into the plan, so the settings come first. When it changed since the last
+        // render, every land is resized to it at once.
+        const mapSettings = await settings.get();
+        const refit = landSpacing !== null && landSpacing !== mapSettings.landSpacing;
+        landSpacing = mapSettings.landSpacing;
+        setLandSpacing(landSpacing);
+        const { groups, total } = await arrangeCity(refit);
         if (version !== renderVersion) return;
         decorationDensity = mapSettings.decorationDensity;
-        if (buildingDrag.isDragging()) {
+        openInNewTab = mapSettings.openInNewTab;
+        emptySpaceFill = mapSettings.emptySpaceFill;
+        traffic.setEnabled(mapSettings.cityAnimation);
+        if (buildingDrag.isDragging() || picketDrag.isDragging()) {
             renderWaiting = true;
             return;
         }
         const snapshot = snapshotFromGroups(groups);
         mapState = { snapshot, fingerprint: layoutFingerprint(snapshot.categories, snapshot.bookmarks) };
+        if (editDesignPreview)
+            for (const group of groups)
+                group.items = group.items.map((bookmark) =>
+                    bookmark.id === editDesignPreview.id
+                        ? { ...bookmark, buildingDesign: editDesignPreview.buildingDesign }
+                        : bookmark,
+                );
         hideTooltip();
         lastGroups = groups;
+        // The photo data URL can be over 1MB; its length and both ends identify it without copying it.
+        const { photoDataUrl: photo, ...fill } = emptySpaceFill;
         const signature = JSON.stringify([
             decorationDensity,
+            fill,
+            photo.length,
+            photo.slice(0, 64),
+            photo.slice(-64),
             groups
                 .map((group) => ({
                     id: group.category.id,
@@ -864,7 +1067,15 @@ async function render() {
         $("map-status").textContent = total
             ? ""
             : "저장한 페이지가 아직 없습니다. 확장프로그램에서 첫 페이지를 저장해 보세요.";
+        if ($("bookmark-editor").open && editingBookmark) {
+            activeLink = $("buildings").querySelector(
+                `.building[data-bookmark="${CSS.escape(String(editingBookmark.id))}"] .building-link`,
+            );
+            activeLink?.closest(".building").classList.add("focused-building");
+        }
         applyFilter();
+        for (const link of $("buildings").querySelectorAll(".building-link"))
+            link.target = openInNewTab ? "_blank" : "_self";
     } catch (error) {
         if (version !== renderVersion) return;
         $("map-status").textContent = "북마크를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.";
@@ -892,7 +1103,11 @@ function positionColorPicker(picker, trigger) {
         anchor = trigger.getBoundingClientRect();
     const scaleX = bounds.width / canvas.offsetWidth,
         scaleY = bounds.height / canvas.offsetHeight;
-    picker.style.left = `${Math.max(8, (anchor.left - bounds.left) / scaleX - picker.offsetWidth - 10)}px`;
+    // Figma USER-MAIN-CATEGORY-002: 16px (component/category-panel-overlay-gap) left of the category panel,
+    // top level with the color chip; recomputed from both boxes each time it opens.
+    const panel = trigger.closest(".category-panel")?.getBoundingClientRect() ?? anchor;
+    const gap = Number.parseFloat(getComputedStyle(picker).getPropertyValue("--category-panel-overlay-gap"));
+    picker.style.left = `${Math.max(8, (panel.left - bounds.left) / scaleX - picker.offsetWidth - gap)}px`;
     picker.style.top = `${Math.max(8, (anchor.top - bounds.top) / scaleY)}px`;
 }
 
@@ -933,6 +1148,12 @@ async function persistPendingColor() {
 
 tooltip.addEventListener("mouseleave", scheduleHide);
 document.addEventListener("click", (event) => {
+    // A click outside the pinned card and the panel's rows unpins it (rows and category names handle their own).
+    if (
+        pinnedBookmark !== null &&
+        !event.target.closest("#bookmark-tooltip, #bookmark-editor, .building-row, .category-filter")
+    )
+        hideTooltip();
     if (selectedCategory === null || event.defaultPrevented) return;
     const target = event.target;
     // Category controls retain their own selection/switching behavior.
@@ -946,6 +1167,7 @@ document.addEventListener("click", (event) => {
 });
 document.addEventListener("mousemove", (event) => {
     if (!activeLink || tooltip.hidden || $("bookmark-editor").open) return;
+    if (pinnedBookmark !== null || panelAnchor?.contains(event.target)) return;
     if (activeLink.contains(event.target) || tooltip.contains(event.target)) return;
     if (inHoverCorridor(event.clientX, event.clientY)) return;
     hideTooltip();
@@ -1022,10 +1244,17 @@ subscribe((changes) => {
     const keys = Object.keys(changes);
     const bookmarkChange = changes["webprg-bookmarkmap-bookmarks"];
     if (keys.length === 1 && bookmarkChange?.oldValue && bookmarkChange.newValue) {
-        const mapFields = (items) => items.map(({ memo: _memo, isNew: _new, preview: _preview, ...item }) => item);
+        // A favicon update from another tab (background.js) only refreshes the open card's icon;
+        // the map icons pick it up on the next full render.
+        const mapFields = (items) =>
+            items.map(({ memo: _memo, isNew: _new, preview: _preview, iconUrl: _iconUrl, ...item }) => item);
         if (JSON.stringify(mapFields(bookmarkChange.oldValue)) === JSON.stringify(mapFields(bookmarkChange.newValue))) {
             if (activeBookmark) {
                 const updated = bookmarkChange.newValue.find((item) => item.id === activeBookmark.id);
+                if (updated && updated.iconUrl !== activeBookmark.iconUrl && !tooltip.hidden) {
+                    activeBookmark.iconUrl = updated.iconUrl;
+                    showTooltipIcon(activeBookmark);
+                }
                 if (updated && document.activeElement !== $("tooltip-memo")) {
                     activeBookmark = updated;
                     $("tooltip-memo").value = updated.memo ?? "";
@@ -1057,18 +1286,131 @@ $("tooltip-memo").addEventListener("input", (event) => {
             toast("메모를 저장하지 못했습니다.");
         });
 });
-$("apps-button").addEventListener("click", () => {
-    const section = $("google-services");
-    section.hidden = !section.hidden;
-    $("apps-button").setAttribute("aria-expanded", String(!section.hidden));
+const googleLauncher = createGoogleLauncher({
+    load: async () => (await settings.get()).googleLauncher,
+    save: (ids) => settings.edit({ googleLauncher: ids }),
+    onError: (message) => toast(message),
 });
-const editSelect = categorySelect($("edit-category"));
+googleLauncher.refresh().catch(console.error);
+function showGoogleServices(shown) {
+    if (!shown) googleLauncher.cancel();
+    $("google-services").hidden = !shown;
+    $("apps-button").setAttribute("aria-expanded", String(shown));
+}
+$("apps-button").addEventListener("click", () => showGoogleServices($("google-services").hidden));
 let editingBookmark;
+let draftEditCategory = null;
+let editCategories = [];
+let initialDesign = null;
+let editUseEmoji = false;
+let editEmoji = "😊";
+function renderEditIcon() {
+    const preview = $("edit-icon-preview");
+    preview.replaceChildren();
+    if (editUseEmoji) {
+        preview.textContent = editEmoji;
+        return;
+    }
+    preview.textContent = "🌐";
+    const src = bookmarkIconUrl({ ...editingBookmark, useEmoji: false });
+    if (!src) return;
+    const image = element("img", "editor-site-icon");
+    image.alt = "";
+    image.hidden = true;
+    image.addEventListener(
+        "load",
+        () => {
+            if (!image.isConnected) return;
+            preview.replaceChildren(image);
+            image.hidden = false;
+        },
+        { once: true },
+    );
+    image.addEventListener("error", () => image.remove(), { once: true });
+    image.src = src;
+    preview.append(image);
+}
+const editEmojiPicker = createEmojiPicker($("edit-emoji-picker"), {
+    onChange(emoji) {
+        editEmoji = emoji;
+        editUseEmoji = true;
+        renderEditIcon();
+    },
+    onUseSiteIcon() {
+        editUseEmoji = false;
+        renderEditIcon();
+    },
+    position(picker, trigger) {
+        // The dialog is scaled with the homepage; convert viewport bounds to its local coordinates.
+        const editor = $("bookmark-editor");
+        const bounds = editor.getBoundingClientRect();
+        const anchor = trigger.getBoundingClientRect();
+        const scaleX = bounds.width / editor.offsetWidth;
+        const scaleY = bounds.height / editor.offsetHeight;
+        picker.style.left = `${Math.max(
+            0,
+            Math.min((anchor.left - bounds.left) / scaleX - editor.clientLeft, editor.clientWidth - picker.offsetWidth),
+        )}px`;
+        picker.style.top = `${Math.max(
+            0,
+            Math.min(
+                (anchor.bottom - bounds.top) / scaleY - editor.clientTop,
+                editor.clientHeight - picker.offsetHeight,
+            ),
+        )}px`;
+    },
+});
+$("edit-icon").addEventListener("click", () => {
+    if (editEmojiPicker.isOpen) editEmojiPicker.close();
+    else editEmojiPicker.open($("edit-icon"), editUseEmoji ? editEmoji : "");
+});
+document.querySelector(".editor-content").addEventListener("scroll", () => editEmojiPicker.close());
+const editDesign = buildingPicker({
+    host: $("edit-designs"),
+    previous: $("edit-previous-design"),
+    next: $("edit-next-design"),
+    onChange(buildingDesign) {
+        if (!editingBookmark || !$("bookmark-editor").open) return;
+        editDesignPreview = buildingDesign === initialDesign ? null : { id: editingBookmark.id, buildingDesign };
+        render();
+    },
+});
+// The design strip shows the walls in the color of the chosen category.
+const paintEditDesign = (id) => {
+    const color = editCategories.find((category) => category.id === id)?.color;
+    if (color) editDesign.setColor(color);
+};
+const editSelect = categorySelect($("edit-category"), { onChange: paintEditDesign });
+function setEditCategoryMode(create) {
+    draftEditCategory = create
+        ? {
+              id: crypto.randomUUID(),
+              color: colors.find((color) => !editCategories.some((item) => item.color === color)) ?? colors[0],
+          }
+        : null;
+    $("edit-category").hidden = create;
+    $("edit-new-category").hidden = create;
+    $("edit-new-category-fields").hidden = !create;
+    $("edit-category-label").textContent = create ? "새 카테고리 이름" : "카테고리";
+    $("edit-new-category-error").textContent = "";
+    $("edit-new-category-name").removeAttribute("aria-invalid");
+    if (create) {
+        $("edit-new-category-name").value = "일반";
+        editDesign.setColor(draftEditCategory.color);
+        $("edit-new-category-name").focus();
+        $("edit-new-category-name").select();
+    } else paintEditDesign(editSelect.value);
+}
+$("edit-new-category").addEventListener("click", () => setEditCategoryMode(true));
+$("edit-existing-category").addEventListener("click", () => {
+    setEditCategoryMode(false);
+    editSelect.trigger.focus();
+});
 function closeEditor() {
+    editEmojiPicker.close();
     $("bookmark-editor").close();
     hideTooltip();
 }
-$("close-editor").addEventListener("click", closeEditor);
 $("cancel-editor").addEventListener("click", closeEditor);
 $("edit-bookmark").addEventListener("click", async () => {
     const id = activeBookmark?.id;
@@ -1079,9 +1421,19 @@ $("edit-bookmark").addEventListener("click", async () => {
             hideTooltip();
             return;
         }
-        editSelect.setItems(await categories.get(), editingBookmark.category);
+        editCategories = assignCategoryColors(await categories.get()).categories;
+        editSelect.setItems(editCategories, editingBookmark.category);
+        setEditCategoryMode(false);
+        // Start from the design the map draws now; bookmarks saved without one get it from their id.
+        const { family, variant } = buildingTexture(0, editingBookmark.id, false, editingBookmark.buildingDesign);
+        editDesign.select(editingBookmark.buildingDesign, { family, variant });
+        initialDesign = editDesign.value;
+        paintEditDesign(editingBookmark.category);
         $("edit-name").value = editingBookmark.name;
         $("edit-url").value = editingBookmark.url;
+        editUseEmoji = Boolean(bookmarkEmoji(editingBookmark));
+        editEmoji = isBookmarkEmoji(editingBookmark.emoji) ? editingBookmark.emoji : "😊";
+        renderEditIcon();
         for (const field of ["edit-name", "edit-url"]) $(field).removeAttribute("aria-invalid");
         for (const field of ["edit-name-error", "edit-url-error", "edit-status"]) $(field).textContent = "";
         const left = tooltip.style.left,
@@ -1090,6 +1442,8 @@ $("edit-bookmark").addEventListener("click", async () => {
         setObstructedBuildings();
         $("bookmark-editor").style.left = left;
         $("bookmark-editor").style.top = top;
+        // The rest of the map fades further than for the detail card; the building stays sharp.
+        $("world").classList.add("editor-focus");
         $("bookmark-editor").showModal();
         const editorHeight = $("bookmark-editor").getBoundingClientRect().height;
         $("bookmark-editor").style.top =
@@ -1105,29 +1459,54 @@ const urlChanged = () => $("edit-url").value.trim() !== editingBookmark?.url;
 function validateEditor() {
     const nameMessage = nameChanged() ? bookmarkNameError($("edit-name").value) : "";
     const urlMessage = !urlChanged() || webUrl($("edit-url").value) ? "" : "http 또는 https 주소를 입력해 주세요.";
+    const categoryMessage = draftEditCategory ? categoryError($("edit-new-category-name").value, editCategories) : "";
+    $("edit-new-category-error").textContent = categoryMessage;
+    $("edit-new-category-name").setAttribute("aria-invalid", String(Boolean(categoryMessage)));
     $("edit-name-error").textContent = nameMessage;
     $("edit-url-error").textContent = urlMessage;
     $("edit-name").setAttribute("aria-invalid", String(Boolean(nameMessage)));
     $("edit-url").setAttribute("aria-invalid", String(Boolean(urlMessage)));
-    return !nameMessage && !urlMessage;
+    return !nameMessage && !urlMessage && !categoryMessage;
 }
 $("edit-name").addEventListener("input", validateEditor);
 $("edit-url").addEventListener("input", validateEditor);
+$("edit-new-category-name").addEventListener("input", validateEditor);
 $("edit-form").addEventListener("submit", async (event) => {
     event.preventDefault();
+    if ($("save-editor").disabled) return;
     if (!validateEditor()) return;
-    if (!editSelect.value) {
+    if (!draftEditCategory && !editSelect.value) {
         $("edit-status").textContent = "카테고리를 선택해 주세요.";
         editSelect.trigger.focus();
         return;
     }
     $("save-editor").disabled = true;
+    $("cancel-editor").disabled = true;
+    document.querySelector(".editor-content").inert = true;
     try {
+        if (draftEditCategory) {
+            const latest = await categories.get();
+            const error = categoryError($("edit-new-category-name").value, latest);
+            if (error) throw new Error(error);
+            if (!(await bookmarks.get(editingBookmark.id))) throw new Error("삭제된 북마크입니다.");
+            const created = await categories.add({
+                ...draftEditCategory,
+                name: $("edit-new-category-name").value.trim(),
+                customColor: false,
+            });
+            editCategories = assignCategoryColors(await categories.get()).categories;
+            editSelect.setItems(editCategories, created.id);
+            setEditCategoryMode(false);
+        }
         if (!(await categories.get(editSelect.value)))
             throw new Error("카테고리가 삭제되었습니다. 다시 선택해 주세요.");
         const changes = { category: editSelect.value };
         if (nameChanged()) changes.name = $("edit-name").value.trim();
         if (urlChanged()) changes.url = $("edit-url").value.trim();
+        if (editDesign.value !== initialDesign) changes.buildingDesign = editDesign.value;
+        if (editUseEmoji !== (editingBookmark.useEmoji === true)) changes.useEmoji = editUseEmoji;
+        if (editEmoji !== editingBookmark.emoji && (editUseEmoji || editingBookmark.emoji !== undefined))
+            changes.emoji = editEmoji;
         const result = await bookmarks.edit(editingBookmark.id, changes);
         if (!result) throw new Error("삭제된 북마크입니다.");
         closeEditor();
@@ -1137,34 +1516,103 @@ $("edit-form").addEventListener("submit", async (event) => {
         console.error(error);
     } finally {
         $("save-editor").disabled = false;
+        $("cancel-editor").disabled = false;
+        document.querySelector(".editor-content").inert = false;
     }
 });
-$("bookmark-editor").addEventListener("close", hideTooltip);
-
-$("sync-bookmarks").addEventListener("click", async () => {
-    const button = $("sync-bookmarks");
-    if (!globalThis.chrome?.bookmarks?.getTree) {
-        toast("확장 프로그램을 새로고침한 뒤 크롬 새 탭에서 동기화해 주세요.");
+$("bookmark-editor").addEventListener("close", () => {
+    const hadPreview = editDesignPreview !== null;
+    editDesignPreview = null;
+    editEmojiPicker.close();
+    editingBookmark = null;
+    draftEditCategory = null;
+    $("world").classList.remove("editor-focus");
+    hideTooltip();
+    if (hadPreview) render();
+});
+$("bookmark-editor").addEventListener("cancel", async (event) => {
+    if ($("save-editor").disabled) {
+        event.preventDefault();
         return;
     }
-    button.disabled = true;
-    button.textContent = "동기화 중…";
-    button.setAttribute("aria-busy", "true");
+    if (editEmojiPicker.isOpen) {
+        event.preventDefault();
+        editEmojiPicker.close(true);
+        return;
+    }
+    if (!editDesignPreview) return;
+    event.preventDefault();
+    $("save-editor").disabled = true;
+    $("cancel-editor").disabled = true;
+    document.querySelector(".editor-content").inert = true;
     try {
-        const result = await importChromeBookmarks(await chrome.bookmarks.getTree());
-        await backfillMissingBookmarkIcons();
-        await render();
-        toast(
-            `북마크 ${result.bookmarks}개, 카테고리 ${result.categories}개를 가져왔습니다. 중복 ${result.duplicates}개, 지원하지 않는 주소 ${result.skipped}개는 건너뛰었습니다.`,
-        );
+        const result = await bookmarks.edit(editingBookmark.id, { buildingDesign: editDesignPreview.buildingDesign });
+        if (!result) throw new Error("삭제된 북마크입니다.");
+        closeEditor();
     } catch (error) {
-        toast("크롬 북마크를 가져오지 못했습니다. 확장 프로그램 권한을 확인한 뒤 다시 시도해 주세요.");
+        $("edit-status").textContent = "건물 디자인을 저장하지 못했습니다. 다시 시도해 주세요.";
         console.error(error);
     } finally {
-        button.disabled = false;
-        button.textContent = "크롬 북마크 동기화";
-        button.removeAttribute("aria-busy");
+        $("save-editor").disabled = false;
+        $("cancel-editor").disabled = false;
+        document.querySelector(".editor-content").inert = false;
     }
 });
+
+// Imports Chrome's bookmarks ("지금 동기화" and "크롬 북마크 자동 동기화") and redraws the map.
+async function syncChromeBookmarks() {
+    const result = await importChromeBookmarks(await chrome.bookmarks.getTree());
+    await backfillMissingBookmarkIcons();
+    await render();
+    return result;
+}
+
+createSettingsPanel({
+    // The settings panel takes the category panel's place while it is open (Figma USER-MAIN-OPTIONS).
+    onOpen() {
+        hideTooltip();
+        showGoogleServices(false);
+        colorPicker.close();
+        document.querySelector(".category-panel").hidden = true;
+    },
+    onClose() {
+        document.querySelector(".category-panel").hidden = false;
+    },
+    onSaved: render,
+    onError: toast,
+    async onReset() {
+        clearTimeout(colorSaveTimer);
+        pendingColorChange = null;
+        selectedCategory = null;
+        activeBookmark = null;
+        renderedGroups.clear();
+        drawnSignature = null;
+        hideTooltip();
+        await googleLauncher.refresh();
+        await render();
+        toast("모든 데이터를 초기화했습니다.");
+    },
+    async onSync() {
+        if (!globalThis.chrome?.bookmarks?.getTree)
+            throw new Error("확장 프로그램을 새로고침한 뒤 크롬 새 탭에서 동기화해 주세요.");
+        try {
+            const result = await syncChromeBookmarks();
+            return `북마크 ${result.bookmarks}개, 카테고리 ${result.categories}개를 가져왔습니다. 중복 ${result.duplicates}개, 지원하지 않는 주소 ${result.skipped}개는 건너뛰었습니다.${result.removed ? ` 크롬에서 지운 북마크 ${result.removed}개는 삭제했습니다.` : ""}`;
+        } catch (error) {
+            throw new Error("크롬 북마크를 가져오지 못했습니다. 확장 프로그램 권한을 확인한 뒤 다시 시도해 주세요.", {
+                cause: error,
+            });
+        }
+    },
+});
+
+// "크롬 북마크 자동 동기화": bring in newly added Chrome bookmarks, and drop the ones deleted in
+// Chrome, each time a new tab opens.
+settings
+    .get()
+    .then((saved) => {
+        if (saved.autoSyncBookmarks && globalThis.chrome?.bookmarks?.getTree) return syncChromeBookmarks();
+    })
+    .catch(console.error);
 
 setGoogleAccount();

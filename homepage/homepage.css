@@ -191,33 +191,18 @@ a:hover {
     align-items: center;
     justify-content: flex-end;
     gap: var(--space-8);
-    font-size: var(--font-size-md);
+    font-size: var(--font-size-xl);
     line-height: var(--line-height-md);
     z-index: 3;
-}
-.bookmark-sync-button {
-    position: absolute;
-    left: var(--homepage-corner-inset);
-    bottom: var(--homepage-corner-inset);
-    z-index: 3;
-    width: 150px;
-    min-height: var(--popup-control-height);
-    padding: var(--space-2) var(--space-4);
-    border: var(--border-width) solid var(--color-neutral-500);
-    border-radius: var(--radius-field);
-    background: var(--color-base-100);
-    color: var(--color-base-content);
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-sm);
-    box-shadow: var(--shadow-dialog);
-}
-.bookmark-sync-button:hover:not(:disabled) {
-    background: var(--color-base-200);
 }
 .apps-button {
     width: var(--icon-button-size-default);
     height: var(--icon-button-size-default);
     font-size: var(--font-size-xl);
+}
+/* Stays highlighted while Google Service is open (Figma "Google Links" State=Pressed). */
+.apps-button[aria-expanded="true"] {
+    background: var(--color-base-200);
 }
 .apps-dots {
     width: var(--icon-size-large);
@@ -240,6 +225,15 @@ a:hover {
 }
 #world.animated {
     transition: transform 0.35s ease;
+}
+#world.camera-controlled {
+    transition: none;
+}
+#world.camera-controlled.camera-zooming {
+    transition: transform 0.16s ease-out;
+}
+#city.camera-panning {
+    cursor: grabbing;
 }
 .tile {
     max-width: none;
@@ -316,7 +310,7 @@ a:hover {
     --hover-lift: translateY(calc(-1 * var(--hover-rise))) scale(var(--hover-grow));
     --hover-duration: var(--duration-hover);
 }
-/* While a building's details are open (or a category is selected) one veil covers the whole map
+/* While a building's details are open one veil covers the whole map
    and fades and blurs what lies under it; emphasized buildings rise above it. One element changes
    instead of every tile, prop and building, which kept hovering smooth on large maps.
    Depth: map items 1000 + x + y < veil 1300 < emphasized items (depth + 400) < focused 1999. */
@@ -342,6 +336,33 @@ a:hover {
     transition:
         opacity var(--duration-popup-in) ease-out,
         visibility 0s;
+}
+/* USER-MAIN-CATEGORY-007 uses opacity only; the wasteland canvas stays at 100%. */
+#world.category-focus {
+    --category-building-opacity: 0.4;
+    --category-map-opacity: 0.6;
+    --hover-grow: 1;
+    --hover-rise: 0px;
+}
+.category-focus #focus-veil {
+    opacity: 0;
+    visibility: hidden;
+    backdrop-filter: none;
+    transition: none;
+}
+.category-focus .building:not(.emphasized-building),
+.category-focus .building-icon:not(.emphasized-icon) {
+    opacity: var(--category-building-opacity);
+}
+.category-focus #ground > .tile,
+.category-focus #ground > .category-grass-tile,
+:where(.category-focus) .decoration,
+:where(.category-focus) .category-picket,
+.category-focus #traffic {
+    opacity: var(--category-map-opacity);
+}
+.category-focus .zone svg {
+    opacity: 0;
 }
 
 /* City life on the roads (homepage/traffic.js). Drawn at native pixel size; never takes the pointer. */
@@ -418,8 +439,9 @@ a:hover {
     display: block;
     transition: transform var(--hover-duration) ease-out;
 }
+:where(#city.camera-panning) .building-hit-area,
 .building.popup-obstructed .building-hit-area {
-    /* biome-ignore lint/complexity/noImportantStyles: override the shared hit shape's pointer-events while crossing to the popup. */
+    /* biome-ignore lint/complexity/noImportantStyles: popup crossing and camera panning override the shared hit shape. */
     pointer-events: none !important;
 }
 .building-wall-tint,
@@ -463,7 +485,9 @@ a:hover {
     flex-direction: column;
     align-items: center;
     transform: translate(-50%, -100%);
-    pointer-events: none;
+    cursor: grab; /* dragged to another empty cell of its land (picket-drag.js) */
+    touch-action: none;
+    user-select: none;
 }
 .category-picket-board {
     max-width: 96px;
@@ -489,7 +513,7 @@ a:hover {
     border-top: 0;
     background: #8a5a2e;
 }
-.detail-focus .building.emphasized-building {
+.detail-focus:not(.category-focus) .building.emphasized-building {
     /* biome-ignore lint/complexity/noImportantStyles: lift above the focus veil, over the per-cell inline depth. */
     z-index: calc(var(--depth) + 400) !important;
 }
@@ -578,18 +602,24 @@ a:hover {
     font-size: 16px;
 }
 
-/* Category panel */
+/* Category panel (Figma "Main / Category Panel", USER-MAIN-CATEGORY-001·007, USER-MAIN-BUILD·EMP).
+   Figma measures from the outer edge (its 1.5px border sits inside), so paddings subtract the border.
+   The panel is as tall as its content, at most 956px; past that only the list scrolls. */
 .category-panel {
     --category-font-size: var(--font-size-md);
+    --panel-inset-block: calc(26px - var(--window-border-width));
+    --panel-inset-inline: calc(var(--space-6) - var(--window-border-width));
     position: absolute;
     right: var(--homepage-corner-inset);
     top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
-    bottom: var(--homepage-corner-inset);
     width: var(--category-panel-width);
     height: auto;
-    max-height: var(--category-panel-height);
+    max-height: min(
+        var(--category-panel-height),
+        calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4))
+    );
     min-height: 0;
-    padding: var(--space-6);
+    padding: var(--panel-inset-block) var(--panel-inset-inline);
     overflow-y: auto;
     overflow-x: clip;
     scrollbar-gutter: auto;
@@ -618,51 +648,192 @@ a:hover {
 }
 #add-category {
     border: 0;
-    transform: translateX(calc(var(--space-1) + var(--border-width-emphasis)));
+    transform: none;
     padding: 0;
     color: var(--color-base-content);
     line-height: 1;
 }
+/* Category rows (and search results) take the panel's width minus 8px on each side. */
 .category-list {
     width: var(--category-list-item-width);
-    margin-left: calc(-1 * var(--space-4));
+    margin-left: calc(var(--space-2) - var(--panel-inset-inline) - var(--window-border-width));
     margin-right: 0;
-    padding-right: 0;
+    margin-top: var(--space-5);
+    padding: 0;
     overflow-x: hidden;
+    overflow-y: auto;
     scrollbar-gutter: auto;
     scrollbar-width: thin;
-    margin-top: var(--space-2);
-    padding-block: 0;
-    overflow-y: auto;
-    flex: 1;
-    min-height: 160px;
+    flex: 0 1 auto;
+    min-height: 0;
     font-family: var(--font-family-category);
 }
+/* Building name search (Figma "Main / Search Bar"): 284×32, fixed above the scrolling list. */
+.building-search {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    margin-top: calc(57px - var(--space-10) - var(--border-width-emphasis));
+}
+.building-search-icon {
+    position: absolute;
+    left: 11px;
+    top: 7px;
+    display: block;
+    pointer-events: none;
+}
+.building-search input {
+    display: block;
+    width: 100%;
+    height: var(--compact-input-height);
+    padding: 0 32px 0 36px;
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-field);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    font-family: var(--font-family-category);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-lg);
+}
+.building-search input::placeholder {
+    color: var(--color-neutral-500);
+    opacity: 1;
+}
+.building-search input:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.building-search input::-webkit-search-cancel-button {
+    display: none;
+}
+/* Clear button (Figma "Icon / Clear Search"): always shown, 17px, 10px from the right edge. */
+.building-search-clear {
+    position: absolute;
+    right: 10px;
+    top: calc(50% - 0.5px);
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+.building-search-clear img {
+    display: block;
+}
+.building-search-clear:hover,
+.building-search-clear:focus-visible {
+    background: var(--color-selection-overlay);
+    outline: none;
+}
+#category-status:empty {
+    display: none;
+}
+.building-results-empty {
+    margin: 0 var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+}
+.building-search-status {
+    flex-shrink: 0;
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+}
+.building-search-row {
+    height: auto;
+    min-height: var(--category-list-item-height);
+    touch-action: pan-y;
+}
+.building-search-copy {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    padding-block: var(--space-2);
+}
+.building-search-detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+}
+.building-search-copy mark {
+    border-radius: var(--radius-sm);
+    background: var(--color-secondary-selected);
+    color: var(--color-primary);
+    font-weight: var(--font-weight-bold);
+}
+.building-search-more {
+    display: block;
+    margin: var(--space-2) auto;
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-field);
+    background: var(--color-base-100);
+    color: var(--color-primary);
+    font-size: var(--font-size-sm);
+}
+/* Category row (Figma "Main / Category List Item"): 316×48, 16px left and 8px right, 8px gaps. */
 .category-row {
     position: relative;
+    isolation: isolate;
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
     width: var(--category-list-item-width);
     min-height: var(--category-list-item-height);
-    padding-left: var(--space-4);
-    padding-right: var(--space-1);
-    padding-block: calc((var(--category-list-item-height) - var(--compact-input-height)) / 2);
+    padding: calc((var(--category-list-item-height) - var(--compact-input-height)) / 2) var(--space-2)
+        calc((var(--category-list-item-height) - var(--compact-input-height)) / 2) var(--space-4);
     margin-bottom: var(--space-2);
     border-radius: var(--radius-field);
     transition:
         background-color var(--duration-hover) ease-out,
         box-shadow var(--duration-hover) ease-out;
 }
+.category-row:last-child {
+    margin-bottom: 0;
+}
+/* Row highlights cover only the category line, not its open building list below. */
+.category-row::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: var(--category-list-item-height);
+    border-radius: var(--radius-field);
+    pointer-events: none;
+    transition:
+        background-color var(--duration-hover) ease-out,
+        box-shadow var(--duration-hover) ease-out;
+}
 /* Same emphasis whether the pointer is on the row itself or on one of its buildings on the map. */
-.category-row:has(.building-hovered),
-.category-row:has(.category-filter):hover {
+.category-row:has(.building-hovered):not(:has(> .category-filter[aria-pressed="true"]))::before,
+.category-row:has(.category-filter):not(:has(> .category-filter[aria-pressed="true"])):hover:not(
+    :has(.building-list:hover)
+)::before {
     background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 24%, transparent);
 }
+/* Selected category: its color at 15% (USER-MAIN-CATEGORY-007); not while one of its buildings is selected (EMP). */
+.category-row:has(> .category-filter[aria-pressed="true"])::before {
+    background-color: color-mix(in srgb, var(--zone-color) 15%, transparent);
+    box-shadow: none;
+}
+.category-row:has(.building-row-select[aria-pressed="true"])::before {
+    background-color: transparent;
+}
+/* A dragged category over the middle of this row merges into it on drop. */
+.category-row.category-merge-target::before {
+    background-color: color-mix(in srgb, var(--zone-color) 15%, transparent);
+    box-shadow: inset 0 0 0 var(--border-width-emphasis) var(--zone-color);
+}
 .category-row:has(.category-edit-form) {
     align-items: flex-start;
-    gap: var(--space-2);
 }
 .category-row[data-sortable] {
     touch-action: none;
@@ -670,31 +841,48 @@ a:hover {
 .category-row.category-sorting {
     transition: transform 160ms ease;
 }
+/* A dragged category (with its open building list) takes the category hover color, made opaque so the rows
+   it passes over don't show through. */
 .category-row.category-lifted {
     z-index: 10;
-    background: var(--color-surface-raised);
-    box-shadow: var(--shadow-card);
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-base-100));
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 24%, transparent),
+        var(--shadow-card);
     border-radius: var(--radius-field);
     transition: none;
 }
+.category-row.category-lifted::before {
+    background-color: transparent;
+    box-shadow: none;
+}
 body.category-dragging,
-body.category-dragging * {
+body.category-dragging *,
+body.building-sorting-active,
+body.building-sorting-active * {
     cursor: grabbing;
     user-select: none;
 }
 @media (prefers-reduced-motion: reduce) {
-    .category-row.category-sorting {
+    .category-row.category-sorting,
+    .building-row.building-sorting {
         transition: none;
     }
 }
+/* Category icon: three stacked tiles in the category color (Figma ".Building Blocks/Category Color"). */
 .category-color {
+    display: block;
     flex-shrink: 0;
-    width: 12px;
+    width: 24px;
     height: 32px;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--zone-color);
+    background: transparent;
+    color: var(--zone-color);
+    cursor: pointer;
+}
+.category-row .category-color svg {
+    display: block;
 }
 .category-filter {
     display: flex;
@@ -702,17 +890,16 @@ body.category-dragging * {
     flex: 1;
     min-width: 0;
     min-height: var(--compact-input-height);
-    padding: 0 var(--compact-input-padding-inline);
-    border: var(--border-width) solid var(--color-neutral-500);
-    border-radius: var(--radius-selector);
-    background: var(--color-base-100);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-base-content);
     text-align: left;
     font-size: var(--category-font-size);
     line-height: var(--line-height-sm);
 }
-.category-filter[aria-pressed="true"],
-.category-filter.building-hovered,
-.category-row:hover .category-filter {
+.category-filter.building-hovered:not([aria-pressed="true"]),
+.category-row:hover:not(:has(.building-list:hover)) .category-filter:not([aria-pressed="true"]) {
     font-weight: var(--font-weight-bold);
     color: var(--color-primary);
 }
@@ -723,58 +910,231 @@ body.category-dragging * {
     white-space: nowrap;
 }
 .category-row .icon-button {
-    margin-left: auto;
     flex-shrink: 0;
 }
-/* Trash icon from the Figma category panel keeps its own 13×14 shape. */
-.category-delete-button img {
-    width: 13px;
-    height: 14px;
+.category-row .icon-button img {
+    width: var(--icon-size-default);
+    height: var(--icon-size-default);
 }
+.category-row .category-delete-button img {
+    width: var(--icon-size-compact);
+    height: var(--icon-size-compact);
+}
+/* The selected category's buildings (Figma USER-MAIN-BUILD): rows 280×44 from x 28, a 2px line in the category
+   color at 45% just left of them (always in front), up to 10 rows before the list scrolls. */
+.building-list {
+    position: relative;
+    flex: 0 0 calc(100% - var(--space-3));
+    /* A long site name shortens with "…" instead of widening the list past the panel. */
+    min-width: 0;
+    margin: var(--space-2) 0 -6px var(--space-3);
+}
+.building-list[hidden] {
+    display: none;
+}
+.building-list::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    width: var(--border-width-emphasis);
+    background: color-mix(in srgb, var(--zone-color) 45%, transparent);
+    pointer-events: none;
+}
+.building-items {
+    max-height: calc(44px * 10);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.building-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 var(--space-2) 0 0;
+    border-radius: var(--radius-field);
+    background: transparent;
+    color: var(--color-base-content);
+    touch-action: none;
+    transition: background-color var(--duration-hover) ease-out;
+}
+.building-row:hover,
+.building-row:has(.building-row-select:focus-visible),
+.building-row:has(.building-row-select[aria-pressed="true"]) {
+    background-color: color-mix(in srgb, var(--zone-color) 15%, transparent);
+}
+.building-row.building-sorting {
+    transition: transform 160ms ease;
+}
+.building-row.building-lifted {
+    z-index: 3;
+    background: color-mix(in srgb, var(--zone-color) 15%, var(--color-base-100));
+    box-shadow: var(--shadow-card);
+    transition: none;
+}
+/* Dragged over another category's line (Figma USER-MAIN-BUILD): the row stays put, faded, while a copy in
+   the target's color follows the pointer outside the building list, and the target line is outlined. */
+.building-row.building-moving {
+    opacity: 0.4;
+}
+.building-row.building-drag-ghost {
+    position: absolute;
+    z-index: 4;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--zone-color) 15%, var(--color-base-100));
+    box-shadow: var(--shadow-card);
+}
+.category-row.building-drag-source {
+    z-index: 1;
+}
+.category-row.building-move-target::before {
+    background-color: color-mix(in srgb, var(--zone-color) 15%, transparent);
+    box-shadow: inset 0 0 0 var(--border-width-emphasis) var(--zone-color);
+}
+.building-row-select {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 0 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-field);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font-family: var(--font-family-category);
+    font-size: var(--category-font-size);
+    line-height: var(--line-height-sm);
+    cursor: pointer;
+}
+.building-row-select:focus-visible {
+    outline: none;
+}
+/* Building icon (Figma "Main / Building Icon"): 25px circle with a 1px border, the site icon inside. */
+.building-row-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 25px;
+    width: 25px;
+    height: 25px;
+    padding: 4px;
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-field);
+}
+.building-row .building-row-icon img {
+    display: block;
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+}
+.building-row-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* Drag handle (Figma "Main / Drag Handle"): 32×32, three 8×3 rows of two dots, 2px apart. */
+.building-row-handle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex: 0 0 var(--icon-button-size-compact);
+    width: var(--icon-button-size-compact);
+    height: var(--icon-button-size-compact);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: grab;
+}
+.building-row .building-row-handle img {
+    display: block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 3px;
+    /* Presses go to the button, never to an image Chrome would start dragging. */
+    pointer-events: none;
+}
+/* Search results: the same building rows (no drag handle), each with the line of its category. */
+.building-results .building-row {
+    width: calc(100% - 20px - var(--space-2));
+    margin-left: 20px;
+}
+.building-results .building-row::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 0;
+    bottom: 0;
+    width: var(--border-width-emphasis);
+    background: color-mix(in srgb, var(--zone-color) 45%, transparent);
+}
+#add-category img {
+    width: var(--icon-size-default);
+    height: var(--icon-size-default);
+}
+/* Edit and new rows (Figma State=Edit/ADD/Error): a 159px field with a 1.5px border, then 확인·취소 (or
+   생성·취소) as 32px text buttons at the row's right end. */
 .category-edit-form {
     flex: 1;
     min-width: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: 159px minmax(0, 1fr) var(--space-8) var(--space-8);
     align-items: center;
-    gap: var(--space-2);
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
 }
 .category-edit-input {
-    flex: 1;
-    width: auto;
+    grid-column: 1;
     min-width: 0;
-    margin-right: 0;
 }
 .category-edit-form input {
     width: 100%;
     min-height: var(--compact-input-height);
     height: var(--compact-input-height);
-    border-width: var(--border-width);
-    border-color: var(--color-neutral-500);
+    border: var(--window-border-width) solid var(--color-neutral-500);
     padding-inline: var(--compact-input-padding-inline);
     border-radius: var(--radius-field);
+    background: var(--color-base-100);
     font-size: var(--category-font-size);
     line-height: var(--line-height-sm);
 }
 .category-edit-form input:focus-visible {
     outline: none;
-    border: var(--border-width-emphasis) solid var(--color-primary);
+    border-color: var(--color-primary);
 }
+.category-edit-form input[aria-invalid="true"],
 .category-edit-form input[aria-invalid="true"]:focus-visible {
     border-color: var(--color-error);
 }
 .category-edit-form button {
-    border: 0;
+    width: var(--space-8);
     min-height: var(--compact-input-height);
-    padding: 0 var(--space-2);
+    padding: 0;
+    border: 0;
     background: transparent;
     color: var(--color-base-content);
     font-size: var(--font-size-xs);
     line-height: var(--line-height-xs);
-    flex-shrink: 0;
     white-space: nowrap;
 }
-.category-edit-form button:last-of-type {
+.category-edit-form button[type="submit"] {
+    grid-column: 3;
+}
+.category-edit-form button[type="button"] {
+    grid-column: 4;
+    color: var(--color-text-muted);
+}
+.category-row[data-category="new"] .category-edit-form button[type="button"] {
     color: var(--color-neutral-500);
 }
 .category-edit-form .field-error {
@@ -788,21 +1148,47 @@ body.category-dragging * {
     display: none;
 }
 
-/* Google services */
+/* Google services (Figma "Main / Google Service" in the panel): 292 wide from (20, 21), a 1px divider 24px
+   below it, and the category list 24px below the divider. */
 #google-services {
     height: auto;
     width: calc(100% + var(--space-2));
-    margin-left: calc(-1 * var(--space-1));
-    margin-bottom: var(--space-10);
-    padding-bottom: var(--space-4);
-    border-bottom: var(--border-width) solid var(--color-neutral-500);
+    margin: -5px 0 var(--space-6) calc(-1 * var(--space-1));
+    padding-bottom: 0;
+    border-bottom: 0;
     flex-shrink: 0;
 }
-#google-services:not([hidden]) + .panel-heading {
-    margin-top: var(--space-1);
+#google-services::after {
+    content: "";
+    display: block;
+    height: var(--border-width);
+    margin: var(--space-6) 5px 0 var(--space-1);
+    background: var(--color-neutral-500);
 }
-#google-services:not([hidden]) ~ .category-list {
-    margin-top: var(--space-3);
+/* Title row (Figma "Google Service" State=default / State=edit): 8px inline padding, 20px action icons 8px apart. */
+.google-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+}
+.google-action {
+    display: grid;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+}
+.google-action:hover {
+    background: var(--color-base-200);
+}
+#google-services .google-heading {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--space-10) + var(--border-width-emphasis));
 }
 .google-grid {
     display: grid;
@@ -810,7 +1196,7 @@ body.category-dragging * {
     column-gap: var(--space-2);
     row-gap: var(--space-6);
     width: 100%;
-    margin-top: var(--space-8);
+    margin-top: var(--space-6);
 }
 .google-grid a {
     display: flex;
@@ -842,6 +1228,73 @@ body.category-dragging * {
     height: var(--space-12);
     object-fit: contain;
     flex-shrink: 0;
+}
+/* Launcher editing (Figma USER-MAIN-CATEGORY-008): only Google Service shows, with "추가 앱" below the launcher. */
+.google-extra {
+    display: none;
+}
+#google-services.editing {
+    margin-bottom: 0;
+}
+#google-services.editing::after,
+.category-panel:has(#google-services.editing) > :not(#google-services) {
+    display: none;
+}
+#google-services.editing .google-extra {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    height: 398px;
+    margin-top: var(--space-6);
+    padding: var(--space-3);
+    border-radius: var(--radius-field);
+    background: var(--color-base-300);
+    font-family: var(--font-family-category);
+}
+.google-extra h3 {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-sm);
+}
+.google-extra-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    gap: var(--space-2);
+    min-height: 0;
+    overflow-x: clip;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.google-extra-grid a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 58px;
+    min-width: 0;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: var(--color-base-200);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+    cursor: grab;
+}
+.google-extra-grid a > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.google-extra-grid .google-service-icon {
+    width: 26px;
+    height: 26px;
+}
+.google-grid a.drop-target {
+    outline: 2px solid var(--color-primary);
 }
 .account-avatar {
     position: relative;
@@ -921,6 +1374,8 @@ body.category-dragging * {
 }
 /* Site icon before the name, on the round plate of the Figma hover card. */
 .tooltip-site-icon {
+    display: grid;
+    place-items: center;
     flex-shrink: 0;
     box-sizing: border-box;
     width: var(--icon-size-large);
@@ -928,6 +1383,13 @@ body.category-dragging * {
     padding: var(--space-1);
     border-radius: var(--radius-pill);
     background: var(--color-base-200);
+    font-size: var(--font-size-base);
+    line-height: 1;
+}
+.tooltip-site-image {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
 }
 .tooltip-heading h2 {
@@ -1063,28 +1525,16 @@ body.category-dragging * {
         opacity: 0;
     }
 }
-.dialog-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--space-6);
-}
-.dialog-heading h2 {
-    margin: 0;
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-    line-height: var(--line-height-lg);
-}
-.dialog-heading .icon-button {
-    font-size: var(--font-size-xl);
-}
 .bookmark-editor {
+    /* USER-MAIN-EDIT instance height, including its 1.5px border. */
+    --edit-modal-height: 659px;
     width: var(--popup-width);
     height: var(--edit-modal-height);
     max-height: none;
     margin: 0;
     inset: auto;
     padding: 0;
+    box-shadow: var(--shadow-card);
     transform-origin: top left;
 }
 .bookmark-editor::backdrop {
@@ -1094,11 +1544,55 @@ body.category-dragging * {
     display: flex;
     height: 100%;
     flex-direction: column;
-    gap: var(--space-6);
-    padding: var(--space-4) var(--action-footer-padding-inline) 0;
 }
-.bookmark-editor .dialog-heading {
-    margin-bottom: 0;
+/* Same header and field rhythm as the save popup (Figma USER-MAIN-EDIT). */
+.editor-content {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--popup-padding-block-start) var(--popup-padding-inline) 0;
+    overflow-y: auto;
+}
+.editor-heading {
+    display: flex;
+    min-width: 0;
+    height: var(--popup-header-height);
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--popup-header-gap);
+}
+.editor-logo {
+    display: grid;
+    width: var(--popup-header-icon-size);
+    height: var(--popup-header-icon-size);
+    flex: 0 0 var(--popup-header-icon-size);
+    place-items: center;
+    border-radius: var(--radius-selector);
+    background: var(--color-base-300);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-md);
+}
+.editor-heading h2 {
+    margin: 0;
+    color: var(--color-base-content);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-md);
+}
+.editor-divider {
+    flex: 0 0 var(--border-width);
+    margin-top: calc(var(--space-3) - var(--space-4));
+    background: var(--color-neutral-500);
+}
+.editor-content .field-error:empty {
+    display: none;
+}
+/* While the editor is open the rest of the map fades to 45% with a 1px blur (the veil, see #focus-veil). */
+#world.editor-focus {
+    --focus-fade-opacity: 0.45;
+    --focus-fade-blur: 1px;
 }
 .form-group {
     display: grid;
@@ -1108,21 +1602,101 @@ body.category-dragging * {
 .form-group .field-error {
     margin: 0;
 }
+.bookmark-editor .field-label {
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-sm);
+}
+.bookmark-editor .form-group {
+    flex-shrink: 0;
+    min-height: var(--popup-page-field-height);
+    align-content: start;
+    gap: var(--popup-field-gap);
+}
+.bookmark-editor .form-group:has(#edit-category) {
+    /* Preserve the category selector's 92px slot before the design strip. */
+    min-height: calc(var(--popup-page-field-height) + var(--space-6));
+}
+.editor-category-group {
+    position: relative;
+}
+.editor-category-action {
+    justify-self: start;
+    min-height: var(--line-height-sm);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-neutral-500);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-sm);
+    text-align: left;
+}
+#edit-new-category {
+    position: absolute;
+    left: var(--popup-category-text-offset);
+    top: calc(var(--line-height-sm) + var(--popup-field-gap) + var(--popup-control-height) + var(--space-3));
+}
+#edit-new-category-fields {
+    display: grid;
+    gap: var(--popup-field-gap);
+    min-width: 0;
+}
+#edit-existing-category {
+    margin-top: var(--popup-category-action-gap);
+    margin-left: var(--popup-category-text-offset);
+}
 .bookmark-editor .form-actions {
-    width: calc(100% + var(--action-footer-padding-inline) + var(--action-footer-padding-inline));
+    height: var(--action-footer-height);
+    flex: 0 0 var(--action-footer-height);
     min-height: var(--action-footer-height);
-    margin: auto calc(-1 * var(--action-footer-padding-inline)) 0;
-    padding: var(--action-footer-padding-block) var(--action-footer-padding-inline);
+    margin-top: auto;
+    align-items: center;
+    padding: 0 var(--action-footer-padding-inline);
     gap: var(--space-6);
     border-top: var(--border-width) solid var(--color-neutral-500);
 }
 .bookmark-editor .field {
     min-height: var(--popup-control-height);
+    height: var(--popup-control-height);
+    padding-inline: var(--popup-field-padding-inline);
+    border: var(--border-width) solid var(--color-neutral-500);
+    background-color: var(--color-base-100);
+    color: var(--color-base-content);
+    font-weight: var(--font-weight-regular);
+    box-shadow: none;
+}
+.bookmark-editor .category-select-trigger {
+    padding-right: var(--space-10);
+}
+.bookmark-editor .field::placeholder {
+    color: var(--color-base-content);
+    opacity: 1;
+}
+.bookmark-editor .field:focus {
+    border-color: var(--color-primary);
+}
+.bookmark-editor .field[aria-invalid="true"] {
+    border-color: var(--color-error);
 }
 .bookmark-editor .action {
     width: var(--popup-action-width);
     min-width: var(--popup-action-width);
     flex: 0 0 var(--popup-action-width);
+    border: var(--border-width) solid var(--color-neutral-500);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-sm);
+    box-shadow: var(--shadow-depth-1);
+}
+.bookmark-editor .action-primary {
+    border: var(--window-border-width) solid var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    font-weight: var(--font-weight-bold);
 }
 .category-delete {
     width: var(--confirmation-dialog-width);
@@ -1226,6 +1800,7 @@ body.category-dragging * {
 
 @media (prefers-reduced-motion: reduce) {
     #world.animated,
+    #world.camera-controlled.camera-zooming,
     .zone svg,
     #ground,
     #zones,
@@ -1280,6 +1855,27 @@ body.building-dragging .zone svg {
     opacity: 0.7;
     z-index: 2;
 }
+/* Picket drag (homepage/picket-drag.js): the same look as a dragged building. */
+body.picket-dragging,
+body.picket-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+body.picket-dragging .zone svg {
+    opacity: 0;
+}
+.category-picket.picket-source {
+    opacity: 0.3;
+}
+.category-picket.picket-ghost {
+    pointer-events: none;
+    opacity: 0.9;
+    filter: drop-shadow(0 10px 6px rgb(0 0 0 / 30%));
+}
+.category-picket.picket-ghost.drag-invalid {
+    opacity: 0.55;
+    filter: grayscale(1);
+}
 /* Pressed and about to be picked up. */
 .building.drag-arming .building-image,
 .building.drag-arming .building-wall-tint,
@@ -1293,8 +1889,9 @@ body.building-dragging .zone svg {
     transform: scale(var(--hover-grow));
     transform-origin: bottom center;
 }
-/* Buildings of the drag preview map: pictures only. */
-.building.building-preview {
+/* Buildings of the drag preview map: pictures only. Not "building-preview": the design picker
+   (shared/building-picker.css) uses that name for its own boxes. */
+.building.map-preview-building {
     pointer-events: none;
 }
 /* Expansion slots of a full land: where the building can go to grow that land. */
@@ -1353,4 +1950,71 @@ body.building-dragging .zone svg {
     .land-gauge .fill {
         animation: none;
     }
+}
+
+.editor-icon-field {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: var(--popup-control-height) minmax(0, 1fr);
+    column-gap: 9px;
+    row-gap: var(--spec-content-gap);
+}
+.editor-icon-labels,
+.editor-icon-control {
+    display: grid;
+    grid-template-columns: var(--popup-control-height) minmax(0, 1fr);
+    column-gap: 9px;
+}
+.editor-icon-labels .field-label {
+    margin: 0;
+    line-height: var(--line-height-compact);
+}
+.editor-icon-labels .field-label:first-child {
+    text-align: center;
+}
+.editor-icon-labels {
+    grid-column: 1 / -1;
+}
+.editor-icon-control {
+    grid-column: 1;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+}
+#edit-name {
+    grid-column: 2;
+    min-width: 0;
+}
+#edit-name-error {
+    grid-column: 2;
+    margin: 0;
+}
+#edit-icon-preview,
+.editor-icon-prompt {
+    display: flex;
+    align-items: center;
+    height: var(--popup-control-height);
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-field);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+}
+#edit-icon-preview {
+    justify-content: center;
+    font-size: var(--font-size-xl);
+}
+.editor-site-icon {
+    width: var(--icon-size-default);
+    height: var(--icon-size-default);
+    object-fit: contain;
+}
+.editor-icon-prompt {
+    padding-inline: var(--popup-field-padding-inline);
+    font-size: var(--font-size-xs);
+}
+#edit-emoji-picker {
+    position: absolute;
 }

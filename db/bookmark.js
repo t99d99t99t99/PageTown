@@ -1,10 +1,11 @@
 import { buildingDesignById } from "../shared/building-designs.js";
+import { isBookmarkEmoji } from "../shared/emoji-data.js";
 import { isSiteIconUrl } from "../shared/site-icons.js";
 import { bookmarkNameError, webUrl } from "../shared/validation.js";
 import { storage, withWriteLock } from "./storage.js";
 
 export class Bookmark {
-    constructor(_id, _url, _name, _category, _memo = "", _iconUrl = "") {
+    constructor(_id, _url, _name, _category, _memo = "", _iconUrl = "", _useEmoji = false, _emoji = "😊") {
         this.id = _id;
         this.url = _url;
         this.name = _name;
@@ -13,6 +14,8 @@ export class Bookmark {
         this.clickCount = 0;
         this.memo = _memo;
         this.iconUrl = _iconUrl;
+        this.useEmoji = _useEmoji;
+        this.emoji = _emoji;
     }
 }
 
@@ -46,10 +49,11 @@ export class BookmarkDB {
         return withWriteLock(async () => {
             const bookmarks = await this.get();
             if (!newBookmark || newBookmark.id == null || !newBookmark.url || !newBookmark.name) {
-                throw new TypeError("A bookmark with an id, URL, and name is required.");
+                throw new TypeError("북마크를 저장하려면 ID, 주소, 이름이 필요합니다.");
             }
             const error = bookmarkNameError(newBookmark.name);
             if (error) throw new Error(error);
+            if (!webUrl(newBookmark.url)) throw new Error("http 또는 https 주소를 입력해 주세요.");
             if (this.categoryKey) {
                 const data = await storage.get({ [this.categoryKey]: [] });
                 if (!data[this.categoryKey].some((category) => category.id === newBookmark.category))
@@ -79,6 +83,9 @@ export class BookmarkDB {
                 if (!isSiteIconUrl(newBookmark.iconUrl)) throw new Error("아이콘 주소를 확인해 주세요.");
                 bookmark.iconUrl = newBookmark.iconUrl;
             }
+            validateEmojiFields(newBookmark);
+            bookmark.useEmoji = newBookmark.useEmoji ?? false;
+            bookmark.emoji = newBookmark.emoji ?? "😊";
             bookmark.isNew = newBookmark.isNew ?? true;
             bookmarks.push(bookmark);
             await storage.set({ [this.key]: bookmarks });
@@ -104,8 +111,9 @@ export class BookmarkDB {
             const bookmark = await this.get(id);
             if (!bookmark) return false;
             if (!changes || typeof changes !== "object") {
-                throw new TypeError("Bookmark changes must be an object.");
+                throw new TypeError("북마크 변경 내용이 올바르지 않습니다.");
             }
+            validateEmojiFields(changes);
 
             if (changes.name !== undefined) {
                 const error = bookmarkNameError(changes.name);
@@ -126,7 +134,17 @@ export class BookmarkDB {
             }
             // A building's cell belongs to its old category's area; the map assigns a new one.
             if (changes.category !== undefined && changes.category !== bookmark.category) delete bookmark.cell;
-            for (const field of ["url", "name", "category", "memo", "isNew", "iconUrl", "buildingDesign"]) {
+            for (const field of [
+                "url",
+                "name",
+                "category",
+                "memo",
+                "isNew",
+                "iconUrl",
+                "buildingDesign",
+                "useEmoji",
+                "emoji",
+            ]) {
                 if (changes[field] !== undefined) bookmark[field] = changes[field];
             }
             await storage.set({ [this.key]: this.bookmarks });
@@ -148,4 +166,29 @@ export class BookmarkDB {
             return bookmark.clickCount;
         });
     }
+
+    // Puts the given bookmarks in this order, in the array slots they already take (the category
+    // panel lists a category's buildings in array order). Other bookmarks and all fields stay as they are.
+    async reorder(ids) {
+        await this.ready;
+        return withWriteLock(async () => {
+            const saved = await this.get();
+            const wanted = [...new Set(ids.map(String))];
+            const slots = saved.flatMap((item, index) => (wanted.includes(String(item.id)) ? [index] : []));
+            const ordered = wanted.map((id) => saved.find((item) => String(item.id) === id)).filter(Boolean);
+            if (ordered.length !== slots.length) throw new Error("북마크 목록이 바뀌었습니다. 다시 시도해 주세요.");
+            const next = [...saved];
+            slots.forEach((slot, index) => {
+                next[slot] = ordered[index];
+            });
+            await storage.set({ [this.key]: next });
+        });
+    }
+}
+
+function validateEmojiFields(bookmark) {
+    if (bookmark.useEmoji !== undefined && typeof bookmark.useEmoji !== "boolean")
+        throw new Error("이모지 사용 여부는 참 또는 거짓으로 지정해 주세요.");
+    if (bookmark.emoji !== undefined && !isBookmarkEmoji(bookmark.emoji))
+        throw new Error("대표 아이콘으로 사용할 이모지를 다시 선택해 주세요.");
 }

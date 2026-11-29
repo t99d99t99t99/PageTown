@@ -2,8 +2,8 @@ import { createDemoData } from "../demo/seed-data.js";
 import { siteIconUrlForPage } from "../shared/site-icons.js";
 import { webUrl } from "../shared/validation.js";
 import { BookmarkDB } from "./bookmark.js";
-import { CategoryDB, GENERAL_CATEGORY_NAME, generalCategoryLast, isGeneralCategory } from "./category.js";
-import { SettingsDB } from "./settings.js";
+import { CategoryDB, GENERAL_CATEGORY_NAME, generalCategoryFirst, isGeneralCategory } from "./category.js";
+import { DEFAULT_SETTINGS, SettingsDB } from "./settings.js";
 import { storage, subscribeStorage, withWriteLock } from "./storage.js";
 
 const BOOKMARK_DB_KEY = "webprg-bookmarkmap-bookmarks";
@@ -73,10 +73,10 @@ async function initializeDemo() {
                 };
                 saved.push(general);
             }
-            await storage.set({ [CATEGORY_DB_KEY]: generalCategoryLast(saved) });
-        } else if (general.name !== GENERAL_CATEGORY_NAME || saved.at(-1) !== general) {
+            await storage.set({ [CATEGORY_DB_KEY]: generalCategoryFirst(saved) });
+        } else if (general.name !== GENERAL_CATEGORY_NAME || saved[0] !== general) {
             general.name = GENERAL_CATEGORY_NAME;
-            await storage.set({ [CATEGORY_DB_KEY]: generalCategoryLast(saved) });
+            await storage.set({ [CATEGORY_DB_KEY]: generalCategoryFirst(saved) });
         }
         if (assignUncategorized(data)) await storage.set({ [BOOKMARK_DB_KEY]: data[BOOKMARK_DB_KEY] });
     });
@@ -90,31 +90,60 @@ export const bookmarks = new BookmarkDB(BOOKMARK_DB_KEY, ready, CATEGORY_DB_KEY)
 export const categories = new CategoryDB(CATEGORY_DB_KEY, ready);
 export const settings = new SettingsDB(SETTINGS_DB_KEY, ready);
 
+// Reset only this extension's data. Keep explicit empty bookmarks so demo data is not seeded again.
+export async function resetAllData() {
+    await ready;
+    return withWriteLock(async () => {
+        await storage.set({
+            [BOOKMARK_DB_KEY]: [],
+            [CATEGORY_DB_KEY]: [
+                { id: crypto.randomUUID(), name: GENERAL_CATEGORY_NAME, createdAt: Date.now(), isGeneral: true },
+            ],
+            [SETTINGS_DB_KEY]: structuredClone(DEFAULT_SETTINGS),
+            [ICON_BACKFILL_KEY]: false,
+        });
+    });
+}
+
 export async function importChromeBookmarks(tree) {
     await ready;
     return withWriteLock(async () => {
         const data = await storage.get({ [BOOKMARK_DB_KEY]: [], [CATEGORY_DB_KEY]: [] });
         const savedCategories = data[CATEGORY_DB_KEY];
-        const savedBookmarks = data[BOOKMARK_DB_KEY];
         const general = savedCategories.find(isGeneralCategory);
         if (!general) throw new Error("기본 카테고리를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.");
-        const urls = new Set(savedBookmarks.map((bookmark) => webUrl(bookmark.url)?.href ?? bookmark.url));
-        const result = { bookmarks: 0, categories: 0, duplicates: 0, skipped: 0 };
+        let savedBookmarks = data[BOOKMARK_DB_KEY];
+        const byUrl = new Map(savedBookmarks.map((bookmark) => [webUrl(bookmark.url)?.href ?? bookmark.url, bookmark]));
+        // `chromeId` links a bookmark to the Chrome bookmark it came from, so that deleting it
+        // in Chrome deletes it here. Bookmarks saved from the popup have no `chromeId` and stay.
+        const linked = new Set(savedBookmarks.map((bookmark) => bookmark.chromeId).filter(Boolean));
+        const inChrome = new Set();
+        const result = { bookmarks: 0, categories: 0, duplicates: 0, skipped: 0, removed: 0 };
+        let changed = false;
 
         function collect(node, category) {
             if (node.url !== undefined) {
+                inChrome.add(node.id);
                 const url = webUrl(node.url);
                 if (!url) {
                     result.skipped++;
                     return;
                 }
-                if (urls.has(url.href)) {
+                const existing = byUrl.get(url.href);
+                if (existing || linked.has(node.id)) {
+                    // Link bookmarks imported before `chromeId` existed (same address).
+                    if (existing && !existing.chromeId && !linked.has(node.id)) {
+                        existing.chromeId = node.id;
+                        linked.add(node.id);
+                        changed = true;
+                    }
                     result.duplicates++;
                     return;
                 }
                 const iconUrl = siteIconUrlForPage(url.href);
-                savedBookmarks.push({
+                const added = {
                     id: crypto.randomUUID(),
+                    chromeId: node.id,
                     url: url.href,
                     name: node.title?.trim() || url.hostname,
                     category: category.id,
@@ -123,8 +152,10 @@ export async function importChromeBookmarks(tree) {
                     clickCount: 0,
                     isNew: true,
                     ...(iconUrl ? { iconUrl } : {}),
-                });
-                urls.add(url.href);
+                };
+                savedBookmarks.push(added);
+                byUrl.set(url.href, added);
+                linked.add(node.id);
                 result.bookmarks++;
             } else {
                 for (const child of node.children ?? []) collect(child, category);
@@ -140,7 +171,11 @@ export async function importChromeBookmarks(tree) {
                         collect(node, general);
                         continue;
                     }
-                    const name = node.title?.trim() || "이름 없는 폴더";
+                    // Same 10-character limit as categories made in the app (shared/validation.js categoryError).
+                    const name = Array.from(node.title?.trim() || "이름 없는 폴더")
+                        .slice(0, 10)
+                        .join("")
+                        .trim();
                     let category = savedCategories.find((item) => item.name === name);
                     if (!category) {
                         category = { id: crypto.randomUUID(), name, createdAt: Date.now() };
@@ -151,9 +186,12 @@ export async function importChromeBookmarks(tree) {
                 }
             }
         }
-        if (result.bookmarks || result.categories) {
+        const kept = savedBookmarks.filter((bookmark) => !bookmark.chromeId || inChrome.has(bookmark.chromeId));
+        result.removed = savedBookmarks.length - kept.length;
+        savedBookmarks = kept;
+        if (result.bookmarks || result.categories || result.removed || changed) {
             await storage.set({
-                [CATEGORY_DB_KEY]: generalCategoryLast(savedCategories),
+                [CATEGORY_DB_KEY]: generalCategoryFirst(savedCategories),
                 [BOOKMARK_DB_KEY]: savedBookmarks,
             });
         }
@@ -190,6 +228,24 @@ export async function saveCategoryColors(colors) {
     });
 }
 
+// Saves where a category's name picket was dragged to: an offset {x, y} from the corner of its area,
+// so the picket moves along with the land. layout.js falls back to its own spot when that cell is taken.
+export async function saveCategoryPicket(id, picket) {
+    if (!picket || !Number.isInteger(picket.x) || !Number.isInteger(picket.y) || picket.x < 0 || picket.y < 0)
+        throw new TypeError("표지판 위치가 올바르지 않습니다.");
+    await ready;
+    return withWriteLock(async () => {
+        await ready;
+        const data = await storage.get({ [CATEGORY_DB_KEY]: [] });
+        if (!data[CATEGORY_DB_KEY].some((category) => category.id === id)) return false;
+        const savedCategories = data[CATEGORY_DB_KEY].map((category) =>
+            category.id === id ? { ...category, picket: { x: picket.x, y: picket.y } } : category,
+        );
+        await storage.set({ [CATEGORY_DB_KEY]: savedCategories });
+        return true;
+    });
+}
+
 export function subscribe(listener) {
     return subscribeStorage((changes) => {
         if (
@@ -207,7 +263,7 @@ export async function updateCity(planner) {
     return withWriteLock(async () => {
         const data = await storage.get({ [BOOKMARK_DB_KEY]: [], [CATEGORY_DB_KEY]: [] });
         const reassigned = assignUncategorized(data);
-        const result = planner(generalCategoryLast(data[CATEGORY_DB_KEY]), data[BOOKMARK_DB_KEY]);
+        const result = planner(generalCategoryFirst(data[CATEGORY_DB_KEY]), data[BOOKMARK_DB_KEY]);
         const { areas, cells } = result.plan.changed;
         const families = result.families ?? new Map();
         if (reassigned || areas.size || cells.size || result.colors.size || families.size) {
@@ -249,6 +305,28 @@ export async function deleteCategory(id) {
             [CATEGORY_DB_KEY]: data[CATEGORY_DB_KEY].filter((item) => item.id !== id),
             [BOOKMARK_DB_KEY]: data[BOOKMARK_DB_KEY].filter((item) => item.category !== id),
         });
+    });
+}
+// Merges a category into another (a category dropped on another in the panel): its bookmarks move to the
+// target, which places them anew (their cells belonged to the old area), and the category is removed.
+export async function mergeCategory(fromId, toId) {
+    await ready;
+    return withWriteLock(async () => {
+        const data = await storage.get({ [BOOKMARK_DB_KEY]: [], [CATEGORY_DB_KEY]: [] });
+        const from = data[CATEGORY_DB_KEY].find((category) => category.id === fromId);
+        const to = data[CATEGORY_DB_KEY].find((category) => category.id === toId);
+        if (!from || !to || fromId === toId) throw new Error("카테고리가 바뀌었습니다. 다시 시도해 주세요.");
+        if (isGeneralCategory(from) || isGeneralCategory(to)) throw new Error("카테고리 일반은 병합할 수 없습니다.");
+        const bookmarks = data[BOOKMARK_DB_KEY].map((item) => {
+            if (item.category !== fromId) return item;
+            const { cell: _cell, ...rest } = item;
+            return { ...rest, category: toId };
+        });
+        await storage.set({
+            [CATEGORY_DB_KEY]: data[CATEGORY_DB_KEY].filter((item) => item.id !== fromId),
+            [BOOKMARK_DB_KEY]: bookmarks,
+        });
+        return { from, to };
     });
 }
 // A page re-entry acknowledges only bookmarks saved before that entry.

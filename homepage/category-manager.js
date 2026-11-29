@@ -1,6 +1,9 @@
 import { isGeneralCategory } from "../db/category.js";
-import { categories, deleteCategory } from "../db/db.js";
+import { bookmarks, categories, deleteCategory, mergeCategory } from "../db/db.js";
+import { bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
 import { categoryError } from "../shared/validation.js";
+import { createBookmarkSearch, searchHighlightRanges } from "./bookmark-search.js";
+import { buildingReorder } from "./building-reorder.js";
 import { categoryReorder } from "./category-reorder.js";
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +13,49 @@ function node(tag, cls, text) {
     if (text !== undefined) result.textContent = text;
     return result;
 }
-export function categoryManager({ openColorPicker, highlightCategory, toggleCategory, toast }) {
+const FALLBACK_ICON = "../assets/icons/icon32.png";
+const SVG = "http://www.w3.org/2000/svg";
+// Category icon (Figma ".Building Blocks/Category Color"): three stacked tiles in the category color,
+// back 45%, middle 70%, front 100%. The color comes from the row's --zone-color (CSS color).
+function categoryTiles() {
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 24 32");
+    svg.setAttribute("width", "24");
+    svg.setAttribute("height", "32");
+    svg.setAttribute("aria-hidden", "true");
+    for (const [d, opacity] of [
+        ["M2 13L12 8L22 13L12 18L2 13Z", "0.45"],
+        ["M2 17L12 12L22 17L12 22L2 17Z", "0.7"],
+        ["M2 21L12 16L22 21L12 26L2 21Z", "1"],
+    ]) {
+        const path = document.createElementNS(SVG, "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "currentColor");
+        path.setAttribute("fill-opacity", opacity);
+        svg.append(path);
+    }
+    return svg;
+}
+function highlightText(host, field, tokens) {
+    let offset = 0;
+    for (const [start, end] of searchHighlightRanges(field, tokens)) {
+        host.append(
+            document.createTextNode(field.raw.slice(offset, start)),
+            node("mark", "", field.raw.slice(start, end)),
+        );
+        offset = end;
+    }
+    host.append(document.createTextNode(field.raw.slice(offset)));
+}
+export function categoryManager({
+    openColorPicker,
+    highlightCategory,
+    toggleCategory,
+    toast,
+    hoverBuilding,
+    selectBuilding,
+    onSearchChange = () => {},
+}) {
     let saved = [],
         editing = null,
         draft = "",
@@ -29,6 +74,12 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
             console.error(cause);
             toast(cause.message || "카테고리 순서를 저장하지 못했습니다.");
         },
+        // A category dropped on another one merges into it (Figma USER-MAIN-CATEGORY-001).
+        async merge(fromId, toId) {
+            if (!(await confirmMerge(fromId, toId))) return;
+            const { from, to } = await mergeCategory(fromId, toId);
+            toast(`‘${from.name}’ 카테고리를 ‘${to.name}’에 합쳤습니다.`);
+        },
         finish() {
             if (deferredRender) {
                 deferredRender = false;
@@ -36,6 +87,53 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
             }
         },
     });
+    const buildingSorter = buildingReorder($("category-list"), {
+        commit: (ids) => bookmarks.reorder(ids),
+        // Dropped on another category's line: the building moves there (the map gives it a new cell).
+        async move(id, categoryId) {
+            const bookmark = lastGroups.flatMap((group) => group.items).find((item) => item.id === id);
+            const target = lastGroups.find((group) => group.category.id === categoryId)?.category;
+            const result = await bookmarks.edit(id, { category: categoryId });
+            if (!result) throw new Error("삭제된 북마크입니다.");
+            if (bookmark && target) toast(`‘${bookmark.name}’을(를) ‘${target.name}’(으)로 옮겼습니다.`);
+        },
+        error(cause) {
+            console.error(cause);
+            toast(cause.message || "건물 순서를 저장하지 못했습니다.");
+        },
+        // A list update that arrived during the drag was held back (see render); show it now.
+        finish() {
+            if (deferredRender && !sorter.active) {
+                deferredRender = false;
+                render(lastGroups);
+            }
+        },
+    });
+    // Merging deletes the dragged category, so a drop asks first like the delete button does.
+    function confirmMerge(fromId, toId) {
+        const group = (id) => lastGroups.find((item) => item.category.id === id);
+        const from = group(fromId);
+        const to = group(toId);
+        if (!from || !to) return Promise.resolve(false);
+        $("merge-name").textContent =
+            `‘${from.category.name}’의 북마크 ${from.items.length}개를 ‘${to.category.name}’(으)로 옮기고 ‘${from.category.name}’ 카테고리를 삭제합니다.`;
+        const dialog = $("category-merge");
+        return new Promise((resolve) => {
+            const finish = (confirmed) => {
+                $("confirm-merge").removeEventListener("click", onConfirm);
+                $("cancel-merge").removeEventListener("click", onCancel);
+                dialog.removeEventListener("close", onCancel);
+                if (dialog.open) dialog.close();
+                resolve(confirmed);
+            };
+            const onConfirm = () => finish(true);
+            const onCancel = () => finish(false);
+            $("confirm-merge").addEventListener("click", onConfirm);
+            $("cancel-merge").addEventListener("click", onCancel);
+            dialog.addEventListener("close", onCancel);
+            dialog.showModal();
+        });
+    }
     async function attempt(action) {
         try {
             await action();
@@ -62,12 +160,207 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
         button.addEventListener("click", onClick);
         return button;
     }
+    // A building's row in the panel (Figma "Main / Building List Item"): its icon and name select it, the drag
+    // handle (rows under a category only) reorders it. Hovering previews it on the map, clicking pins its card.
+    function buildingRow(bookmark, category, sortable, match = null) {
+        const row = node("div", "building-row");
+        row.dataset.bookmark = bookmark.id;
+        row.style.setProperty("--zone-color", category.color);
+        const select = node("button", "building-row-select");
+        select.type = "button";
+        select.dataset.bookmark = bookmark.id;
+        select.setAttribute("aria-pressed", "false");
+        select.title = bookmark.name;
+        const badge = node("span", "building-row-icon");
+        const emoji = bookmarkEmoji(bookmark);
+        badge.setAttribute("aria-hidden", "true");
+        if (emoji) badge.textContent = emoji;
+        else {
+            const icon = node("img", "");
+            icon.alt = "";
+            icon.addEventListener("error", () => {
+                if (icon.getAttribute("src") !== FALLBACK_ICON) icon.src = FALLBACK_ICON;
+            });
+            icon.src = bookmarkIconUrl(bookmark) || FALLBACK_ICON;
+            badge.append(icon);
+        }
+        const name = node("span", "building-row-name");
+        if (match) {
+            row.classList.add("building-search-row");
+            highlightText(name, match.entry.title, currentResult.tokens);
+            const copy = node("span", "building-search-copy");
+            const detail = node("span", "building-search-detail");
+            detail.append(document.createTextNode(`${category.name} · `));
+            highlightText(detail, match.entry.domain, currentResult.tokens);
+            copy.append(name, detail);
+            select.append(badge, copy);
+            select.setAttribute("aria-label", `${bookmark.name} · ${category.name} · ${match.entry.domain.raw}`);
+        } else select.append(badge, name);
+        if (!match) name.textContent = bookmark.name;
+        select.addEventListener("click", () => selectBuilding(bookmark.id, row));
+        select.addEventListener("focus", () => hoverBuilding(bookmark.id, row));
+        select.addEventListener("blur", () => hoverBuilding(null, row));
+        row.addEventListener("mouseenter", () => hoverBuilding(bookmark.id, row));
+        row.addEventListener("mouseleave", () => hoverBuilding(null, row));
+        row.append(select);
+        if (sortable) {
+            const handle = node("button", "building-row-handle");
+            handle.type = "button";
+            handle.setAttribute("aria-label", `${bookmark.name} 순서 변경 (위·아래 방향키)`);
+            handle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
+            // Figma "Main / Drag Handle": three rows of two dots, stacked 2px apart.
+            for (let i = 0; i < 3; i++) {
+                const dots = node("img", "");
+                dots.src = "../assets/ui/drag-handle-row.svg";
+                dots.alt = "";
+                handle.append(dots);
+            }
+            row.append(handle);
+        }
+        return row;
+    }
+    const search = createBookmarkSearch();
+    const searchInput = $("building-search");
+    const clearButton = $("building-search-clear");
+    const results = $("building-results");
+    const searchStatus = $("building-search-status");
+    const PAGE_SIZE = 50;
+    let query = "";
+    let composing = false;
+    let searchFrame = 0;
+    let currentResult = null;
+    let shown = 0;
+    let moreButton;
+    function appendResults() {
+        moreButton?.remove();
+        const page = currentResult.matches.slice(shown, shown + PAGE_SIZE);
+        const fragment = document.createDocumentFragment();
+        for (const match of page) {
+            const { bookmark, category } = match.entry;
+            fragment.append(buildingRow(bookmark, category, false, match));
+        }
+        shown += page.length;
+        results.append(fragment);
+        searchStatus.textContent = `검색 결과 ${currentResult.matches.length}개 · ${shown}개 표시`;
+        if (shown < currentResult.matches.length) {
+            moreButton = node("button", "building-search-more", "검색 결과 더 보기");
+            moreButton.type = "button";
+            moreButton.addEventListener("click", () => {
+                const index = shown;
+                appendResults();
+                results.querySelectorAll(".building-row-select")[index]?.focus();
+            });
+            results.append(moreButton);
+        }
+    }
+    function renderResults(force = false) {
+        const next = search.find(query);
+        if (!force && currentResult === next) return;
+        currentResult = next;
+        const searching = Boolean(next.query);
+        results.hidden = !searching;
+        searchStatus.hidden = !searching;
+        $("category-list").hidden = searching;
+        if (results.contains(document.activeElement)) searchInput.focus();
+        results.replaceChildren();
+        moreButton = null;
+        shown = 0;
+        if (!searching) {
+            searchStatus.textContent = "";
+            return;
+        }
+        results.scrollTop = 0;
+        if (next.matches.length) appendResults();
+        else {
+            searchStatus.textContent = "검색 결과 0개";
+            results.append(node("p", "building-results-empty", "일치하는 건물이 없습니다."));
+        }
+    }
+    function flushSearch() {
+        cancelAnimationFrame(searchFrame);
+        searchFrame = 0;
+        query = searchInput.value;
+        onSearchChange();
+        if (!query.trim()) render(lastGroups);
+        renderResults();
+    }
+    function queueSearch() {
+        if (composing) return;
+        cancelAnimationFrame(searchFrame);
+        searchFrame = requestAnimationFrame(flushSearch);
+    }
+    searchInput.addEventListener("compositionstart", () => {
+        composing = true;
+        cancelAnimationFrame(searchFrame);
+    });
+    searchInput.addEventListener("compositionend", () => {
+        composing = false;
+        queueSearch();
+    });
+    searchInput.addEventListener("input", (event) => {
+        if (!event.isComposing) queueSearch();
+    });
+    clearButton.addEventListener("click", () => {
+        searchInput.value = "";
+        flushSearch();
+        searchInput.focus();
+    });
+    function searchKey(event) {
+        if (composing || event.isComposing || event.keyCode === 229) return;
+        if (event.key === "Escape" && searchInput.value) {
+            event.preventDefault();
+            event.stopPropagation();
+            searchInput.value = "";
+            flushSearch();
+            searchInput.focus();
+            return;
+        }
+        if (!["ArrowDown", "ArrowUp", "Enter"].includes(event.key)) return;
+        if (event.target === searchInput && searchFrame) flushSearch();
+        if (!currentResult?.query) return;
+        if (event.key === "Enter") {
+            if (event.target !== searchInput) return; // Native Enter activates a focused result or more button.
+            event.preventDefault();
+            const first = results.querySelector(".building-row-select");
+            first?.focus();
+            first?.click();
+            return;
+        }
+        if (event.target !== searchInput && !event.target.matches(".building-row-select")) return;
+        event.preventDefault();
+        let buttons = [...results.querySelectorAll(".building-row-select")];
+        const index = buttons.indexOf(document.activeElement);
+        let next = index + (event.key === "ArrowDown" ? 1 : -1);
+        if (index < 0) next = event.key === "ArrowDown" ? 0 : buttons.length - 1;
+        if (next < 0) {
+            searchInput.focus();
+            return;
+        }
+        if (next >= buttons.length && shown < currentResult.matches.length) {
+            appendResults();
+            buttons = [...results.querySelectorAll(".building-row-select")];
+        }
+        buttons[Math.min(next, buttons.length - 1)]?.focus();
+    }
+    searchInput.addEventListener("keydown", searchKey);
+    results.addEventListener("keydown", searchKey);
+    // Editing a category opens its name field and its color picker together.
+    function startEdit(category, groups) {
+        editing = category.id;
+        draft = category.name;
+        render(groups);
+        const list = $("category-list");
+        const chip = list.querySelector(`[data-category="${category.id}"] .category-color`);
+        if (chip) openColorPicker(category.id, chip, category.color, null);
+        list.querySelector("input")?.focus();
+    }
     function render(groups) {
-        if (sorter.active) {
+        if (sorter.active || buildingSorter.active) {
             deferredRender = true;
             return;
         }
         saved = groups.map((group) => group.category);
+        if (query.trim() && !editing) return;
         const list = $("category-list"),
             fragment = document.createDocumentFragment();
         const rows = [...groups.map((group) => group.category)];
@@ -78,8 +371,13 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
             row.style.setProperty("--zone-color", category.color);
             const color = node("button", "category-color");
             color.type = "button";
+            color.append(categoryTiles());
             color.setAttribute("aria-label", `${category.name || "새 카테고리"} 색상 변경`);
-            color.addEventListener("click", () =>
+            color.addEventListener("click", () => {
+                if (category.id !== "new" && editing !== category.id && !isGeneralCategory(category)) {
+                    startEdit(category, groups);
+                    return;
+                }
                 openColorPicker(
                     category.id,
                     color,
@@ -91,8 +389,8 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
                               row.style.setProperty("--zone-color", value);
                           }
                         : null,
-                ),
-            );
+                );
+            });
             row.append(color);
             if (editing === category.id) {
                 const form = node("form", "category-edit-form"),
@@ -119,15 +417,11 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
                 wrap.append(input);
                 const confirm = node("button", "", category.id === "new" ? "생성" : "확인");
                 confirm.type = "submit";
-                const second = node("button", "", category.id === "new" ? "취소" : "삭제");
-                second.type = "button";
-                second.addEventListener("click", () => {
-                    if (category.id === "new") {
-                        editing = null;
-                        render(groups);
-                        return;
-                    }
-                    askDelete(category, groups);
+                const cancel = node("button", "", "취소");
+                cancel.type = "button";
+                cancel.addEventListener("click", () => {
+                    editing = null;
+                    render(groups);
                 });
                 form.addEventListener("submit", async (event) => {
                     event.preventDefault();
@@ -140,14 +434,17 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
                         const latest = await categories.get();
                         const error = categoryError(draft, latest, category.id);
                         if (error) throw new Error(error);
-                        if (category.id === "new")
+                        if (category.id === "new") {
+                            const id = crypto.randomUUID();
                             await categories.add({
-                                id: crypto.randomUUID(),
+                                id,
                                 name: draft.trim(),
                                 color: draftColor,
                                 customColor: draftColorTouched,
                             });
-                        else await categories.edit(category.id, { name: draft.trim() });
+                            // New categories go to the top of the list, where the input row was.
+                            await categories.reorder([id, ...latest.map((item) => item.id)]);
+                        } else await categories.edit(category.id, { name: draft.trim() });
                         editing = null;
                         render(
                             groups
@@ -161,7 +458,7 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
                     });
                     confirm.disabled = false;
                 });
-                form.append(wrap, confirm, second, message);
+                form.append(wrap, confirm, cancel, message);
                 row.append(form);
             } else {
                 const filter = node("button", "category-filter");
@@ -176,21 +473,29 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
                 );
                 filter.addEventListener("click", () => toggleCategory(category.id));
                 row.append(filter);
+                // The general category cannot be edited or deleted, so it has no buttons.
                 if (!isGeneralCategory(category)) {
-                    const edit = iconButton("../assets/ui/edit.svg", `${category.name} 수정`, () => {
-                        editing = category.id;
-                        draft = category.name;
-                        render(groups);
-                        // Editing a category also opens its color picker, as if its color chip was clicked.
-                        const chip = list.querySelector(`[data-category="${category.id}"] .category-color`);
-                        if (chip) openColorPicker(category.id, chip, category.color, null);
-                        list.querySelector("input")?.focus();
-                    });
+                    const edit = iconButton("../assets/ui/edit.svg", `${category.name} 수정`, () =>
+                        startEdit(category, groups),
+                    );
                     const remove = iconButton("../assets/ui/delete.svg", `${category.name} 삭제`, () =>
                         askDelete(category, groups),
                     );
                     remove.classList.add("category-delete-button");
                     row.append(edit, remove);
+                }
+                // The category's buildings, shown under the row while the category is selected (homepage applyFilter).
+                const items = groups.find((group) => group.category.id === category.id)?.items ?? [];
+                if (items.length) {
+                    const buildings = node("div", "building-list");
+                    buildings.hidden = true;
+                    buildings.setAttribute("role", "group");
+                    buildings.setAttribute("aria-label", `${category.name} 건물 목록`);
+                    // The expansion line sits on the list; the rows scroll inside it past 10 buildings.
+                    const list = node("div", "building-items");
+                    list.append(...items.map((bookmark) => buildingRow(bookmark, category, true)));
+                    buildings.append(list);
+                    row.append(buildings);
                 }
                 if (!isGeneralCategory(category)) row.dataset.sortable = "true";
                 async function move(id, target) {
@@ -238,6 +543,9 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
         draft = "";
         draftColor = "#485b78";
         draftColorTouched = false;
+        // Search results hide the category list, so clear the search to show the new row.
+        searchInput.value = "";
+        flushSearch();
         render(lastGroups);
         $("category-list").querySelector("input")?.focus();
     });
@@ -258,6 +566,8 @@ export function categoryManager({ openColorPicker, highlightCategory, toggleCate
     });
     return (groups) => {
         lastGroups = groups;
+        search.update(groups);
         render(groups);
+        renderResults(true);
     };
 }

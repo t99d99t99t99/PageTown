@@ -7,8 +7,8 @@ export function isGeneralCategory(category) {
     return category?.isGeneral === true;
 }
 
-export function generalCategoryLast(categories) {
-    return [...categories].sort((a, b) => Number(isGeneralCategory(a)) - Number(isGeneralCategory(b)));
+export function generalCategoryFirst(categories) {
+    return [...categories].sort((a, b) => Number(isGeneralCategory(b)) - Number(isGeneralCategory(a)));
 }
 
 export class Category {
@@ -28,7 +28,7 @@ export class CategoryDB {
         this.ready = initialized
             .then(() => storage.get({ [_key]: [] }))
             .then((data) => {
-                this.categories = generalCategoryLast(Array.isArray(data[_key]) ? data[_key] : []);
+                this.categories = generalCategoryFirst(Array.isArray(data[_key]) ? data[_key] : []);
                 return this.categories;
             });
     }
@@ -36,7 +36,7 @@ export class CategoryDB {
     async get(...args) {
         await this.ready;
         const data = await storage.get({ [this.key]: [] });
-        this.categories = generalCategoryLast(Array.isArray(data[this.key]) ? data[this.key] : []);
+        this.categories = generalCategoryFirst(Array.isArray(data[this.key]) ? data[this.key] : []);
         if (args.length > 0) {
             return this.categories.find((category) => category.id === args[0]);
         }
@@ -48,7 +48,7 @@ export class CategoryDB {
         return withWriteLock(async () => {
             const categories = await this.get();
             if (!newCategory || newCategory.id == null || !newCategory.name) {
-                throw new TypeError("A category with an id and name is required.");
+                throw new TypeError("카테고리를 저장하려면 ID와 이름이 필요합니다.");
             }
 
             if (newCategory.name.trim() === GENERAL_CATEGORY_NAME)
@@ -63,7 +63,7 @@ export class CategoryDB {
             };
             if (newCategory.color !== undefined) {
                 if (typeof newCategory.color !== "string" || !/^#[\da-f]{6}$/i.test(newCategory.color)) {
-                    throw new TypeError("Category color must be a six-digit hex color.");
+                    throw new TypeError("카테고리 색상은 #으로 시작하는 6자리 색상 코드여야 합니다.");
                 }
                 if (newCategory.customColor !== undefined && typeof newCategory.customColor !== "boolean")
                     throw new TypeError("색상 지정 여부는 참 또는 거짓이어야 합니다.");
@@ -71,7 +71,7 @@ export class CategoryDB {
                 category.customColor = newCategory.customColor ?? true;
             }
             categories.push(category);
-            await storage.set({ [this.key]: generalCategoryLast(categories) });
+            await storage.set({ [this.key]: generalCategoryFirst(categories) });
             return category;
         });
     }
@@ -95,7 +95,7 @@ export class CategoryDB {
             const category = await this.get(id);
             if (!category) return false;
             if (!changes || typeof changes !== "object") {
-                throw new TypeError("Category changes must be an object.");
+                throw new TypeError("카테고리 변경 내용이 올바르지 않습니다.");
             }
 
             if (changes.name !== undefined) {
@@ -108,7 +108,7 @@ export class CategoryDB {
             }
             if (changes.color !== undefined) {
                 if (typeof changes.color !== "string" || !/^#[\da-f]{6}$/i.test(changes.color)) {
-                    throw new TypeError("Category color must be a six-digit hex color.");
+                    throw new TypeError("카테고리 색상은 #으로 시작하는 6자리 색상 코드여야 합니다.");
                 }
                 if (changes.customColor !== undefined && typeof changes.customColor !== "boolean")
                     throw new TypeError("색상 지정 여부는 참 또는 거짓이어야 합니다.");
@@ -125,7 +125,7 @@ export class CategoryDB {
             const saved = await this.get();
             const ordered = [...new Set(ids)].map((id) => saved.find((item) => item.id === id)).filter(Boolean);
             for (const item of saved) if (!ordered.includes(item)) ordered.push(item);
-            await storage.set({ [this.key]: generalCategoryLast(ordered) });
+            await storage.set({ [this.key]: generalCategoryFirst(ordered) });
         });
     }
 }

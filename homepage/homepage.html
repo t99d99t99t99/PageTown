@@ -7,7 +7,10 @@
     <link rel="stylesheet" href="../daisyui.generated.css">
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="homepage.css">
+    <link rel="stylesheet" href="settings.css">
     <link rel="stylesheet" href="../shared/color-picker.css">
+    <link rel="stylesheet" href="../shared/building-picker.css">
+    <link rel="stylesheet" href="../shared/emoji-picker.css">
     <title>새로고침 — 나의 북마크 도시</title>
 </head>
 <body class="bg-base-100 text-base-content">
@@ -17,6 +20,7 @@
                 <a class="link link-hover" href="https://mail.google.com/">Gmail</a>
                 <a class="link link-hover" href="https://www.google.com/imghp">이미지</a>
                 <button id="apps-button" class="apps-button icon-button" type="button" aria-label="Google 서비스 표시" aria-expanded="false" aria-controls="google-services"><span class="apps-dots" aria-hidden="true"></span></button>
+                <button id="settings-button" class="settings-button" type="button" aria-label="설정 열기" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel"><img src="../assets/ui/settings.svg" width="24" height="24" alt=""></button>
             </nav>
 
             <main id="city" aria-label="카테고리별 북마크 지도">
@@ -33,28 +37,102 @@
 
             <aside class="category-panel" aria-labelledby="category-title">
                 <section id="google-services" class="fade-popup" hidden>
-                    <h2 class="google-heading">Google Service</h2>
+                    <header class="google-header">
+                        <h2 class="google-heading">Google Service</h2>
+                        <button id="google-edit" class="google-action" type="button" aria-label="Google Service 편집"><img src="../assets/ui/edit.svg" width="20" height="20" alt=""></button>
+                        <button id="google-save" class="google-action" type="button" aria-label="편집 저장" hidden><img src="../assets/ui/check.svg" width="20" height="20" alt=""></button>
+                        <button id="google-cancel" class="google-action" type="button" aria-label="편집 취소" hidden><img src="../assets/ui/cancel.svg" width="20" height="20" alt=""></button>
+                    </header>
                     <div class="google-grid">
-                        <a id="google-account-link" href="https://myaccount.google.com/" aria-label="Google 계정">
+                        <a id="google-account-link" data-app="account" href="https://myaccount.google.com/" aria-label="Google 계정">
                             <span class="google-service-icon account-avatar"><span id="google-account-fallback" class="account-fallback" aria-hidden="true"></span><img id="google-account-photo" alt="" referrerpolicy="no-referrer" hidden></span>
                             <span id="google-account-label">계정</span>
                         </a>
-                        <a href="https://www.google.com/" aria-label="Google 검색"><img class="google-service-icon" src="../assets/ui/google/search.png" width="52" height="52" alt=""><span>검색</span></a>
-                        <a href="https://maps.google.com/" aria-label="Google 지도"><img class="google-service-icon" src="../assets/ui/google/maps.png" width="52" height="52" alt=""><span>지도</span></a>
-                        <a href="https://play.google.com/" aria-label="Google Play"><img class="google-service-icon" src="../assets/ui/google/play.png" width="52" height="52" alt=""><span>Play</span></a>
-                        <a href="https://news.google.com/" aria-label="Google 뉴스"><img class="google-service-icon" src="../assets/ui/google/news.png" width="52" height="52" alt=""><span>뉴스</span></a>
-                        <a href="https://mail.google.com/" aria-label="Gmail"><img class="google-service-icon" src="../assets/ui/google/gmail.png" width="52" height="52" alt=""><span>Gmail</span></a>
-                        <a href="https://drive.google.com/" aria-label="Google Drive"><img class="google-service-icon" src="../assets/ui/google/drive.png" width="52" height="52" alt=""><span>드라이브</span></a>
-                        <a href="https://meet.google.com/" aria-label="Google Meet"><img class="google-service-icon" src="../assets/ui/google/meet.png" width="52" height="52" alt=""><span>Meet</span></a>
-                        <a href="https://contacts.google.com/" aria-label="Google 주소록"><img class="google-service-icon" src="../assets/ui/google/contacts.png" width="52" height="52" alt=""><span>주소록</span></a>
+                        <a data-app="search" href="https://www.google.com/" aria-label="Google 검색"><img class="google-service-icon" src="../assets/ui/google/search.png" width="52" height="52" alt=""><span>검색</span></a>
+                        <a data-app="maps" href="https://maps.google.com/" aria-label="Google 지도"><img class="google-service-icon" src="../assets/ui/google/maps.png" width="52" height="52" alt=""><span>지도</span></a>
+                        <a data-app="play" href="https://play.google.com/" aria-label="Google Play"><img class="google-service-icon" src="../assets/ui/google/play.png" width="52" height="52" alt=""><span>Play</span></a>
+                        <a data-app="news" href="https://news.google.com/" aria-label="Google 뉴스"><img class="google-service-icon" src="../assets/ui/google/news.png" width="52" height="52" alt=""><span>뉴스</span></a>
+                        <a data-app="gmail" href="https://mail.google.com/" aria-label="Gmail"><img class="google-service-icon" src="../assets/ui/google/gmail.png" width="52" height="52" alt=""><span>Gmail</span></a>
+                        <a data-app="drive" href="https://drive.google.com/" aria-label="Google Drive"><img class="google-service-icon" src="../assets/ui/google/drive.png" width="52" height="52" alt=""><span>드라이브</span></a>
+                        <a data-app="meet" href="https://meet.google.com/" aria-label="Google Meet"><img class="google-service-icon" src="../assets/ui/google/meet.png" width="52" height="52" alt=""><span>Meet</span></a>
+                        <a data-app="contacts" href="https://contacts.google.com/" aria-label="Google 주소록"><img class="google-service-icon" src="../assets/ui/google/contacts.png" width="52" height="52" alt=""><span>주소록</span></a>
+                    </div>
+                    <div id="google-extra" class="google-extra">
+                        <h3>추가 앱</h3>
+                        <div id="google-extra-grid" class="google-extra-grid">
+                            <a data-app="youtube" href="https://www.youtube.com/"><img class="google-service-icon" src="../assets/ui/google/youtube.png" width="48" height="48" alt=""><span>YouTube</span></a>
+                            <a data-app="gemini" href="https://gemini.google.com/"><img class="google-service-icon" src="../assets/ui/google/gemini.png" width="48" height="48" alt=""><span>Gemini</span></a>
+                            <a data-app="calendar" href="https://calendar.google.com/"><img class="google-service-icon" src="../assets/ui/google/calendar.png" width="48" height="48" alt=""><span>Calendar</span></a>
+                            <a data-app="photos" href="https://photos.google.com/"><img class="google-service-icon" src="../assets/ui/google/photos.png" width="48" height="48" alt=""><span>사진</span></a>
+                            <a data-app="translate" href="https://translate.google.com/"><img class="google-service-icon" src="../assets/ui/google/translate.png" width="48" height="48" alt=""><span>번역</span></a>
+                            <a data-app="vids" href="https://docs.google.com/videos/"><img class="google-service-icon" src="../assets/ui/google/vids.png" width="48" height="48" alt=""><span>Google Vids</span></a>
+                            <a data-app="sheets" href="https://docs.google.com/spreadsheets/"><img class="google-service-icon" src="../assets/ui/google/sheets.png" width="48" height="48" alt=""><span>Sheets</span></a>
+                            <a data-app="docs" href="https://docs.google.com/document/"><img class="google-service-icon" src="../assets/ui/google/docs.png" width="48" height="48" alt=""><span>Docs</span></a>
+                            <a data-app="slides" href="https://docs.google.com/presentation/"><img class="google-service-icon" src="../assets/ui/google/slides.png" width="48" height="48" alt=""><span>Slides</span></a>
+                            <a data-app="one" href="https://one.google.com/"><img class="google-service-icon" src="../assets/ui/google/one.png" width="48" height="48" alt=""><span>Google One</span></a>
+                            <a data-app="shopping" href="https://shopping.google.com/"><img class="google-service-icon" src="../assets/ui/google/shopping.png" width="48" height="48" alt=""><span>쇼핑</span></a>
+                            <a data-app="store" href="https://store.google.com/"><img class="google-service-icon" src="../assets/ui/google/store.png" width="48" height="48" alt=""><span>스토어</span></a>
+                            <a data-app="finance" href="https://www.google.com/finance/"><img class="google-service-icon" src="../assets/ui/google/finance.png" width="48" height="48" alt=""><span>금융</span></a>
+                            <a data-app="keep" href="https://keep.google.com/"><img class="google-service-icon" src="../assets/ui/google/keep.png" width="48" height="48" alt=""><span>Keep</span></a>
+                            <a data-app="ad-center" href="https://myadcenter.google.com/"><img class="google-service-icon" src="../assets/ui/google/ad-center.png" width="48" height="48" alt=""><span>내 광고 센터</span></a>
+                            <a data-app="classroom" href="https://classroom.google.com/"><img class="google-service-icon" src="../assets/ui/google/classroom.png" width="48" height="48" alt=""><span>Classroom</span></a>
+                            <a data-app="chat" href="https://chat.google.com/"><img class="google-service-icon" src="../assets/ui/google/chat.png" width="48" height="48" alt=""><span>Google Chat</span></a>
+                            <a data-app="earth" href="https://earth.google.com/"><img class="google-service-icon" src="../assets/ui/google/earth.png" width="48" height="48" alt=""><span>Earth</span></a>
+                        </div>
                     </div>
                 </section>
-                <div class="panel-heading"><h1 id="category-title">카테고리 관리</h1><button id="add-category" class="icon-button" type="button" aria-label="카테고리 추가"><img src="../assets/ui/add.svg" alt=""></button></div>
+                <div class="panel-heading"><h1 id="category-title">카테고리 목록</h1><button id="add-category" class="icon-button" type="button" aria-label="카테고리 추가"><img src="../assets/ui/add.svg" alt=""></button></div>
+                <label class="building-search">
+                    <img class="building-search-icon" src="../assets/ui/search.svg" width="17" height="17" alt="">
+                    <input id="building-search" type="search" placeholder="건물명을 입력하세요" aria-label="건물명 검색" aria-controls="building-results" aria-describedby="building-search-status" autocomplete="off" spellcheck="false">
+                    <button id="building-search-clear" class="building-search-clear" type="button" aria-label="검색어 지우기"><img src="../assets/ui/clear-search.svg" width="17" height="17" alt=""></button>
+                </label>
+                <p id="building-search-status" class="building-search-status" role="status" aria-live="polite" hidden></p>
                 <div id="category-list" class="category-list"></div>
+                <section id="building-results" class="category-list building-results" aria-label="건물 검색 결과" hidden></section>
                 <p id="category-status" class="field-error" role="status"></p>
             </aside>
 
-            <button id="sync-bookmarks" class="bookmark-sync-button" type="button">크롬 북마크 동기화</button>
+            <section id="settings-panel" class="settings-panel fade-popup" role="dialog" aria-labelledby="settings-title" hidden>
+                <form id="settings-form" novalidate>
+                    <header class="settings-heading"><img src="../assets/ui/settings-panel.svg" width="24" height="24" alt=""><h2 id="settings-title">설정</h2><button id="settings-close" class="settings-close" type="button" aria-label="설정 닫기"><img src="../assets/ui/settings-close.svg" width="20" height="20" alt=""></button></header>
+                    <hr class="settings-divider">
+                    <div class="settings-body">
+                        <h3 class="settings-section-title settings-section-title-first">지도 구성</h3>
+                        <div class="settings-field">
+                            <h4 id="settings-density-title">지도 장식 밀도</h4>
+                            <fieldset id="settings-density" class="settings-segments" aria-labelledby="settings-density-title"><button type="button" data-density="low" aria-pressed="false">적게</button><button type="button" data-density="normal" aria-pressed="true">보통</button><button type="button" data-density="high" aria-pressed="false">많이</button></fieldset>
+                        </div>
+                        <div class="settings-field">
+                            <h4 id="settings-spacing-title">칸 여백</h4>
+                            <fieldset id="settings-spacing" class="settings-segments" aria-labelledby="settings-spacing-title"><button type="button" data-spacing="tight" aria-pressed="false">꽉 차게</button><button type="button" data-spacing="normal" aria-pressed="true">1.5배</button><button type="button" data-spacing="wide" aria-pressed="false">2배</button></fieldset>
+                        </div>
+                        <div class="settings-field">
+                            <h4 id="settings-fill-title">배경</h4>
+                            <fieldset id="settings-fill-mode" class="settings-segments settings-fill-mode" aria-labelledby="settings-fill-title"><button type="button" data-fill="solid" aria-pressed="false">단색</button><button type="button" data-fill="gradient" aria-pressed="false">그라데이션</button><button type="button" data-fill="tile" aria-pressed="true">타일</button><button type="button" data-fill="photo" aria-pressed="false">사진</button></fieldset>
+                            <fieldset id="settings-tile-kind" class="settings-segments settings-tile-kind" aria-label="타일 종류" hidden><button type="button" data-tile="dirt" aria-pressed="true">흙</button><button type="button" data-tile="grass" aria-pressed="false">잔디</button><button type="button" data-tile="water" aria-pressed="false">물</button><button type="button" data-tile="mixed" aria-pressed="false">섞기</button></fieldset>
+                            <div id="settings-solid" class="settings-solid" hidden><div id="settings-solid-preview" class="settings-fill-preview" role="img" aria-label="단색 미리보기"></div><button type="button" class="settings-color-button" data-fill-color="solidColor" aria-label="단색 배경 색상 선택" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-color-picker"><span class="settings-color-chip" aria-hidden="true"></span><span class="settings-color-hex"></span></button></div>
+                            <div id="settings-gradient" class="settings-gradient" hidden>
+                                <div id="settings-gradient-preview" class="settings-fill-preview" role="img" aria-label="그라데이션 미리보기"></div>
+                                <div class="settings-gradient-colors"><button type="button" class="settings-color-button" data-fill-color="gradientStart" aria-label="그라데이션 시작 색상 선택" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-color-picker"><span class="settings-color-chip" aria-hidden="true"></span><span class="settings-color-hex"></span></button><button type="button" class="settings-color-button" data-fill-color="gradientEnd" aria-label="그라데이션 끝 색상 선택" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-color-picker"><span class="settings-color-chip" aria-hidden="true"></span><span class="settings-color-hex"></span></button></div>
+                                <div class="settings-angle-field"><label class="settings-angle-label" for="settings-gradient-angle">그라데이션 방향 <output id="settings-angle-value" for="settings-gradient-angle">90°</output></label><input id="settings-gradient-angle" class="settings-angle" type="range" min="0" max="360" value="90"></div>
+                            </div>
+                            <div id="settings-fill-photo" hidden><input id="settings-photo-file" class="settings-file-input" type="file" accept="image/jpeg,image/png,image/webp"><button id="settings-photo-upload" class="settings-upload" type="button"><img src="../assets/ui/settings-upload.svg" width="24" height="24" alt=""><span id="settings-photo-upload-label" role="status">이미지를 선택하거나 이곳에 놓아 주세요</span><span class="settings-upload-hint">JPG, PNG, WEBP · 파일 선택</span></button><div id="settings-photo-preview" class="settings-photo-preview" hidden><img id="settings-photo-image" alt="선택한 배경 사진 미리보기"><button id="settings-photo-remove" type="button">사진 삭제</button></div></div>
+                        </div>
+                        <hr class="settings-divider"><h3 class="settings-section-title">동작</h3>
+                        <div class="settings-row settings-toggle-row"><div class="settings-label"><h4 id="settings-animation-title">도시 애니메이션</h4><button id="settings-animation-help" class="settings-help" type="button" aria-label="도시 애니메이션 설명" aria-expanded="false" aria-describedby="settings-animation-tooltip"><img src="../assets/ui/settings-info.svg" width="16" height="16" alt=""><img class="settings-tooltip-tail" src="../assets/ui/settings-tooltip-tail.svg" width="10" height="6" alt=""></button><span id="settings-animation-tooltip" class="settings-tooltip" role="tooltip">사람·차량 등 움직이는 요소를 재생합니다.</span></div><button id="settings-animation" class="settings-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="settings-animation-title"><img src="../assets/ui/settings-switch-on.svg" width="42" height="24" alt=""></button></div>
+                        <div class="settings-row settings-toggle-row"><h4 id="settings-new-tab-title">새 탭에서 열기</h4><button id="settings-new-tab" class="settings-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="settings-new-tab-title"><img src="../assets/ui/settings-switch-on.svg" width="42" height="24" alt=""></button></div>
+                        <hr class="settings-divider"><h3 class="settings-section-title">북마크</h3>
+                        <div class="settings-row settings-toggle-row"><h4 id="settings-auto-sync-title">크롬 북마크 자동 동기화</h4><button id="settings-auto-sync" class="settings-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="settings-auto-sync-title"><img src="../assets/ui/settings-switch-off.svg" width="42" height="24" alt=""></button></div>
+                        <div class="settings-row"><h4>지금 동기화</h4><button id="sync-bookmarks" class="settings-sync" type="button" aria-label="크롬 북마크 지금 동기화"><img src="../assets/ui/settings-sync.svg" width="18" height="18" alt=""></button></div>
+                        <hr class="settings-divider"><h3 class="settings-section-title">데이터 관리</h3>
+                        <div class="settings-row"><h4>전체 데이터 초기화</h4><button id="settings-reset" class="settings-reset-button" type="button" aria-label="전체 데이터 초기화"><img src="../assets/ui/settings-delete.svg" width="18" height="18" alt=""></button></div>
+                        <p id="settings-status" class="settings-status" role="status" aria-live="polite" hidden></p>
+                    </div>
+                    <footer class="settings-actions"><button id="settings-cancel" class="settings-action" type="button">설정 취소</button><button id="settings-save" class="settings-action settings-action-primary" type="submit">설정 저장</button></footer>
+                </form>
+                <section id="settings-color-picker" class="category-color-picker" aria-label="배경 색상 선택" hidden></section>
+            </section>
 
             <section id="category-color-picker" class="category-color-picker card" aria-label="카테고리 색상 선택" hidden>
             </section>
@@ -64,7 +142,7 @@
 
     <div id="bookmark-hover-bridge" aria-hidden="true" hidden></div>
     <section id="bookmark-tooltip" class="bookmark-tooltip fade-popup" aria-label="북마크 설명" hidden>
-        <div class="tooltip-heading"><img id="tooltip-icon" class="tooltip-site-icon" src="../assets/icons/icon32.png" width="16" height="16" alt=""><h2 id="tooltip-name">북마크</h2><span id="tooltip-category"></span></div>
+        <div class="tooltip-heading"><span id="tooltip-icon" class="tooltip-site-icon" aria-hidden="true"><img class="tooltip-site-image" src="../assets/icons/icon32.png" width="16" height="16" alt=""></span><h2 id="tooltip-name">북마크</h2><span id="tooltip-category"></span></div>
         <p id="preview-domain" class="tooltip-domain"></p>
         <label class="memo-heading" for="tooltip-memo">메모</label>
         <textarea id="tooltip-memo" placeholder="메모를 입력해 주세요." aria-label="북마크 메모"></textarea>
@@ -72,13 +150,45 @@
     </section>
     <dialog id="bookmark-editor" class="app-dialog bookmark-editor" aria-labelledby="editor-title">
         <form id="edit-form" novalidate>
-            <div class="dialog-heading"><h2 id="editor-title">북마크 수정</h2><button id="close-editor" class="icon-button" type="button" aria-label="북마크 수정 닫기">×</button></div>
-            <div class="form-group"><label class="field-label" for="edit-name">이름</label><input id="edit-name" class="field" aria-describedby="edit-name-error" autocomplete="off"><p id="edit-name-error" class="field-error"></p></div>
-            <div class="form-group"><span class="field-label">카테고리</span><div id="edit-category"></div></div>
-            <div class="form-group"><label class="field-label" for="edit-url">URL</label><input id="edit-url" class="field" type="url" aria-describedby="edit-url-error"><p id="edit-url-error" class="field-error"></p></div>
-            <p id="edit-status" class="field-error" role="status"></p>
-            <div class="form-actions"><button id="cancel-editor" class="action" type="button">취소</button><button id="save-editor" class="action action-primary" type="submit">저장</button></div>
+            <div class="editor-content">
+                <header class="editor-heading"><span class="editor-logo" aria-hidden="true">💾</span><h2 id="editor-title">선택한 북마크를 수정합니다.</h2></header>
+                <div class="editor-divider" aria-hidden="true"></div>
+                <div class="editor-icon-field">
+                    <div class="editor-icon-labels" aria-hidden="true"><span class="field-label">아이콘</span><span class="field-label">페이지 이름</span></div>
+                    <button id="edit-icon" class="editor-icon-control" type="button" aria-label="페이지 아이콘 선택" aria-haspopup="dialog" aria-expanded="false" aria-controls="edit-emoji-picker"><span id="edit-icon-preview" aria-hidden="true">🌐</span></button>
+                    <input id="edit-name" class="field" placeholder="페이지 이름을 입력해주세요" aria-describedby="edit-name-error" autocomplete="off">
+                    <p id="edit-name-error" class="field-error"></p>
+                </div>
+                <div class="form-group"><label class="field-label" for="edit-url">URL</label><input id="edit-url" class="field" type="url" placeholder="https://example.com" aria-describedby="edit-url-error"><p id="edit-url-error" class="field-error"></p></div>
+                <div class="form-group editor-category-group">
+                    <span id="edit-category-label" class="field-label">카테고리</span>
+                    <div id="edit-category"></div>
+                    <button id="edit-new-category" class="editor-category-action" type="button">＋ 새 카테고리 만들기</button>
+                    <div id="edit-new-category-fields" hidden>
+                        <input id="edit-new-category-name" class="field" aria-label="새 카테고리 이름" aria-describedby="edit-new-category-error" autocomplete="off" placeholder="새 카테고리 이름을 입력하세요.">
+                        <p id="edit-new-category-error" class="field-error" role="status"></p>
+                        <button id="edit-existing-category" class="editor-category-action" type="button">기존 카테고리 선택</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <span id="edit-design-label" class="field-label">건물 디자인</span>
+                    <div class="building-selector">
+                        <button id="edit-previous-design" class="design-arrow design-arrow-previous" type="button" aria-label="이전 건물 디자인"><img src="../assets/ui/popup-arrow-left.svg" width="14" height="15" alt=""></button>
+                        <fieldset id="edit-designs" class="building-designs" aria-labelledby="edit-design-label"></fieldset>
+                        <button id="edit-next-design" class="design-arrow design-arrow-next" type="button" aria-label="다음 건물 디자인"><img src="../assets/ui/popup-arrow-right.svg" width="14" height="14" alt=""></button>
+                    </div>
+                </div>
+                <p id="edit-status" class="field-error" role="status"></p>
+            </div>
+            <div class="form-actions"><button id="cancel-editor" class="action" type="button">취소하기</button><button id="save-editor" class="action action-primary" type="submit">수정하기</button></div>
         </form>
+        <section id="edit-emoji-picker" hidden></section>
+    </dialog>
+    <dialog id="settings-reset-confirm" class="app-dialog settings-reset-confirm" aria-labelledby="settings-reset-title" aria-describedby="settings-reset-warning">
+        <header class="settings-heading"><img src="../assets/ui/settings.svg" width="24" height="24" alt=""><h2 id="settings-reset-title">전체 데이터 초기화</h2><button id="settings-reset-close" class="settings-close" type="button" aria-label="초기화 확인 닫기"><img src="../assets/ui/settings-close.svg" width="20" height="20" alt=""></button></header><hr class="settings-divider">
+        <div class="settings-reset-warning"><img src="../assets/ui/settings-warning.svg" width="36" height="36" alt=""><strong>정말 모든 데이터를 초기화할까요?</strong><p id="settings-reset-warning">저장된 카테고리, 북마크, 지도 배치와 설정이 모두 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</p></div>
+        <p id="settings-reset-status" class="settings-status" role="status" hidden></p>
+        <div class="settings-reset-actions"><button id="settings-reset-cancel" class="settings-action" type="button">돌아가기</button><button id="settings-reset-submit" class="settings-action settings-action-danger" type="button">초기화하기</button></div>
     </dialog>
     <dialog id="category-delete" class="app-dialog category-delete" aria-labelledby="delete-title">
         <h2 id="delete-title">카테고리를 삭제하시겠습니까?</h2>
@@ -86,7 +196,12 @@
         <p id="delete-status" class="field-error" role="status"></p>
         <div class="form-actions"><button id="cancel-delete" class="action" type="button">취소</button><button id="confirm-delete" class="action action-primary" type="button">삭제</button></div>
     </dialog>
-    <dialog id="bookmark-delete" class="app-dialog category-delete" aria-labelledby="bookmark-delete-title">
+    <dialog id="category-merge" class="app-dialog category-delete" aria-labelledby="merge-title">
+        <h2 id="merge-title">카테고리를 합치시겠습니까?</h2>
+        <p><span id="merge-name"></span><br>합친 뒤에는 되돌릴 수 없습니다.</p>
+        <div class="form-actions"><button id="cancel-merge" class="action" type="button">취소</button><button id="confirm-merge" class="action action-primary" type="button">합치기</button></div>
+    </dialog>
+    <dialog id="bookmark-delete"class="app-dialog category-delete" aria-labelledby="bookmark-delete-title">
         <h2 id="bookmark-delete-title">북마크를 삭제하시겠습니까?</h2>
         <p><span id="bookmark-delete-name"></span><br>삭제한 내용은 복구할 수 없습니다.</p>
         <p id="bookmark-delete-status" class="field-error" role="status"></p>

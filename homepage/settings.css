@@ -1,0 +1,455 @@
+/* Settings button (USER-MAIN-CATEGORY-001): last in the top-right nav, its 24px icon 31px right of the apps button. */
+.settings-button {
+    display: grid;
+    place-items: center;
+    width: var(--icon-button-size-default);
+    height: var(--icon-button-size-default);
+    margin-left: calc(21px - var(--space-8));
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+}
+/* Stays highlighted while the settings panel is open (Figma "설정 버튼 / 선택됨 배경"). */
+.settings-button[aria-expanded="true"] {
+    background: var(--color-base-200);
+}
+/* Opens where the category panel sits, in its place (Figma USER-MAIN-OPTIONS). */
+.settings-panel {
+    position: absolute;
+    right: var(--homepage-corner-inset);
+    top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+    z-index: 2800;
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    max-height: calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4));
+    padding: var(--space-4);
+    border: var(--border) solid var(--color-neutral-500);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    box-shadow: var(--shadow-depth-1);
+    font-family: var(--font-family-category);
+}
+#settings-form,
+.settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+}
+/* The scroll area reaches into the panel's right padding and the content keeps its width, so the
+   scrollbar sits in that padding instead of over the switches and buttons. */
+.settings-body {
+    margin-right: calc(-1 * var(--space-4));
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+}
+.settings-body > * {
+    flex-shrink: 0;
+    width: calc(360px - 2 * var(--space-4) - 2 * var(--border));
+}
+.settings-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) 0 var(--space-3);
+    flex-shrink: 0;
+}
+.settings-reset-confirm .settings-heading {
+    height: var(--space-8);
+    padding: 0;
+}
+.settings-close {
+    display: grid;
+    place-items: center;
+    width: var(--space-6);
+    height: var(--space-6);
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+}
+.settings-heading img,
+.settings-button img,
+.settings-toggle img,
+.settings-sync img {
+    display: block;
+    flex-shrink: 0;
+}
+.settings-heading h2 {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.2;
+}
+.settings-divider {
+    width: 100%;
+    height: var(--border-width);
+    min-height: var(--border-width);
+    margin: 0;
+    border: 0;
+    background: var(--color-neutral-500);
+    flex-shrink: 0;
+}
+.settings-section-title {
+    margin: 0;
+    padding-top: var(--space-1);
+    color: var(--color-primary);
+    font-size: var(--font-size-base);
+    line-height: 1.2;
+    font-weight: var(--font-weight-bold);
+}
+.settings-section-title-first {
+    padding-bottom: var(--space-2);
+}
+.settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
+}
+.settings-gradient {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+.settings-field h4,
+.settings-row h4 {
+    margin: 0;
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    line-height: 1.2;
+    font-weight: var(--font-weight-bold);
+}
+.settings-segments {
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    display: flex;
+    align-items: center;
+    height: calc(var(--space-8) + var(--space-1));
+    gap: var(--space-1);
+    padding: var(--border-width-emphasis);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-200);
+}
+.settings-segments button {
+    flex: 1;
+    height: var(--compact-input-height);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+}
+.settings-segments button[aria-pressed="true"] {
+    color: var(--color-primary-content);
+    background: var(--color-primary);
+    font-weight: var(--font-weight-bold);
+}
+/* "배경": four 79x36 segments in a 40px track. */
+.settings-fill-mode {
+    height: var(--popup-control-height);
+    gap: var(--border-width-emphasis);
+}
+.settings-fill-mode button {
+    height: calc(var(--space-8) + var(--space-1));
+    font-size: var(--font-size-xs);
+}
+.settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    height: var(--popup-control-height);
+}
+.settings-toggle-row {
+    position: relative;
+}
+.settings-toggle-row h4 {
+    font-family: var(--font-family-base);
+    font-weight: var(--font-weight-semibold);
+}
+.settings-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+.settings-help {
+    display: grid;
+    place-items: center;
+    width: var(--space-6);
+    height: var(--space-6);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-base-100);
+    position: relative;
+}
+/* Explanation bubble under the info button, from the row's left edge; shown on hover, focus or click. */
+.settings-tooltip {
+    position: absolute;
+    left: 0;
+    top: calc(var(--space-8) + var(--space-1));
+    z-index: 1;
+    display: none;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-sm);
+    background: var(--color-base-200);
+    color: var(--color-base-content);
+    font-size: var(--font-size-xs);
+    line-height: 1.2;
+    white-space: nowrap;
+    filter: drop-shadow(0 3px 4px rgb(0 0 0 / 12%));
+}
+.settings-tooltip-tail {
+    position: absolute;
+    left: 6.8px;
+    top: 21px;
+    z-index: 2;
+    display: none;
+    width: 10.3923px;
+    max-width: none;
+}
+.settings-help:hover + .settings-tooltip,
+.settings-help:focus-visible + .settings-tooltip,
+.settings-help[aria-expanded="true"] + .settings-tooltip,
+.settings-help:hover .settings-tooltip-tail,
+.settings-help:focus-visible .settings-tooltip-tail,
+.settings-help[aria-expanded="true"] .settings-tooltip-tail {
+    display: block;
+}
+.settings-toggle {
+    flex-shrink: 0;
+    width: 42px;
+    height: var(--space-6);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+}
+.settings-sync {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--icon-button-size-compact);
+    height: var(--icon-button-size-compact);
+    padding: 0;
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-200);
+}
+.settings-reset-button {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--icon-button-size-compact);
+    height: var(--icon-button-size-compact);
+    padding: 0;
+    border: var(--border) solid var(--color-error);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-100);
+}
+.settings-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--settings-action-gap);
+    flex-shrink: 0;
+    padding-top: var(--space-3);
+    border-top: var(--border-width) solid var(--color-neutral-500);
+    min-height: calc(var(--popup-control-height) + var(--space-3) + var(--border-width));
+}
+.settings-action {
+    flex: 1;
+    min-width: 0;
+    height: var(--popup-control-height);
+    padding: var(--button-padding-block) var(--button-padding-inline);
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-field);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-sm);
+    font-weight: var(--font-weight-medium);
+}
+.settings-action-primary {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    font-weight: var(--font-weight-semibold);
+}
+.settings-status {
+    margin: 0;
+    color: var(--color-error);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-xs);
+}
+.settings-solid,
+.settings-gradient-colors {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+/* Preview and colour buttons share one 36px height; the solid preview is 164px next to a 154px button. */
+.settings-fill-preview {
+    height: calc(var(--space-8) + var(--space-1));
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-field);
+}
+.settings-solid .settings-fill-preview {
+    flex: 0 0 164px;
+}
+.settings-color-button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    height: calc(var(--space-8) + var(--space-1));
+    min-width: 0;
+    padding: 0 var(--space-2);
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-field);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    text-align: left;
+}
+.settings-color-button[aria-expanded="true"] {
+    border: var(--border-width-emphasis) solid var(--color-primary);
+}
+.settings-color-chip {
+    width: var(--line-height-body);
+    height: var(--line-height-body);
+    flex-shrink: 0;
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-sm);
+}
+.settings-angle-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+.settings-angle-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--color-base-content);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.2;
+}
+.settings-angle-label output {
+    color: var(--color-text-muted);
+}
+.settings-angle {
+    width: 100%;
+    height: var(--space-4);
+    margin: 0;
+    accent-color: var(--color-primary);
+}
+.settings-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    width: 100%;
+    height: 104px;
+    padding: 0;
+    border: var(--border-width) dashed var(--color-neutral-500);
+    border-radius: var(--radius-field);
+    background: var(--color-base-200);
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+}
+.settings-upload-hint {
+    color: var(--color-primary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+}
+.settings-upload.drag-over {
+    border-color: var(--color-primary);
+}
+.settings-file-input {
+    display: none;
+}
+.settings-photo-preview {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+#settings-photo-image {
+    width: 120px;
+    height: 68px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+}
+#settings-photo-remove {
+    border: 0;
+    background: transparent;
+    color: var(--color-error);
+    font-size: var(--font-size-xs);
+}
+/* The settings instance of the shared picker is 154px wide, the width of the colour button above it
+   (Figma "Settings / Color Picker / Solid": the 184px original scaled by 154/184). */
+#settings-color-picker {
+    --picker-scale: 0.8369565217;
+    position: absolute;
+    width: 154px;
+}
+.settings-reset-confirm {
+    position: fixed;
+    width: 360px;
+    max-width: calc(100vw - var(--space-6));
+    margin: 0;
+    padding: var(--space-4);
+    transform-origin: top left;
+    font-family: var(--font-family-category);
+}
+.settings-reset-confirm[open] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+.settings-reset-warning {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    text-align: center;
+}
+.settings-reset-warning strong {
+    color: var(--color-error);
+    font-size: var(--font-size-lg);
+    line-height: 1.2;
+}
+#settings-reset-warning {
+    width: 286px;
+    max-width: 100%;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-base);
+    line-height: 1.2;
+}
+.settings-reset-actions {
+    display: flex;
+    gap: var(--settings-action-gap);
+}
+.settings-action-danger {
+    border-color: var(--color-error);
+    background: var(--color-error);
+    color: var(--color-error-content);
+    font-weight: var(--font-weight-bold);
+}
