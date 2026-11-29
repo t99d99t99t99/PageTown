@@ -1917,6 +1917,84 @@ body.picket-dragging .zone svg {
     opacity: 0.55;
     filter: grayscale(1);
 }
+/* Land drag (homepage/area-drag.js): a see-through copy of the land is carried over the map. */
+body.land-dragging,
+body.land-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+/* People and cars would walk over the lands sliding around; they come back after the drop. */
+body.land-dragging .zone svg,
+body.land-dragging #traffic {
+    opacity: 0;
+}
+/* The land left behind while its copy is carried; hidden where the preview draws it under the copy. */
+.land-source {
+    opacity: 0.3;
+}
+.land-hidden {
+    opacity: 0;
+}
+/* The carried copy of a land and its road ring, above the whole map. */
+.land-copy {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2100;
+    pointer-events: none;
+    /* See-through enough to show the aimed spot's outline underneath. */
+    opacity: 0.55;
+    will-change: transform;
+    transition:
+        opacity 0.15s ease,
+        filter 0.15s ease,
+        translate 0.15s ease;
+}
+/* The road ring's tiles cut down to the sidewalk along the land (clip-path set in area-drag.js). */
+.land-copy-sidewalk {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+.land-copy .building-icon {
+    z-index: 9999;
+}
+/* Picked up: raised a little with a shadow, like a lifted building. */
+.land-copy.lifted {
+    translate: 0 -8px;
+    filter: drop-shadow(0 12px 8px rgb(0 0 0 / 25%));
+}
+/* Where the carried land is aimed: its outline in the category colour, sliding between spots. */
+.land-footprint {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    z-index: 2050;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+        transform 0.12s ease-out,
+        opacity 0.12s ease;
+}
+.land-footprint.visible {
+    opacity: 1;
+}
+.land-footprint polygon {
+    fill: var(--footprint-color);
+    fill-opacity: 0.2;
+    stroke: var(--footprint-color);
+    stroke-width: 12;
+    stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: reduce) {
+    .land-copy,
+    .land-footprint {
+        transition: none;
+    }
+}
 /* Pressed and about to be picked up. */
 .building.drag-arming .building-image,
 .building.drag-arming .building-wall-tint,

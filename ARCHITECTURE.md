@@ -40,6 +40,8 @@
 | `homepage/interactions/building-move.js` | 건물 이동 계산(순수 함수). 놓은 자리의 의미(이동·자리 교환·밀어내기·한 줄 끼워 넣기) 결정, 끼워 넣은 줄 너머 땅 밀기, 이동을 적용한 `planCity` 결과 미리 계산, 배치 지문 |
 | `homepage/interactions/building-drag.js` | 건물 길게 누르기·끌기·놓기 화면 동작. 반투명 건물과 놓일 칸 표시, 꽉 찬 땅 테두리 게이지와 넓힐 칸, 넓힌 뒤 지도 미리보기, Esc·지도 밖 취소, 끈 뒤 사이트 방문 막기. 안내 문구는 쓰지 않고 표시로만 알립니다 |
 | `homepage/interactions/picket-drag.js` | 카테고리 이름 피켓(팻말) 끌기·놓기 화면 동작. 같은 땅의 칸에만 놓이고(건물 칸이면 그 건물과 자리 교환), 놓일 칸 표시, 땅 밖·Esc는 취소. 저장은 `homepage.js`의 `commitPicket`(`saveCategoryPicket`, 교환은 `moveBookmark`)에 맡김 |
+| `homepage/interactions/area-move.js` | 카테고리 땅 이동 계산(순수 함수). 땅은 끈 칸 그대로 놓임(다른 땅 위도 가능). 가로막는(겹치거나 2칸 간격으로 이중 도로가 생기는) 땅만 비킴: 자리 교환(절반 이상 덮인 땅이 떠난 자리로)과 각자 비키기 중 상관없는 땅을 덜 움직이는 쪽을 고르고, 비키는 땅은 근처 빈자리 후보 중 떨어져 나가는 땅이 가장 적은 자리로 감. 그래도 도로망이 끊기면 가장 많이 다시 잇는 땅 하나씩을 옮김. 어느 땅과도 도로를 공유하지 않는 자리(2칸 간격뿐인 자리 포함)나 상관없는 땅을 끌어와야만 이어지는 가장자리는 2칸 안의 이어지는 빈자리로 스냅. 나머지 땅은 가운데로 당기지 않으며, 도로망이 끊기는 결과는 쓰지 않음. 건물 칸은 땅과 같은 만큼 옮김 |
+| `homepage/interactions/area-drag.js` | 카테고리 땅의 빈 잔디 칸을 0.4초 길게 눌러 땅 전체를 끌기·놓기 화면 동작. 땅과 둘레 인도(둘레 도로 타일을 땅 가장자리의 인도 폭만큼 잘라 냄)의 반투명 복제가 살짝 들려 포인터 아래 칸을 따라 한 칸씩 미끄러지고(매 프레임 감쇠 보간), 원래 땅은 흐려지며, 겨눈 자리의 카테고리 색 칸 표시가 복제 밑으로 비침. 한 자리에 0.45초 머물면 그때만 재배치를 계산해 놓은 뒤의 도시를 보여 줌(비켜 주는 땅은 도로와 함께 미끄러짐). 다른 자리로 움직이면 미끄러져 되돌아감. 놓으면 저장(`homepage.js`의 `commitAreaMove`, `moveBookmark`), Esc는 제자리로 돌아감. 끄는 동안 사람·차는 숨김 |
 | `homepage/map/building-rules.js` | 5개 계열의 3단계 에셋 목록, 북마크 ID 기반 계열·a/b·형태 선택, 7일 미방문 파손 판정 |
 | `homepage/map/building-appearance.js` | 그림자를 제외한 호버 윤곽, 건물별 사전 제작 벽면 마스크 연결 |
 | `homepage/map/category-colors.js` | 카테고리 기본 색 배정, 벽면 명도와 잔디 채도·명도 보정 |
@@ -103,6 +105,8 @@ homepage/homepage.js ──> homepage/interactions/building-drag.js ──> home
 homepage/homepage.js ──> db/db.js (moveBookmark: 건물 이동 저장)
 homepage/homepage.js ──> homepage/interactions/picket-drag.js ──> homepage/interactions/building-move.js (gridAt) / homepage/map/layout.js (project)
 homepage/homepage.js ──> db/db.js (saveCategoryPicket: 피켓 위치 저장)
+homepage/homepage.js ──> homepage/interactions/area-drag.js ──> homepage/interactions/area-move.js ──> homepage/map/layout.js (planCity, findSpot, isFree, sharesRoad)
+homepage/homepage.js ──> db/db.js (moveBookmark: 카테고리 땅 이동 저장)
 homepage/homepage.js ──> homepage/map/category-colors.js
 homepage/homepage.js ──> homepage/map/building-rules.js / homepage/map/building-appearance.js
 homepage/homepage.js ──> homepage/panels/category-manager.js / homepage/panels/google-account.js / homepage/panels/google-launcher.js
@@ -172,6 +176,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
   - 배경이 타일이면 구역과 도로 밖의 화면 전체를 고른 타일 종류(`emptySpaceFill.tileKind`)로 채웁니다(`homepage/map/background.js`). 흙(기본값)은 약 14% 칸에 풀 조각·마른 자국·웅덩이 변형을, 잔디는 약 4% 칸에 웅덩이를 섞고, 물은 전부 물 타일입니다. 섞기는 잔디 바탕에 흙밭과 연못을 부드러운 노이즈로 덩어리지게 놓으며, 연못은 네 꼭짓점이 모두 연못 칸에 둘러싸인 곳만 물로 두고 가장자리는 물가 타일로 이어서, 물이 구역·도로 타일에 바로 닿지 않습니다. 모두 칸 좌표 기준으로 고정됩니다. 배경은 저장하지 않고 그릴 때마다 현재 구역·도로로 다시 계산하며, 확대·축소 계산에는 포함하지 않습니다. 창 크기가 바뀌면 배경만 다시 그립니다. 배경 캔버스는 화면보다 사방 256px(`BACKGROUND_OVERSCAN`) 크게 그려 두고, 카메라가 움직이면 배율이 바뀌었거나 그 여유의 절반 넘게 이동한 즉시, 그렇지 않으면 움직임이 멈춘 0.12초 뒤에 다시 그려 빈 영역이 보이지 않게 합니다.
   - 건물을 0.4초 길게 누르거나 누른 채 움직이면 집어 들고, 땅의 칸에 놓습니다(`homepage/interactions/building-drag.js`, `homepage/interactions/building-move.js`). 건물은 항상 놓은 칸에 들어갑니다. 같은 땅: 빈칸은 이동, 다른 건물 칸은 자리 교환. 다른 땅: 빈칸은 그 칸, 건물 칸은 그 건물을 가장 가까운 빈칸으로 밀고 그 칸. 다른 땅에서는 피켓 칸도 찬 칸으로 칩니다(건물과 피켓으로 다 찬 땅은 꽉 찬 땅). 도로에는 놓을 수 없습니다. 꽉 찬 다른 땅 위에 머물면 그 땅 테두리를 따라 게이지가 1초 동안 차오르고, 다 차면 네 면의 넓힐 칸(가장자리 바로 밖 도로 칸, 모서리 제외)이 나타납니다. 넓힐 칸에 놓으면 그 땅이 그 방향으로 한 줄 넓어지며 건물이 그 칸에 들어가고, 넓힌 줄 너머의 다른 땅은 건물과 함께 한 칸 밀린 뒤 빈 자리가 있으면 중앙 쪽으로 다시 당겨집니다. 넓힐 칸은 포인터가 그 땅이나 둘레 도로를 벗어나면 사라집니다. 끄는 동안 지도는 그대로 두고, 넓힐 칸 위에 있을 때만 땅·도로·배경·건물을 놓은 뒤 모습으로 다시 그려 보여 줍니다(확대 비율 유지, 다른 넓힐 칸과 게이지는 숨김). 놓을 수 없는 곳에서 놓으면 안내 없이 원래 자리로 돌아갑니다. 저장된 데이터의 변경은 끄는 동안 반영하지 않고 끝난 뒤 다시 그리며, 놓은 경우에는 저장이 끝날 때까지 화면을 유지합니다. 놓을 때 저장소가 시작 때와 다르거나 결과가 미리보기와 다르면 저장하지 않습니다.
   - 피켓(이름 팻말)은 누른 채 움직이면 바로 집어 들고, 같은 땅의 칸에 놓으면 그 칸으로 옮깁니다(`homepage/interactions/picket-drag.js`). 빈칸(장식은 상관없음)이면 피켓만 옮기고, 건물 칸이면 그 건물이 피켓이 있던 칸으로 가며 자리를 바꿉니다. 다른 땅으로는 옮길 수 없습니다. 놓을 칸에는 카테고리 색 마름모를 표시하고, 땅 밖에서는 팻말이 회색으로 바뀌며 놓으면 원래 자리로 돌아갑니다. Esc로 취소합니다. 저장은 빈칸이면 `saveCategoryPicket(id, { x, y })`, 자리 교환이면 `moveBookmark`로 피켓 위치와 건물 칸을 한 번에 저장합니다(그 사이 건물이 다른 곳으로 옮겨졌으면 저장하지 않음). 끄는 동안 들어온 저장 변경은 끝난 뒤 다시 그립니다. 장식은 새 피켓 칸을 비우고 다시 배치됩니다.
+  - 카테고리 땅의 빈 잔디 칸(건물·피켓이 아닌 곳)을 0.4초 길게 누르면 땅 전체를 집어 듭니다(`homepage/interactions/area-drag.js`, `homepage/interactions/area-move.js`). 땅은 칸 단위로 따라오고, 다른 땅 위를 포함해 놓은 칸에 그대로 놓입니다. 가로막는 땅만 비키고(절반 이상 덮인 땅은 떠난 자리로 가서 자리를 바꿈) 나머지 땅은 그대로 있으며, 떠난 자리는 빈 땅으로 남습니다. 도로망은 항상 하나로 이어지게 하되 그 때문에 옮기는 땅은 최소로 합니다. 어느 땅과도 도로를 공유하지 않는 외딴 자리는 가장 가까운 이어지는 자리로 스냅합니다. 건물과 피켓은 땅 안의 자리를 그대로 유지한 채 함께 옮겨집니다. 한 자리에 0.45초 머물면 놓은 뒤의 도시를 애니메이션으로 미리 보여 주고, 놓으면 그 결과를 그대로 저장합니다(다른 곳에서 지도가 바뀌었으면 취소). 저장 형식은 바뀌지 않습니다(카테고리 `area`, 북마크 `cell`).
 - Chrome 확장프로그램에서는 `chrome.storage.local`, 웹 미리보기에서는 별도의 `localStorage`를 사용합니다.
 
 ## 데이터 구조
