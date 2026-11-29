@@ -1027,6 +1027,8 @@ body.building-sorting-active * {
     padding: 4px;
     border: var(--border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-field);
+    font-size: var(--font-size-md);
+    line-height: 1;
 }
 .building-row .building-row-icon img {
     display: block;
