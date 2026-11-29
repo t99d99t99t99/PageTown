@@ -1,6 +1,6 @@
 import { buildingDesignById } from "../shared/building-designs.js";
 import { isBookmarkEmoji } from "../shared/emoji-data.js";
-import { isSiteIconUrl } from "../shared/site-icons.js";
+import { currentColorMode, isSiteIconUrl } from "../shared/site-icons.js";
 import { bookmarkNameError, webUrl } from "../shared/validation.js";
 import { storage, withWriteLock } from "./storage.js";
 
@@ -14,6 +14,7 @@ export class Bookmark {
         this.clickCount = 0;
         this.memo = _memo;
         this.iconUrl = _iconUrl;
+        this.savedColorMode = currentColorMode();
         this.useEmoji = _useEmoji;
         this.emoji = _emoji;
     }
@@ -36,18 +37,39 @@ export class BookmarkDB {
 
     async get(...args) {
         await this.ready;
+        return withWriteLock(async () => {
+            await this.readBookmarks();
+            return args.length > 0 ? this.bookmarks.find((bookmark) => bookmark.id === args[0]) : this.bookmarks;
+        });
+    }
+
+    // Call only while holding the common write lock, so backfill cannot overwrite a concurrent edit.
+    async readBookmarks() {
+        await this.ready;
         const data = await storage.get({ [this.key]: [] });
         this.bookmarks = Array.isArray(data[this.key]) ? data[this.key] : [];
-        if (args.length > 0) {
-            return this.bookmarks.find((bookmark) => bookmark.id === args[0]);
+        const mode = currentColorMode();
+        let changed = false;
+        if (mode) {
+            for (const bookmark of this.bookmarks) {
+                if (bookmark.savedColorMode === "light" || bookmark.savedColorMode === "dark") continue;
+                bookmark.savedColorMode = mode;
+                changed = true;
+            }
         }
+        if (changed) await storage.set({ [this.key]: this.bookmarks });
         return this.bookmarks;
+    }
+
+    async findBookmark(id) {
+        await this.readBookmarks();
+        return this.bookmarks.find((bookmark) => bookmark.id === id);
     }
 
     async add(newBookmark) {
         await this.ready;
         return withWriteLock(async () => {
-            const bookmarks = await this.get();
+            const bookmarks = await this.readBookmarks();
             if (!newBookmark || newBookmark.id == null || !newBookmark.url || !newBookmark.name) {
                 throw new TypeError("북마크를 저장하려면 ID, 주소, 이름이 필요합니다.");
             }
@@ -66,6 +88,10 @@ export class BookmarkDB {
                 name: newBookmark.name,
                 category: newBookmark.category,
                 savedAt: newBookmark.savedAt ?? Date.now(),
+                savedColorMode:
+                    newBookmark.savedColorMode === "light" || newBookmark.savedColorMode === "dark"
+                        ? newBookmark.savedColorMode
+                        : currentColorMode(),
                 clickCount:
                     Number.isInteger(newBookmark.clickCount) && newBookmark.clickCount >= 0
                         ? newBookmark.clickCount
@@ -96,7 +122,7 @@ export class BookmarkDB {
     async remove(id) {
         await this.ready;
         return withWriteLock(async () => {
-            const bookmark = await this.get(id);
+            const bookmark = await this.findBookmark(id);
             if (!bookmark) return false;
 
             this.bookmarks = this.bookmarks.filter((item) => item.id !== id);
@@ -108,7 +134,7 @@ export class BookmarkDB {
     async edit(id, changes) {
         await this.ready;
         return withWriteLock(async () => {
-            const bookmark = await this.get(id);
+            const bookmark = await this.findBookmark(id);
             if (!bookmark) return false;
             if (!changes || typeof changes !== "object") {
                 throw new TypeError("북마크 변경 내용이 올바르지 않습니다.");
@@ -155,7 +181,7 @@ export class BookmarkDB {
     async incrementClickCount(id) {
         await this.ready;
         return withWriteLock(async () => {
-            const bookmark = await this.get(id);
+            const bookmark = await this.findBookmark(id);
             if (!bookmark) return false;
 
             const currentCount =
@@ -172,7 +198,7 @@ export class BookmarkDB {
     async reorder(ids) {
         await this.ready;
         return withWriteLock(async () => {
-            const saved = await this.get();
+            const saved = await this.readBookmarks();
             const wanted = [...new Set(ids.map(String))];
             const slots = saved.flatMap((item, index) => (wanted.includes(String(item.id)) ? [index] : []));
             const ordered = wanted.map((id) => saved.find((item) => String(item.id) === id)).filter(Boolean);

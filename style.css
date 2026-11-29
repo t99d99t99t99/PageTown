@@ -1,6 +1,7 @@
 :root {
     /* Shared semantic colors not already represented by the daisyUI palette. */
     --color-surface-raised: #ffffff;
+    --color-favicon-dark-surface: #3c3c3c;
     --color-neutral-500: #858277;
     --color-selection-overlay: color-mix(in srgb, var(--color-neutral-500) 40%, transparent);
     --color-text-muted: #6d776f;
@@ -244,4 +245,9 @@ button {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Match the plate to the system mode recorded with the bookmark's favicon. */
+:is(.building-icon, .tooltip-site-icon, .building-row-icon, #edit-icon-preview, #bookmarkIcon).favicon-dark {
+    background: var(--color-favicon-dark-surface);
 }

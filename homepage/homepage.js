@@ -16,7 +16,7 @@ import { categorySelect } from "../shared/category-select.js";
 import { createColorPicker } from "../shared/color-picker.js";
 import { isBookmarkEmoji } from "../shared/emoji-data.js";
 import { createEmojiPicker } from "../shared/emoji-picker.js";
-import { bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
+import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
 import { bookmarkNameError, categoryError, webUrl } from "../shared/validation.js";
 import { createBuildingDrag } from "./interactions/building-drag.js";
 import { layoutFingerprint, planMove, snapshotFromGroups } from "./interactions/building-move.js";
@@ -136,6 +136,7 @@ const DEFAULT_SITE_ICON = "../assets/icons/icon32.png";
 let tooltipIconLoad = null;
 function showTooltipIcon(bookmark) {
     const icon = $("tooltip-icon");
+    applyBookmarkIconMode(icon, bookmark);
     tooltipIconLoad = null; // an earlier, slower load must not replace this one
     const emoji = bookmarkEmoji(bookmark);
     if (emoji) {
@@ -506,6 +507,7 @@ function createBuilding(bookmark, category, cell, labels, interactive = true) {
     const light = element("span", "building-wall-light");
     applyWallColor(tint, light, category.color, texture.size);
     const siteIcon = element("span", "building-icon");
+    applyBookmarkIconMode(siteIcon, bookmark);
     siteIcon.setAttribute("aria-hidden", "true");
     siteIcon.dataset.category = category.id;
     siteIcon.style.left = `${position.left}px`;
@@ -1312,6 +1314,7 @@ let editEmoji = "😊";
 function renderEditIcon() {
     const preview = $("edit-icon-preview");
     preview.replaceChildren();
+    applyBookmarkIconMode(preview, { ...editingBookmark, useEmoji: editUseEmoji });
     if (editUseEmoji) {
         preview.textContent = editEmoji;
         return;
