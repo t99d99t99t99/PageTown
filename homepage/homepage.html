@@ -142,11 +142,13 @@
 
     <div id="bookmark-hover-bridge" aria-hidden="true" hidden></div>
     <section id="bookmark-tooltip" class="bookmark-tooltip fade-popup" aria-label="북마크 설명" hidden>
-        <div class="tooltip-heading"><span id="tooltip-icon" class="tooltip-site-icon" aria-hidden="true"><img class="tooltip-site-image" src="../assets/icons/icon32.png" width="16" height="16" alt=""></span><h2 id="tooltip-name">북마크</h2><span id="tooltip-category"></span></div>
-        <p id="preview-domain" class="tooltip-domain"></p>
-        <label class="memo-heading" for="tooltip-memo">메모</label>
-        <textarea id="tooltip-memo" placeholder="메모를 입력해 주세요." aria-label="북마크 메모"></textarea>
-        <div class="tooltip-bottom"><button id="delete-bookmark" type="button">삭제</button><button id="edit-bookmark" type="button">수정</button><button id="copy-link" type="button">링크 복사</button></div>
+        <div class="tooltip-heading"><span class="tooltip-icon-alignment"><span id="tooltip-icon" class="tooltip-site-icon" aria-hidden="true"><img class="tooltip-site-image" src="../assets/icons/icon32.png" width="16" height="16" alt=""></span></span><h2 id="tooltip-name">북마크</h2><span id="tooltip-category"></span></div>
+        <div class="tooltip-divider" aria-hidden="true"><img class="tooltip-divider-image" src="../assets/ui/bookmark-tooltip-divider.svg" width="329" height="1" alt=""></div>
+        <div class="tooltip-memo-field">
+            <label class="memo-heading" for="tooltip-memo">메모</label>
+            <textarea id="tooltip-memo" placeholder="메모를 입력해 주세요." aria-label="북마크 메모"></textarea>
+        </div>
+        <div class="tooltip-bottom"><div class="tooltip-link-field"><p id="preview-domain" class="tooltip-domain"></p><button id="copy-link" type="button">링크 복사</button></div><button id="delete-bookmark" type="button">삭제</button><button id="edit-bookmark" type="button">수정</button></div>
     </section>
     <dialog id="bookmark-editor" class="app-dialog bookmark-editor" aria-labelledby="editor-title">
         <form id="edit-form" novalidate>
