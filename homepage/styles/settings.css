@@ -254,7 +254,7 @@
     width: var(--icon-button-size-compact);
     height: var(--icon-button-size-compact);
     padding: 0;
-    border: var(--border) solid var(--color-error);
+    border: var(--border-width) solid var(--color-error);
     border-radius: var(--radius-pill);
     background: var(--color-base-100);
 }
