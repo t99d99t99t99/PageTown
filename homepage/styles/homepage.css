@@ -945,10 +945,11 @@ body.building-sorting-active * {
    color at 45% just left of them (always in front), up to 10 rows before the list scrolls. */
 .building-list {
     position: relative;
-    flex: 0 0 calc(100% - var(--space-3));
+    /* No indent: the site icons stand right under the category's icon (same 24px box, same centre). */
+    flex: 0 0 100%;
     /* A long site name shortens with "…" instead of widening the list past the panel. */
     min-width: 0;
-    margin: var(--space-2) 0 -6px var(--space-3);
+    margin: var(--space-2) 0 -6px;
 }
 .building-list[hidden] {
     display: none;
@@ -956,7 +957,7 @@ body.building-sorting-active * {
 .building-list::before {
     content: "";
     position: absolute;
-    left: -1px;
+    left: calc(-1 * var(--space-2));
     top: 0;
     bottom: 0;
     z-index: 2;
@@ -1024,7 +1025,7 @@ body.building-sorting-active * {
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: 0 0 0 2px;
+    padding: 0;
     border: 0;
     border-radius: var(--radius-field);
     background: transparent;
@@ -1042,12 +1043,10 @@ body.building-sorting-active * {
 .building-row-icon {
     display: grid;
     place-items: center;
-    flex: 0 0 25px;
-    width: 25px;
-    height: 25px;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
     padding: 4px;
-    border: var(--border-width) solid var(--color-neutral-500);
-    border-radius: var(--radius-field);
     font-size: var(--font-size-md);
     line-height: 1;
 }

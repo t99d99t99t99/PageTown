@@ -248,6 +248,6 @@ button {
 }
 
 /* Match the plate to the system mode recorded with the bookmark's favicon. */
-:is(.building-icon, .tooltip-site-icon, .building-row-icon, #edit-icon-preview, #bookmarkIcon).favicon-dark {
+:is(.building-icon, .tooltip-site-icon, #edit-icon-preview, #bookmarkIcon).favicon-dark {
     background: var(--color-favicon-dark-surface);
 }
