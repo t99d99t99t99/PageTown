@@ -17,8 +17,6 @@
     <div id="viewport">
         <div id="canvas">
             <nav class="account-nav" aria-label="Google 바로가기">
-                <a class="link link-hover" href="https://mail.google.com/">Gmail</a>
-                <a class="link link-hover" href="https://www.google.com/imghp">이미지</a>
                 <button id="apps-button" class="apps-button icon-button" type="button" aria-label="Google 서비스 표시" aria-expanded="false" aria-controls="google-services"><span class="apps-dots" aria-hidden="true"></span></button>
                 <button id="settings-button" class="settings-button" type="button" aria-label="설정 열기" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel"><img src="../assets/ui/settings.svg" width="24" height="24" alt=""></button>
             </nav>
@@ -36,13 +34,27 @@
             </main>
 
             <aside class="category-panel" aria-labelledby="category-title">
-                <section id="google-services" class="fade-popup" hidden>
+                <div class="panel-heading"><h1 id="category-title">카테고리 목록</h1><button id="add-category" class="icon-button" type="button" aria-label="카테고리 추가"><img src="../assets/ui/add.svg" alt=""></button></div>
+                <label class="building-search">
+                    <img class="building-search-icon" src="../assets/ui/search.svg" width="17" height="17" alt="">
+                    <input id="building-search" type="search" placeholder="건물명을 입력하세요" aria-label="건물명 검색" aria-controls="building-results" aria-describedby="building-search-status" autocomplete="off" spellcheck="false">
+                    <button id="building-search-clear" class="building-search-clear" type="button" aria-label="검색어 지우기"><img src="../assets/ui/clear-search.svg" width="17" height="17" alt=""></button>
+                </label>
+                <p id="building-search-status" class="building-search-status" role="status" aria-live="polite" hidden></p>
+                <div id="category-list" class="category-list"></div>
+                <section id="building-results" class="category-list building-results" aria-label="건물 검색 결과" hidden></section>
+                <p id="category-status" class="field-error" role="status"></p>
+            </aside>
+
+            <section id="google-services" class="google-launcher fade-popup" aria-label="Google 앱" hidden>
+                <div class="google-favorites">
                     <header class="google-header">
-                        <h2 class="google-heading">Google Service</h2>
-                        <button id="google-edit" class="google-action" type="button" aria-label="Google Service 편집"><img src="../assets/ui/edit.svg" width="20" height="20" alt=""></button>
-                        <button id="google-save" class="google-action" type="button" aria-label="편집 저장" hidden><img src="../assets/ui/check.svg" width="20" height="20" alt=""></button>
-                        <button id="google-cancel" class="google-action" type="button" aria-label="편집 취소" hidden><img src="../assets/ui/cancel.svg" width="20" height="20" alt=""></button>
+                        <h2 class="google-heading">내 즐겨찾기</h2>
+                        <button id="google-edit" class="google-edit" type="button" aria-label="내 즐겨찾기 편집"><img src="../assets/ui/edit.svg" width="20" height="20" alt=""></button>
+                        <button id="google-cancel" class="settings-action" type="button" hidden>취소</button>
+                        <button id="google-save" class="settings-action settings-action-primary" type="button" hidden>완료</button>
                     </header>
+                    <p id="google-hint" class="google-hint" hidden>앱을 드래그 앤 드롭하세요</p>
                     <div class="google-grid">
                         <a id="google-account-link" data-app="account" href="https://myaccount.google.com/" aria-label="Google 계정">
                             <span class="google-service-icon account-avatar"><span id="google-account-fallback" class="account-fallback" aria-hidden="true"></span><img id="google-account-photo" alt="" referrerpolicy="no-referrer" hidden></span>
@@ -57,42 +69,28 @@
                         <a data-app="meet" href="https://meet.google.com/" aria-label="Google Meet"><img class="google-service-icon" src="../assets/ui/google/meet.png" width="52" height="52" alt=""><span>Meet</span></a>
                         <a data-app="contacts" href="https://contacts.google.com/" aria-label="Google 주소록"><img class="google-service-icon" src="../assets/ui/google/contacts.png" width="52" height="52" alt=""><span>주소록</span></a>
                     </div>
-                    <div id="google-extra" class="google-extra">
-                        <h3>추가 앱</h3>
-                        <div id="google-extra-grid" class="google-extra-grid">
-                            <a data-app="youtube" href="https://www.youtube.com/"><img class="google-service-icon" src="../assets/ui/google/youtube.png" width="48" height="48" alt=""><span>YouTube</span></a>
-                            <a data-app="gemini" href="https://gemini.google.com/"><img class="google-service-icon" src="../assets/ui/google/gemini.png" width="48" height="48" alt=""><span>Gemini</span></a>
-                            <a data-app="calendar" href="https://calendar.google.com/"><img class="google-service-icon" src="../assets/ui/google/calendar.png" width="48" height="48" alt=""><span>Calendar</span></a>
-                            <a data-app="photos" href="https://photos.google.com/"><img class="google-service-icon" src="../assets/ui/google/photos.png" width="48" height="48" alt=""><span>사진</span></a>
-                            <a data-app="translate" href="https://translate.google.com/"><img class="google-service-icon" src="../assets/ui/google/translate.png" width="48" height="48" alt=""><span>번역</span></a>
-                            <a data-app="vids" href="https://docs.google.com/videos/"><img class="google-service-icon" src="../assets/ui/google/vids.png" width="48" height="48" alt=""><span>Google Vids</span></a>
-                            <a data-app="sheets" href="https://docs.google.com/spreadsheets/"><img class="google-service-icon" src="../assets/ui/google/sheets.png" width="48" height="48" alt=""><span>Sheets</span></a>
-                            <a data-app="docs" href="https://docs.google.com/document/"><img class="google-service-icon" src="../assets/ui/google/docs.png" width="48" height="48" alt=""><span>Docs</span></a>
-                            <a data-app="slides" href="https://docs.google.com/presentation/"><img class="google-service-icon" src="../assets/ui/google/slides.png" width="48" height="48" alt=""><span>Slides</span></a>
-                            <a data-app="one" href="https://one.google.com/"><img class="google-service-icon" src="../assets/ui/google/one.png" width="48" height="48" alt=""><span>Google One</span></a>
-                            <a data-app="shopping" href="https://shopping.google.com/"><img class="google-service-icon" src="../assets/ui/google/shopping.png" width="48" height="48" alt=""><span>쇼핑</span></a>
-                            <a data-app="store" href="https://store.google.com/"><img class="google-service-icon" src="../assets/ui/google/store.png" width="48" height="48" alt=""><span>스토어</span></a>
-                            <a data-app="finance" href="https://www.google.com/finance/"><img class="google-service-icon" src="../assets/ui/google/finance.png" width="48" height="48" alt=""><span>금융</span></a>
-                            <a data-app="keep" href="https://keep.google.com/"><img class="google-service-icon" src="../assets/ui/google/keep.png" width="48" height="48" alt=""><span>Keep</span></a>
-                            <a data-app="ad-center" href="https://myadcenter.google.com/"><img class="google-service-icon" src="../assets/ui/google/ad-center.png" width="48" height="48" alt=""><span>내 광고 센터</span></a>
-                            <a data-app="classroom" href="https://classroom.google.com/"><img class="google-service-icon" src="../assets/ui/google/classroom.png" width="48" height="48" alt=""><span>Classroom</span></a>
-                            <a data-app="chat" href="https://chat.google.com/"><img class="google-service-icon" src="../assets/ui/google/chat.png" width="48" height="48" alt=""><span>Google Chat</span></a>
-                            <a data-app="earth" href="https://earth.google.com/"><img class="google-service-icon" src="../assets/ui/google/earth.png" width="48" height="48" alt=""><span>Earth</span></a>
-                        </div>
-                    </div>
-                </section>
-                <div class="panel-heading"><h1 id="category-title">카테고리 목록</h1><button id="add-category" class="icon-button" type="button" aria-label="카테고리 추가"><img src="../assets/ui/add.svg" alt=""></button></div>
-                <label class="building-search">
-                    <img class="building-search-icon" src="../assets/ui/search.svg" width="17" height="17" alt="">
-                    <input id="building-search" type="search" placeholder="건물명을 입력하세요" aria-label="건물명 검색" aria-controls="building-results" aria-describedby="building-search-status" autocomplete="off" spellcheck="false">
-                    <button id="building-search-clear" class="building-search-clear" type="button" aria-label="검색어 지우기"><img src="../assets/ui/clear-search.svg" width="17" height="17" alt=""></button>
-                </label>
-                <p id="building-search-status" class="building-search-status" role="status" aria-live="polite" hidden></p>
-                <div id="category-list" class="category-list"></div>
-                <section id="building-results" class="category-list building-results" aria-label="건물 검색 결과" hidden></section>
-                <p id="category-status" class="field-error" role="status"></p>
-            </aside>
-
+                </div>
+                <div id="google-extra-grid" class="google-grid google-more">
+                    <a data-app="youtube" href="https://www.youtube.com/"><img class="google-service-icon" src="../assets/ui/google/youtube.png" width="52" height="52" alt=""><span>YouTube</span></a>
+                    <a data-app="gemini" href="https://gemini.google.com/"><img class="google-service-icon" src="../assets/ui/google/gemini.png" width="52" height="52" alt=""><span>Gemini</span></a>
+                    <a data-app="calendar" href="https://calendar.google.com/"><img class="google-service-icon" src="../assets/ui/google/calendar.png" width="52" height="52" alt=""><span>Calendar</span></a>
+                    <a data-app="photos" href="https://photos.google.com/"><img class="google-service-icon" src="../assets/ui/google/photos.png" width="52" height="52" alt=""><span>사진</span></a>
+                    <a data-app="translate" href="https://translate.google.com/"><img class="google-service-icon" src="../assets/ui/google/translate.png" width="52" height="52" alt=""><span>번역</span></a>
+                    <a data-app="vids" href="https://docs.google.com/videos/"><img class="google-service-icon" src="../assets/ui/google/vids.png" width="52" height="52" alt=""><span>Google Vids</span></a>
+                    <a data-app="sheets" href="https://docs.google.com/spreadsheets/"><img class="google-service-icon" src="../assets/ui/google/sheets.png" width="52" height="52" alt=""><span>Sheets</span></a>
+                    <a data-app="docs" href="https://docs.google.com/document/"><img class="google-service-icon" src="../assets/ui/google/docs.png" width="52" height="52" alt=""><span>Docs</span></a>
+                    <a data-app="slides" href="https://docs.google.com/presentation/"><img class="google-service-icon" src="../assets/ui/google/slides.png" width="52" height="52" alt=""><span>Slides</span></a>
+                    <a data-app="one" href="https://one.google.com/"><img class="google-service-icon" src="../assets/ui/google/one.png" width="52" height="52" alt=""><span>Google One</span></a>
+                    <a data-app="shopping" href="https://shopping.google.com/"><img class="google-service-icon" src="../assets/ui/google/shopping.png" width="52" height="52" alt=""><span>쇼핑</span></a>
+                    <a data-app="store" href="https://store.google.com/"><img class="google-service-icon" src="../assets/ui/google/store.png" width="52" height="52" alt=""><span>스토어</span></a>
+                    <a data-app="finance" href="https://www.google.com/finance/"><img class="google-service-icon" src="../assets/ui/google/finance.png" width="52" height="52" alt=""><span>금융</span></a>
+                    <a data-app="keep" href="https://keep.google.com/"><img class="google-service-icon" src="../assets/ui/google/keep.png" width="52" height="52" alt=""><span>Keep</span></a>
+                    <a data-app="ad-center" href="https://myadcenter.google.com/"><img class="google-service-icon" src="../assets/ui/google/ad-center.png" width="52" height="52" alt=""><span>내 광고 센터</span></a>
+                    <a data-app="classroom" href="https://classroom.google.com/"><img class="google-service-icon" src="../assets/ui/google/classroom.png" width="52" height="52" alt=""><span>Classroom</span></a>
+                    <a data-app="chat" href="https://chat.google.com/"><img class="google-service-icon" src="../assets/ui/google/chat.png" width="52" height="52" alt=""><span>Google Chat</span></a>
+                    <a data-app="earth" href="https://earth.google.com/"><img class="google-service-icon" src="../assets/ui/google/earth.png" width="52" height="52" alt=""><span>Earth</span></a>
+                </div>
+            </section>
             <section id="settings-panel" class="settings-panel fade-popup" role="dialog" aria-labelledby="settings-title" hidden>
                 <form id="settings-form" novalidate>
                     <header class="settings-heading"><img src="../assets/ui/settings-panel.svg" width="24" height="24" alt=""><h2 id="settings-title">설정</h2><button id="settings-close" class="settings-close" type="button" aria-label="설정 닫기"><img src="../assets/ui/settings-close.svg" width="20" height="20" alt=""></button></header>

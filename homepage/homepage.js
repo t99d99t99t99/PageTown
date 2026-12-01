@@ -393,7 +393,7 @@ function showTooltip(bookmark, category, link) {
     const y = Math.max(12, Math.min(visible.top, innerHeight - box.height - 12));
     // The category panel sits at the top right; keep the card clear of it where they share rows.
     const panel = (
-        document.querySelector(".category-panel:not([hidden])") ?? $("settings-panel")
+        document.querySelector(".google-launcher:not([hidden]), .category-panel:not([hidden])") ?? $("settings-panel")
     ).getBoundingClientRect();
     const besidePanel = panel.width && y < panel.bottom && y + box.height > panel.top;
     const rightEdge = besidePanel ? panel.left : innerWidth;
@@ -1042,16 +1042,12 @@ const renderCategories = categoryManager({
             hideTooltip();
         }
     },
-    // Clicking a row pins its card; clicking the same row again unpins. Another row, a category name, the
-    // empty map, or leaving the card after entering it also unpins (scheduleHide, document click).
-    selectBuilding(id, row) {
-        if (String(pinnedBookmark) === String(id)) {
-            hideTooltip();
-            return;
-        }
-        if (!showFromPanel(id, row)) return;
-        pinnedBookmark = id;
-        syncPanelRows();
+    // Clicking a row (in a category's list or the search results) opens its site, like clicking the building.
+    selectBuilding(id) {
+        // The building's own link does the visit: the count, the new-tab setting and a bad address.
+        $("buildings")
+            .querySelector(`.building[data-bookmark="${CSS.escape(String(id))}"] .building-link`)
+            ?.click();
     },
 });
 
@@ -1499,12 +1495,25 @@ const googleLauncher = createGoogleLauncher({
     onError: (message) => toast(message),
 });
 googleLauncher.refresh().catch(console.error);
+// The launcher takes the category panel's place while it is open (CSS hides the panel); it closes on
+// its button, Esc, or a click anywhere else, like the launcher on Google's home page.
 function showGoogleServices(shown) {
-    if (!shown) googleLauncher.cancel();
+    if (shown && !$("settings-panel").hidden) $("settings-close").click();
+    if (!shown) googleLauncher.cancel(); // closing drops an unfinished edit
     $("google-services").hidden = !shown;
     $("apps-button").setAttribute("aria-expanded", String(shown));
 }
 $("apps-button").addEventListener("click", () => showGoogleServices($("google-services").hidden));
+document.addEventListener("click", (event) => {
+    if (!$("google-services").hidden && !event.target.closest("#google-services, #apps-button"))
+        showGoogleServices(false);
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("google-services").hidden) {
+        showGoogleServices(false);
+        $("apps-button").focus();
+    }
+});
 let editingBookmark;
 let draftEditCategory = null;
 let editCategories = [];

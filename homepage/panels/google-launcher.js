@@ -1,32 +1,43 @@
-// Google Service launcher (Figma USER-MAIN-CATEGORY-008). Every app is a link in homepage.html;
-// this only moves the links between the nine launcher slots and the "추가 앱" list.
-// ponytail: drag and drop only, as specified; add a keyboard way to pick apps if that is needed.
+// Google apps launcher, used like the one on Google's home page: "내 즐겨찾기" holds nine apps, the
+// rest follow below. The pencil starts editing: apps are rearranged by dragging one onto another,
+// then 완료 saves and 취소 puts them back. Every app is a link in homepage.html; this only moves the
+// links between the nine favorite slots (saved) and the list below.
+// ponytail: drag and drop only; add a keyboard way to rearrange if that is needed.
 export function createGoogleLauncher({ load, save, onError }) {
     const $ = (id) => document.getElementById(id);
     const section = $("google-services");
     const grid = section.querySelector(".google-grid");
-    const extras = $("google-extra-grid");
-    const apps = [...section.querySelectorAll("a[data-app]")]; // HTML order is the "추가 앱" order.
+    const more = $("google-extra-grid");
+    const apps = [...section.querySelectorAll("a[data-app]")]; // HTML order is the order of the list below.
     let saved = apps.slice(0, grid.children.length).map((app) => app.dataset.app);
     let dragged = null;
+    const editing = () => section.classList.contains("editing");
 
     function show(ids) {
         grid.replaceChildren(...ids.map((id) => apps.find((app) => app.dataset.app === id)));
-        extras.replaceChildren(...apps.filter((app) => !ids.includes(app.dataset.app)));
+        more.replaceChildren(...apps.filter((app) => !ids.includes(app.dataset.app)));
     }
-    function setEditing(editing) {
-        section.classList.toggle("editing", editing);
-        $("google-edit").hidden = editing;
-        $("google-save").hidden = !editing;
-        $("google-cancel").hidden = !editing;
+    function setEditing(on) {
+        section.classList.toggle("editing", on);
+        $("google-edit").hidden = on;
+        section.querySelector(".google-heading").hidden = on;
+        $("google-cancel").hidden = !on;
+        $("google-save").hidden = !on;
+        $("google-hint").hidden = !on;
+        // Links drag by default; outside editing they only open their app.
+        for (const app of apps) app.draggable = on;
     }
     function cancel() {
         show(saved);
         setEditing(false);
     }
-    const slot = (event) => (dragged ? event.target.closest(".google-grid > a") : null);
+    // An app can be dropped on any other app, except between two apps of the list below (their order is fixed).
+    function slot(event) {
+        const target = dragged && event.target.closest("a[data-app]");
+        return target && target !== dragged && (grid.contains(target) || grid.contains(dragged)) ? target : null;
+    }
     function mark(target) {
-        for (const app of grid.children) app.classList.toggle("drop-target", app === target);
+        for (const app of apps) app.classList.toggle("drop-target", app === target);
     }
 
     $("google-edit").addEventListener("click", () => setEditing(true));
@@ -39,33 +50,40 @@ export function createGoogleLauncher({ load, save, onError }) {
             setEditing(false);
         } catch (error) {
             console.error(error);
-            onError("Google Service 구성을 저장하지 못했습니다. 다시 시도해 주세요.");
+            onError("내 즐겨찾기를 저장하지 못했습니다. 다시 시도해 주세요.");
         }
     });
-    // Only apps from "추가 앱" can be dropped; the dragged app swaps with the app in the slot
-    // it is dropped on, which goes back to "추가 앱".
-    extras.addEventListener("dragstart", (event) => {
-        dragged = event.target.closest("a[data-app]");
-        event.dataTransfer.effectAllowed = "move";
+    // While editing, a click on an app does not open it.
+    section.addEventListener("click", (event) => {
+        if (editing() && event.target.closest("a[data-app]")) event.preventDefault();
+    });
+    section.addEventListener("dragstart", (event) => {
+        dragged = editing() ? event.target.closest("a[data-app]") : null;
+        if (dragged) event.dataTransfer.effectAllowed = "move";
+        else event.preventDefault();
     });
     section.addEventListener("dragend", () => {
         dragged = null;
         mark(null);
     });
-    grid.addEventListener("dragover", (event) => {
+    section.addEventListener("dragover", (event) => {
         const target = slot(event);
-        if (!target) return;
-        event.preventDefault();
         mark(target);
+        if (target) event.preventDefault();
     });
-    grid.addEventListener("drop", (event) => {
+    // The two apps trade places: within the favorites, or one from below coming up for the other.
+    section.addEventListener("drop", (event) => {
         const target = slot(event);
         if (!target) return;
         event.preventDefault();
         const ids = [...grid.children].map((app) => app.dataset.app);
-        ids[ids.indexOf(target.dataset.app)] = dragged.dataset.app;
+        const from = ids.indexOf(dragged.dataset.app);
+        const to = ids.indexOf(target.dataset.app);
+        if (from >= 0) ids[from] = target.dataset.app;
+        if (to >= 0) ids[to] = dragged.dataset.app;
         show(ids);
     });
+    setEditing(false);
 
     return {
         cancel,
