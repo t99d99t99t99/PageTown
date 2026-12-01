@@ -46,6 +46,8 @@ const MAP_AREA = { left: 24, top: 200, width: 1400, height: 800 };
 const MAX_ZOOM = 1.7;
 // Zoom the camera glides to when a new category lands on the map (see showArea).
 const NEW_CATEGORY_ZOOM = 1.5;
+// Picking a category in the list is a quick hop, shorter than the glide to a new category.
+const LIST_GLIDE_SECONDS = 0.45;
 
 const $ = (id) => document.getElementById(id);
 const tooltip = $("bookmark-tooltip");
@@ -113,16 +115,29 @@ function fitCanvas() {
     hideTooltip();
 }
 
-function toast(message, tone = "default") {
+// `action` ({ label, run }) adds a button to the message, e.g. "되돌리기"; it stays up longer.
+function toast(message, tone = "default", action = null) {
     clearTimeout(toastTimer);
     $("toast").classList.toggle("toast-subtle", tone === "subtle");
     $("toast").textContent = message;
+    $("toast").classList.toggle("toast-with-action", Boolean(action));
+    if (action) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "toast-action";
+        button.textContent = action.label;
+        button.addEventListener("click", () => {
+            $("toast").hidden = true;
+            action.run();
+        });
+        $("toast").append(button);
+    }
     $("toast").hidden = false;
     toastTimer = setTimeout(
         () => {
             $("toast").hidden = true;
         },
-        tone === "subtle" ? 2200 : 3500,
+        action ? 7000 : tone === "subtle" ? 2200 : 3500,
     );
 }
 
@@ -378,7 +393,7 @@ function showTooltip(bookmark, category, link) {
     const y = Math.max(12, Math.min(visible.top, innerHeight - box.height - 12));
     // The category panel sits at the top right; keep the card clear of it where they share rows.
     const panel = (
-        document.querySelector(".category-panel:not([hidden])") ?? $("settings-panel")
+        document.querySelector(".google-launcher:not([hidden]), .category-panel:not([hidden])") ?? $("settings-panel")
     ).getBoundingClientRect();
     const besidePanel = panel.width && y < panel.bottom && y + box.height > panel.top;
     const rightEdge = besidePanel ? panel.left : innerWidth;
@@ -723,14 +738,16 @@ function fitCity(tiles) {
     return view;
 }
 
-// Glides to NEW_CATEGORY_ZOOM with a land (a new category's) in the middle of the screen.
-function showArea(area) {
+// Glides to `zoom` with a land in the middle of the screen: a new category's at NEW_CATEGORY_ZOOM, one
+// picked in the category list at the zoom the map already has.
+function showArea(area, zoom = NEW_CATEGORY_ZOOM, seconds) {
     const middle = project(area.x + area.w / 2, area.y + area.h / 2);
     const canvas = $("canvas");
     camera.focus(
         { x: middle.left, y: middle.top },
         { x: canvas.offsetWidth / 2, y: canvas.offsetHeight / 2 },
-        NEW_CATEGORY_ZOOM,
+        zoom,
+        seconds,
     );
 }
 
@@ -859,11 +876,22 @@ function commitPicket(categoryId, offset, swap) {
 // Saves a dragged land (and the lands that made room) exactly as the drag planned and showed it.
 // Cancels if storage no longer matches the map the drag started from (then that plan no longer holds).
 function commitAreaMove(result, fingerprint) {
+    const areas = new Map(result.plan.groups.map((group) => [String(group.category.id), group.area]));
+    const cells = new Map();
+    for (const group of result.plan.groups) for (const [id, cell] of group.cells) cells.set(String(id), cell);
+    return saveAreasAndCells(areas, cells, fingerprint);
+}
+
+// Puts every land and building back where `before` (a map snapshot) had them, unless the map changed
+// since `fingerprint`.
+function restoreLayout(before, fingerprint) {
+    const placed = (list, key) => new Map(list.filter((item) => item[key]).map((item) => [String(item.id), item[key]]));
+    return saveAreasAndCells(placed(before.categories, "area"), placed(before.bookmarks, "cell"), fingerprint);
+}
+
+function saveAreasAndCells(areas, cells, fingerprint) {
     return moveBookmark((savedCategories, savedBookmarks) => {
         if (layoutFingerprint(savedCategories, savedBookmarks) !== fingerprint) return null;
-        const areas = new Map(result.plan.groups.map((group) => [String(group.category.id), group.area]));
-        const cells = new Map();
-        for (const group of result.plan.groups) for (const [id, cell] of group.cells) cells.set(String(id), cell);
         return {
             categories: savedCategories.map((item) => {
                 const area = areas.get(String(item.id));
@@ -894,12 +922,31 @@ const areaDrag = createAreaDrag({
         slideLands(before, groups, movingId);
     },
     // The dragged land's copy already stands where it goes; the other lands slide from where they were.
-    async onEnd({ saved, previewed, movingId }) {
+    async onEnd({ saved, previewed, movingId, before: snapshot }) {
         if (!saved && !previewed && !renderWaiting) return;
         renderWaiting = false;
         const before = displayedAreas;
         await render();
         slideLands(before, lastGroups, movingId);
+        if (!saved) return;
+        const moved = mapState?.fingerprint;
+        toast("카테고리 땅을 옮겼습니다.", "subtle", {
+            label: "되돌리기",
+            async run() {
+                try {
+                    if (!(await restoreLayout(snapshot, moved))) {
+                        toast("그 뒤에 지도가 바뀌어 되돌릴 수 없습니다.");
+                        return;
+                    }
+                    const shown = displayedAreas;
+                    await render();
+                    slideLands(shown, lastGroups, null);
+                } catch (error) {
+                    console.error(error);
+                    toast("이동을 되돌리지 못했습니다.");
+                }
+            },
+        });
     },
     commit: commitAreaMove,
     toast,
@@ -948,6 +995,10 @@ const camera = createMapCamera({
         !picketDrag.isDragging() &&
         !areaDrag.isDragging() &&
         !document.querySelector(".drag-arming, dialog[open]"),
+    // Left-drag moves the view from the empty ground and the roads; a land is picked up instead.
+    canPan: (event) =>
+        !event.target.closest(".building, .category-picket, a, button, input, dialog") &&
+        !areaDrag.landAt(event.clientX, event.clientY),
     onChange(view) {
         backgroundView = view;
         if (activeLink || !tooltip.hidden) hideTooltip();
@@ -977,6 +1028,9 @@ const renderCategories = categoryManager({
         if (pinnedBookmark !== null) hideTooltip();
         selectedCategory = selectedCategory === id ? null : id;
         applyFilter();
+        // Bring the picked category's land to the middle of the screen, at the zoom the map has.
+        const area = lastGroups.find((group) => String(group.category.id) === String(selectedCategory))?.area;
+        if (area && backgroundView) showArea(area, backgroundView.zoom, LIST_GLIDE_SECONDS);
     },
     onSearchChange: hideTooltip,
     // Hovering a building row previews it like hovering the building; nothing changes while a card is pinned.
@@ -988,16 +1042,12 @@ const renderCategories = categoryManager({
             hideTooltip();
         }
     },
-    // Clicking a row pins its card; clicking the same row again unpins. Another row, a category name, the
-    // empty map, or leaving the card after entering it also unpins (scheduleHide, document click).
-    selectBuilding(id, row) {
-        if (String(pinnedBookmark) === String(id)) {
-            hideTooltip();
-            return;
-        }
-        if (!showFromPanel(id, row)) return;
-        pinnedBookmark = id;
-        syncPanelRows();
+    // Clicking a row (in a category's list or the search results) opens its site, like clicking the building.
+    selectBuilding(id) {
+        // The building's own link does the visit: the count, the new-tab setting and a bad address.
+        $("buildings")
+            .querySelector(`.building[data-bookmark="${CSS.escape(String(id))}"] .building-link`)
+            ?.click();
     },
 });
 
@@ -1445,12 +1495,25 @@ const googleLauncher = createGoogleLauncher({
     onError: (message) => toast(message),
 });
 googleLauncher.refresh().catch(console.error);
+// The launcher takes the category panel's place while it is open (CSS hides the panel); it closes on
+// its button, Esc, or a click anywhere else, like the launcher on Google's home page.
 function showGoogleServices(shown) {
-    if (!shown) googleLauncher.cancel();
+    if (shown && !$("settings-panel").hidden) $("settings-close").click();
+    if (!shown) googleLauncher.cancel(); // closing drops an unfinished edit
     $("google-services").hidden = !shown;
     $("apps-button").setAttribute("aria-expanded", String(shown));
 }
 $("apps-button").addEventListener("click", () => showGoogleServices($("google-services").hidden));
+document.addEventListener("click", (event) => {
+    if (!$("google-services").hidden && !event.target.closest("#google-services, #apps-button"))
+        showGoogleServices(false);
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("google-services").hidden) {
+        showGoogleServices(false);
+        $("apps-button").focus();
+    }
+});
 let editingBookmark;
 let draftEditCategory = null;
 let editCategories = [];

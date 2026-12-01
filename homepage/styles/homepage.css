@@ -232,6 +232,17 @@ a:hover {
 #world.camera-controlled.camera-zooming {
     transition: transform 0.16s ease-out;
 }
+#city.camera-pannable {
+    cursor: grab;
+}
+#city.land-movable {
+    cursor: grab; /* bare land: hold to pick the whole land up (area-drag.js) */
+}
+/* Pressed land rises while the hold runs; slow at first, so a plain click barely shows it. */
+.land-arming {
+    translate: 0 -4px;
+    transition: translate 0.25s ease-in;
+}
 #city.camera-panning {
     cursor: grabbing;
 }
@@ -639,8 +650,7 @@ a:hover {
     flex-shrink: 0;
     min-height: calc(var(--space-10) + var(--border-width-emphasis));
 }
-.panel-heading h1,
-.google-heading {
+.panel-heading h1 {
     margin: 0;
     font-size: var(--font-size-display);
     font-weight: var(--font-weight-bold);
@@ -655,10 +665,14 @@ a:hover {
 }
 /* Category rows (and search results) take the panel's width minus 8px on each side. */
 .category-list {
-    width: var(--category-list-item-width);
+    /* Reaches the panel's right edge (past the rows), so its scrollbar sits against the edge like the
+       Google launcher's. Rows keep their own width. */
+    width: calc(var(--category-list-item-width) + var(--panel-inset-inline) - var(--space-4));
     margin-left: calc(var(--space-2) - var(--panel-inset-inline) - var(--window-border-width));
     margin-right: 0;
-    margin-top: var(--space-5);
+    /* The first row's content starts 8px inside its box, so the space under the search box looks the
+       same as the space between the title and the search box (22px each). */
+    margin-top: 14px;
     padding: 0;
     overflow-x: hidden;
     overflow-y: auto;
@@ -678,21 +692,22 @@ a:hover {
 .building-search-icon {
     position: absolute;
     left: 11px;
-    top: 7px;
+    top: 50%;
     display: block;
     pointer-events: none;
+    transform: translateY(-50%);
 }
 .building-search input {
     display: block;
     width: 100%;
-    height: var(--compact-input-height);
+    height: calc(var(--compact-input-height) + var(--space-1));
     padding: 0 32px 0 36px;
     border: var(--border-width) solid var(--color-neutral-500);
-    border-radius: var(--radius-field);
+    border-radius: var(--radius-md);
     background: var(--color-base-100);
     color: var(--color-base-content);
     font-family: var(--font-family-category);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     line-height: var(--line-height-lg);
 }
 .building-search input::placeholder {
@@ -710,7 +725,8 @@ a:hover {
 /* Clear button (Figma "Icon / Clear Search"): always shown, 17px, 10px from the right edge. */
 .building-search-clear {
     position: absolute;
-    right: 10px;
+    /* Centred under the + button above (its centre is 16px from the panel's inner edge). */
+    right: calc(var(--icon-button-size-compact) / 2 - 8.5px);
     top: calc(50% - 0.5px);
     display: block;
     padding: 0;
@@ -890,6 +906,9 @@ body.building-sorting-active * {
     flex: 1;
     min-width: 0;
     min-height: var(--compact-input-height);
+    /* A little more room after the colour icon, so the name's edit box (which starts left of the name)
+       does not touch the icon. */
+    margin-left: var(--space-1);
     padding: 0;
     border: 0;
     background: transparent;
@@ -912,22 +931,25 @@ body.building-sorting-active * {
 .category-row .icon-button {
     flex-shrink: 0;
 }
+/* Edit and delete show only on the row the pointer (or keyboard focus) is on. */
+@media (hover: hover) {
+    .category-row:not(:hover, :focus-within) > .icon-button {
+        opacity: 0;
+    }
+}
 .category-row .icon-button img {
     width: var(--icon-size-default);
     height: var(--icon-size-default);
-}
-.category-row .category-delete-button img {
-    width: var(--icon-size-compact);
-    height: var(--icon-size-compact);
 }
 /* The selected category's buildings (Figma USER-MAIN-BUILD): rows 280×44 from x 28, a 2px line in the category
    color at 45% just left of them (always in front), up to 10 rows before the list scrolls. */
 .building-list {
     position: relative;
-    flex: 0 0 calc(100% - var(--space-3));
+    /* No indent: the site icons stand right under the category's icon (same 24px box, same centre). */
+    flex: 0 0 100%;
     /* A long site name shortens with "…" instead of widening the list past the panel. */
     min-width: 0;
-    margin: var(--space-2) 0 -6px var(--space-3);
+    margin: var(--space-2) 0 -6px;
 }
 .building-list[hidden] {
     display: none;
@@ -935,7 +957,7 @@ body.building-sorting-active * {
 .building-list::before {
     content: "";
     position: absolute;
-    left: -1px;
+    left: calc(-1 * var(--space-2));
     top: 0;
     bottom: 0;
     z-index: 2;
@@ -1003,7 +1025,7 @@ body.building-sorting-active * {
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: 0 0 0 var(--space-4);
+    padding: 0;
     border: 0;
     border-radius: var(--radius-field);
     background: transparent;
@@ -1021,12 +1043,10 @@ body.building-sorting-active * {
 .building-row-icon {
     display: grid;
     place-items: center;
-    flex: 0 0 25px;
-    width: 25px;
-    height: 25px;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
     padding: 4px;
-    border: var(--border-width) solid var(--color-neutral-500);
-    border-radius: var(--radius-field);
     font-size: var(--font-size-md);
     line-height: 1;
 }
@@ -1090,10 +1110,13 @@ body.building-sorting-active * {
     flex: 1;
     min-width: 0;
     display: grid;
-    grid-template-columns: 159px minmax(0, 1fr) var(--space-8) var(--space-8);
+    grid-template-columns: calc(159px + var(--space-1)) minmax(0, 1fr) var(--space-8) var(--space-8);
     align-items: center;
     column-gap: var(--space-2);
     row-gap: var(--space-1);
+    /* The input starts var(--space-1) left of where the name was (.category-filter has that much extra
+       margin), and its border and padding add up to var(--space-2), so the name stays exactly in place. */
+    margin-left: calc(var(--space-1) - var(--space-2));
 }
 .category-edit-input {
     grid-column: 1;
@@ -1104,7 +1127,7 @@ body.building-sorting-active * {
     min-height: var(--compact-input-height);
     height: var(--compact-input-height);
     border: var(--window-border-width) solid var(--color-neutral-500);
-    padding-inline: var(--compact-input-padding-inline);
+    padding-inline: calc(var(--space-2) - var(--window-border-width)) var(--compact-input-padding-inline);
     border-radius: var(--radius-field);
     background: var(--color-base-100);
     font-size: var(--category-font-size);
@@ -1150,55 +1173,95 @@ body.building-sorting-active * {
     display: none;
 }
 
-/* Google services (Figma "Main / Google Service" in the panel): 292 wide from (20, 21), a 1px divider 24px
-   below it, and the category list 24px below the divider. */
-#google-services {
-    height: auto;
-    width: calc(100% + var(--space-2));
-    margin: -5px 0 var(--space-6) calc(-1 * var(--space-1));
-    padding-bottom: 0;
-    border-bottom: 0;
-    flex-shrink: 0;
+/* Google apps launcher: a floating panel under the apps button, laid out like the launcher on Google's
+   home page. Three columns that scroll: the nine chosen apps, a divider, then the rest. It takes the
+   category panel's place while it is open. */
+.google-launcher {
+    position: absolute;
+    right: var(--homepage-corner-inset);
+    top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+    z-index: 2900;
+    width: var(--category-panel-width);
+    max-height: min(480px, calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4)));
+    padding: var(--space-2) var(--space-1);
+    overflow-x: clip;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    /* Keep the scrollbar's width free on the left too, so both side margins match. */
+    scrollbar-gutter: stable both-edges;
+    border: var(--window-border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    box-shadow: var(--shadow-depth-1);
+    font-family: var(--font-family-category);
 }
-#google-services::after {
-    content: "";
-    display: block;
-    height: var(--border-width);
-    margin: var(--space-6) 5px 0 var(--space-1);
-    background: var(--color-neutral-500);
-}
-/* Title row (Figma "Google Service" State=default / State=edit): 8px inline padding, 20px action icons 8px apart. */
-.google-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0 var(--space-2);
-}
-.google-action {
-    display: grid;
-    flex: none;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    cursor: pointer;
-}
-.google-action:hover {
-    background: var(--color-base-200);
-}
-#google-services .google-heading {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    min-height: calc(var(--space-10) + var(--border-width-emphasis));
+#canvas:has(> .google-launcher:not([hidden])) > .category-panel {
+    display: none;
 }
 .google-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--space-2);
-    row-gap: var(--space-6);
-    width: 100%;
-    margin-top: var(--space-6);
+    gap: var(--space-2);
+}
+/* "내 즐겨찾기": the nine chosen apps under their title; the rest follow below a divider. */
+.google-favorites {
+    padding: var(--space-3) var(--space-2) var(--space-2);
+}
+.google-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--icon-button-size-compact);
+    margin-bottom: var(--space-2);
+    padding: 0 var(--space-2);
+}
+.google-heading {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-sm);
+}
+.google-edit {
+    display: grid;
+    place-items: center;
+    width: var(--space-12);
+    height: var(--icon-button-size-compact);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    cursor: pointer;
+}
+.google-edit:hover,
+.google-edit:focus-visible {
+    background: var(--color-base-200);
+}
+/* Editing: 취소 and 완료 take the title's place, with the hint under them. */
+.google-header .settings-action {
+    flex: none;
+    height: var(--icon-button-size-compact);
+    padding-block: 0;
+    border-radius: var(--radius-pill);
+}
+/* 취소 is a quiet filled pill without an outline; 완료 keeps the primary fill. */
+.google-header .settings-action:not(.settings-action-primary) {
+    border-color: transparent;
+    background: var(--color-base-200);
+}
+.google-hint {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    text-align: center;
+}
+/* A divider under the favorites, then the rest of the apps. */
+.google-more {
+    margin-top: var(--space-3);
+    padding: var(--space-3) var(--space-2) var(--space-2);
+    border-top: var(--border-width) solid var(--color-neutral-500);
 }
 .google-grid a {
     display: flex;
@@ -1208,7 +1271,7 @@ body.building-sorting-active * {
     gap: var(--space-1);
     min-height: var(--space-20);
     min-width: 0;
-    padding: var(--space-1);
+    padding: var(--space-2) var(--space-1);
     border-radius: var(--radius-box);
     text-decoration: none;
     font-size: var(--font-size-base);
@@ -1231,72 +1294,12 @@ body.building-sorting-active * {
     object-fit: contain;
     flex-shrink: 0;
 }
-/* Launcher editing (Figma USER-MAIN-CATEGORY-008): only Google Service shows, with "추가 앱" below the launcher. */
-.google-extra {
-    display: none;
-}
-#google-services.editing {
-    margin-bottom: 0;
-}
-#google-services.editing::after,
-.category-panel:has(#google-services.editing) > :not(#google-services) {
-    display: none;
-}
-#google-services.editing .google-extra {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    height: 398px;
-    margin-top: var(--space-6);
-    padding: var(--space-3);
-    border-radius: var(--radius-field);
-    background: var(--color-base-300);
-    font-family: var(--font-family-category);
-}
-.google-extra h3 {
-    margin: 0;
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-bold);
-    line-height: var(--line-height-sm);
-}
-.google-extra-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-content: start;
-    gap: var(--space-2);
-    min-height: 0;
-    overflow-x: clip;
-    overflow-y: auto;
-    scrollbar-width: thin;
-}
-.google-extra-grid a {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    height: 58px;
-    min-width: 0;
-    padding: 0 6px;
-    border-radius: 8px;
-    background: var(--color-base-200);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    text-decoration: none;
-    cursor: grab;
-}
-.google-extra-grid a > span:last-child {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.google-extra-grid .google-service-icon {
-    width: 26px;
-    height: 26px;
-}
+/* The app another one is being dragged onto: they trade places (google-launcher.js). */
 .google-grid a.drop-target {
     outline: 2px solid var(--color-primary);
+}
+.google-launcher.editing a {
+    cursor: grab;
 }
 .account-avatar {
     position: relative;
@@ -1828,6 +1831,17 @@ body.building-sorting-active * {
     scale: var(--homepage-scale);
     transform-origin: center bottom;
 }
+.toast-action {
+    margin-left: var(--space-4);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--font-weight-bold);
+    text-decoration: underline;
+    cursor: pointer;
+}
 .app-toast.toast-subtle {
     bottom: var(--space-6);
     padding: var(--space-2) var(--space-4);
@@ -1839,6 +1853,12 @@ body.building-sorting-active * {
     font-size: var(--font-size-xs);
     line-height: var(--line-height-xs);
     font-weight: var(--font-weight-regular);
+}
+/* A message with a button (되돌리기) is a little larger than a passing notice. */
+.app-toast.toast-with-action {
+    padding: var(--space-3) var(--space-5);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1990,6 +2010,15 @@ body.land-dragging #traffic {
     stroke: var(--footprint-color);
     stroke-width: 12;
     stroke-linejoin: round;
+}
+/* The same outline, lighter, around the land under the pointer: it can be picked up. It lies on the
+   ground, under the buildings, decorations and pickets (z-index 1000 and up, homepage.js). */
+.land-hover {
+    z-index: 1;
+}
+.land-hover polygon {
+    fill-opacity: 0;
+    stroke-width: 6;
 }
 @media (prefers-reduced-motion: reduce) {
     .land-copy,

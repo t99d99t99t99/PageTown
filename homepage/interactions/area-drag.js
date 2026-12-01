@@ -13,7 +13,7 @@ import { project } from "../map/layout.js";
 import { aimOf, planAreaMove, resolveAreaDrop } from "./area-move.js";
 import { gridAt } from "./building-move.js";
 
-const HOLD_MS = 400; // The same hold as picking up a building.
+const HOLD_MS = 250; // Shorter than a building's hold: bare land has no click of its own to protect.
 const MOVE_TOLERANCE = 6; // Moving the pressed pointer farther than this before the hold cancels it.
 const DWELL_MS = 450; // Resting on a spot this long shows the rearranged city.
 const FOLLOW_MS = 45; // Easing time constant for each step to the next cell while following the pointer.
@@ -32,8 +32,9 @@ const SIDEWALK_WIDTH = 0.16;
  * @param {() => void} options.onStart  called when a land is picked up
  * @param {(result: object | null, movingId: string) => void} options.preview
  *        draws the city after `result` (null: as it is), sliding the lands from where they are shown
- * @param {(info: {saved: boolean, previewed: boolean, movingId: string}) => Promise<void> | void} options.onEnd
- *        called after the drag ends; the copy stays on screen until it settles (the map redraw)
+ * @param {(info: {saved: boolean, previewed: boolean, movingId: string, before: object}) => Promise<void> | void} options.onEnd
+ *        called after the drag ends; the copy stays on screen until it settles (the map redraw).
+ *        `before` is the map snapshot from when the land was picked up
  * @param {(result: object, fingerprint: string) => Promise<boolean>} options.commit
  * @param {(message: string) => void} options.toast
  */
@@ -204,11 +205,35 @@ export function createAreaDrag({ surface, world, canvas, getState, canStart, onS
             land,
             timer: setTimeout(pickUp, HOLD_MS),
         };
+        // The land starts to rise at once, so the hold reads as "picking this up".
+        for (const node of partsOf(land.id)) node.classList.add("land-arming");
     });
+    // Over bare land a hand cursor and the land's outline say it can be picked up.
+    let hover = null; // { key, node }: the outline of the land under the pointer
+    function setHover(land) {
+        const key = land ? JSON.stringify([land.id, land.area]) : null;
+        surface.classList.toggle("land-movable", Boolean(land));
+        if (key === (hover?.key ?? null)) return;
+        hover?.node.remove();
+        hover = null;
+        if (!land) return;
+        const node = createFootprint(land.area, land.color);
+        node.classList.add("land-hover", "visible");
+        hover = { key, node };
+    }
+    surface.addEventListener("pointermove", (event) => {
+        if (press || drag || event.pointerType !== "mouse") return;
+        const state = getState();
+        const bare =
+            state && canStart() && !event.target.closest(".building, .category-picket, a, button, input, dialog");
+        setHover(bare ? landAt(state.snapshot, cellOf(toWorld(event.clientX, event.clientY))) : null);
+    });
+    surface.addEventListener("pointerleave", () => setHover(null));
 
     function cancelPress() {
         if (!press) return;
         clearTimeout(press.timer);
+        for (const node of partsOf(press.land.id)) node.classList.remove("land-arming");
         press = null;
     }
 
@@ -223,6 +248,7 @@ export function createAreaDrag({ surface, world, canvas, getState, canStart, onS
             // Capture is only a convenience: moves and the release are also heard on window.
         }
         onStart();
+        setHover(null);
         document.body.classList.add("land-dragging");
         const grabCell = cellOf(toWorld(x, y));
         drag = {
@@ -305,7 +331,12 @@ export function createAreaDrag({ surface, world, canvas, getState, canStart, onS
         blockClickUntil = performance.now() + 400;
         ending.footprint.remove();
         try {
-            await onEnd({ saved, previewed: ending.previewed, movingId: String(ending.land.id) });
+            await onEnd({
+                saved,
+                previewed: ending.previewed,
+                movingId: String(ending.land.id),
+                before: ending.state.snapshot,
+            });
         } finally {
             ending.copy.node.remove();
             for (const node of partsOf(ending.land.id)) node.classList.remove("land-source", "land-hidden");
@@ -395,5 +426,12 @@ export function createAreaDrag({ surface, world, canvas, getState, canStart, onS
         true,
     );
 
-    return { isDragging: () => Boolean(drag) && !drag.ending };
+    return {
+        isDragging: () => Boolean(drag) && !drag.ending,
+        // The category whose land is under a pointer, if any.
+        landAt(clientX, clientY) {
+            const state = getState();
+            return state ? landAt(state.snapshot, cellOf(toWorld(clientX, clientY))) : undefined;
+        },
+    };
 }
