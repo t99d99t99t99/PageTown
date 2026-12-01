@@ -1,13 +1,17 @@
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-// WheelEvent has no device type. Pixel gestures with small/fractional or two-axis deltas
-// are treated as trackpad scrolling; Chrome's wheelDeltaY ratio helps with fast Mac gestures.
-export function wheelIntent(event) {
-    if (event.ctrlKey) return "zoom";
-    if (event.deltaMode !== 0) return "zoom";
-    if (event.deltaX || Math.abs(event.deltaY) < 40 || !Number.isInteger(event.deltaY)) return "pan";
-    if (event.wheelDeltaY && Math.abs(event.wheelDeltaY + event.deltaY * 3) < 1) return "pan";
-    return "zoom";
+// WheelEvent has no device type, so the first event of a gesture is read for signs of one:
+// "wheel" (a mouse wheel notch: zoom), "pad" (trackpad fingers: scroll, or pinch with ctrlKey) or
+// null when it could be either. A Windows mouse reports wheelDeltaY in whole notches of 120 that are
+// not three times deltaY, as they are on a Mac. A Mac mouse notch (about 4px at its slowest) looks
+// like the start of a trackpad scroll, so the caller tells those apart by what follows (see NOTCH_MS).
+export function wheelKind(event) {
+    if (event.deltaMode !== 0) return "wheel";
+    if (event.deltaX) return "pad";
+    const notches = event.wheelDeltaY;
+    if (notches && notches % 120 === 0 && Math.abs(notches + event.deltaY * 3) >= 1) return "wheel";
+    if (Math.abs(event.deltaY) < 4) return "pad";
+    return null;
 }
 
 // Pixel-art assets are sharpest when one source pixel covers a whole number of device pixels.
@@ -49,8 +53,17 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
     let suppressAux = false;
     let suppressClick = false;
     let wheelTime = -Infinity;
-    let intent = null;
-    // Wheel/pinch input collected (in log-zoom units) until it is enough for one zoom level.
+    // The wheel gesture under way (events less than GESTURE_MS apart): its `kind` (see wheelKind),
+    // whether ctrlKey is held, and the first event while it is `held` back to see what follows.
+    let gesture = null;
+    let notchTimer;
+    const GESTURE_MS = 180;
+    // An event of unclear kind followed by nothing for this long was one notch of a mouse wheel;
+    // trackpad fingers send the next one within a frame or two.
+    const NOTCH_MS = 40;
+    let wheelStepTime = -Infinity;
+    const WHEEL_STEP_MS = 200;
+    // Pinch input collected (in log-zoom units) until it is enough for one zoom level.
     let pendingZoom = 0;
     const LEVEL_STEP = 0.15;
     // Animation frame of a focus() glide; a wheel or drag gesture stops it.
@@ -106,35 +119,66 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
         const rect = canvas.getBoundingClientRect();
         return { rect, scale: rect.width / canvas.offsetWidth };
     }
+    // One wheel event of the gesture under way: a trackpad scroll moves the view, a mouse wheel notch
+    // zooms one level, and a pinch (or ctrl + trackpad scroll) adds up to a level.
+    function applyWheel({ deltaX, deltaY, ctrl, clientX, clientY }) {
+        if (!view) return;
+        const { rect, scale } = geometry();
+        if (gesture.kind === "pad" && !ctrl) {
+            change({ ...view, x: view.x - deltaX / scale, y: view.y - deltaY / scale });
+            return;
+        }
+        if (gesture.kind === "wheel") {
+            // One level per WHEEL_STEP_MS at most: a spin (or a wheel that sends several events a notch)
+            // would otherwise run through every level at once.
+            const now = performance.now();
+            if (now - wheelStepTime < WHEEL_STEP_MS) return;
+            wheelStepTime = now;
+            pendingZoom = -Math.sign(deltaY) * LEVEL_STEP;
+        } else pendingZoom += -clamp(deltaY, -240, 240) * 0.01;
+        if (!pendingZoom || Math.abs(pendingZoom) < LEVEL_STEP) return;
+        const r = ratio();
+        const level = levelIndex(view.zoom, r) + Math.sign(pendingZoom);
+        const zoom = levelZoom(level, r);
+        pendingZoom = 0;
+        if (level < minimumLevel() || zoom > 4) return;
+        const point = { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale };
+        change(zoomAt(view, point, zoom / view.zoom, 0, Infinity), true);
+    }
     surface.addEventListener(
         "wheel",
         (event) => {
             if (!view || !canStart() || drag || !event.cancelable) return;
             event.preventDefault();
-            const { rect, scale } = geometry();
-            const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
-            const delta = event.deltaY * unit;
+            const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? geometry().rect.height : 1;
+            const { ctrlKey: ctrl, clientX, clientY } = event;
+            const sample = { deltaX: event.deltaX * unit, deltaY: event.deltaY * unit, ctrl, clientX, clientY };
             const now = performance.now();
-            const nextIntent = wheelIntent(event);
-            // Keep a two-finger flick's faster momentum events in the same pan gesture.
-            if (event.ctrlKey || now - wheelTime > 180 || nextIntent === "pan") {
-                if (nextIntent !== intent || now - wheelTime > 180) pendingZoom = 0;
-                intent = nextIntent;
+            if (!gesture || now - wheelTime > GESTURE_MS || gesture.ctrl !== ctrl) {
+                clearTimeout(notchTimer);
+                gesture = { kind: wheelKind(event), ctrl, held: null };
+                pendingZoom = 0;
             }
             wheelTime = now;
-            if (intent === "pan") {
-                change({ ...view, x: view.x - (event.deltaX * unit) / scale, y: view.y - delta / scale });
-            } else {
-                pendingZoom += -clamp(delta, -240, 240) * (event.ctrlKey ? 0.01 : 0.002);
-                if (Math.abs(pendingZoom) < LEVEL_STEP) return;
-                const r = ratio();
-                const level = levelIndex(view.zoom, r) + Math.sign(pendingZoom);
-                const zoom = levelZoom(level, r);
-                pendingZoom = 0;
-                if (level < minimumLevel() || zoom > 4) return;
-                const point = { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
-                change(zoomAt(view, point, zoom / view.zoom, 0, Infinity), true);
+            if (gesture.kind === null) {
+                if (!gesture.held) {
+                    gesture.held = sample;
+                    const waiting = gesture;
+                    notchTimer = setTimeout(() => {
+                        if (gesture !== waiting || drag || !canStart()) return;
+                        gesture.kind = "wheel";
+                        gesture.held = null;
+                        applyWheel(sample);
+                    }, NOTCH_MS);
+                    return;
+                }
+                // A second event this soon: fingers on a trackpad, not a wheel notch.
+                clearTimeout(notchTimer);
+                gesture.kind = "pad";
+                applyWheel(gesture.held);
+                gesture.held = null;
             }
+            applyWheel(sample);
         },
         { passive: false },
     );
