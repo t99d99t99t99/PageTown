@@ -35,7 +35,8 @@ export function zoomAt(view, point, factor, min, max) {
 
 // View coordinates are in the design canvas, independent of the browser's page scale.
 // Camera state is intentionally local to this tab; it never changes saved building positions.
-export function createMapCamera({ surface, canvas, world, canStart, onChange }) {
+// `canPan(event)`: whether a left-button press there may drag the view (empty ground and roads).
+export function createMapCamera({ surface, canvas, world, canStart, canPan = () => false, onChange }) {
     let view = null;
     // The zoom that fits the whole city and the city's bounds in world coordinates (see fit()).
     let fitZoom = 1;
@@ -46,6 +47,7 @@ export function createMapCamera({ surface, canvas, world, canStart, onChange }) 
     let settleTimer;
     let interacting = false;
     let suppressAux = false;
+    let suppressClick = false;
     let wheelTime = -Infinity;
     let intent = null;
     // Wheel/pinch input collected (in log-zoom units) until it is enough for one zoom level.
@@ -137,28 +139,62 @@ export function createMapCamera({ surface, canvas, world, canStart, onChange }) 
         { passive: false },
     );
     surface.addEventListener("pointerdown", (event) => {
-        if (event.button !== 1 || !view || !canStart()) return;
-        event.preventDefault(); // Disable middle-button browser autoscroll.
+        suppressClick = false;
+        if (!view || drag || !canStart()) return;
+        const left = event.button === 0 && canPan(event);
+        if (event.button !== 1 && !left) return;
         suppressAux = false;
         const { scale } = geometry();
-        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, view: { ...view }, scale };
-        interacting = true;
-        surface.classList.add("camera-panning");
-        surface.setPointerCapture(event.pointerId);
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, view: { ...view }, scale, left };
+        // A left press is still a plain click (it clears the selection) until the pointer moves.
+        if (left) return;
+        event.preventDefault(); // Disable middle-button browser autoscroll.
+        grab();
         onChange({ ...view });
     });
+    function grab() {
+        drag.moved = true;
+        interacting = true;
+        surface.classList.add("camera-panning");
+        surface.setPointerCapture(drag.id);
+    }
     surface.addEventListener("pointermove", (event) => {
-        if (!drag || event.pointerId !== drag.id) return;
-        if (!(event.buttons & 4)) {
+        if (!drag) {
+            // Hand cursor where a left drag would move the view.
+            if (event.pointerType === "mouse")
+                surface.classList.toggle("camera-pannable", Boolean(view) && canStart() && canPan(event));
+            return;
+        }
+        if (event.pointerId !== drag.id) return;
+        if (!(event.buttons & (drag.left ? 1 : 4))) {
             finish();
             return;
         }
         const dx = event.clientX - drag.x,
             dy = event.clientY - drag.y;
-        if (!suppressAux && Math.hypot(dx, dy) < 3) return;
-        suppressAux = true;
+        if (drag.left) {
+            if (!drag.moved) {
+                if (Math.hypot(dx, dy) < 4) return;
+                grab();
+                suppressClick = true;
+            }
+        } else {
+            if (!suppressAux && Math.hypot(dx, dy) < 3) return;
+            suppressAux = true;
+        }
         change({ ...view, x: drag.view.x + dx / drag.scale, y: drag.view.y + dy / drag.scale });
     });
+    // The click that ends a left drag must not clear the category selection.
+    surface.addEventListener(
+        "click",
+        (event) => {
+            if (!suppressClick) return;
+            suppressClick = false;
+            event.preventDefault();
+            event.stopPropagation();
+        },
+        true,
+    );
     function finish() {
         if (!drag) return;
         const id = drag.id;
@@ -200,7 +236,8 @@ export function createMapCamera({ surface, canvas, world, canStart, onChange }) 
         // Glides to `zoom` (rounded to a crisp level) with the world point `center` at `screen` (canvas
         // coordinates), easing in and out frame by frame. In between, the zoom is not snapped, and the
         // background is repainted a few times a second rather than every frame (it scales along meanwhile).
-        focus(center, screen, zoom) {
+        // `seconds` is how long the glide takes.
+        focus(center, screen, zoom, seconds = GLIDE_SECONDS) {
             if (!view) return;
             cancelAnimationFrame(glide);
             const from = { ...view };
@@ -219,7 +256,7 @@ export function createMapCamera({ surface, canvas, world, canStart, onChange }) 
             const start = performance.now();
             let notified = start;
             const step = (now) => {
-                const t = reduced ? 1 : Math.min(1, (now - start) / (GLIDE_SECONDS * 1000));
+                const t = reduced ? 1 : Math.min(1, (now - start) / (seconds * 1000));
                 const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
                 if (t < 1) {
                     const z = from.zoom * (to.zoom / from.zoom) ** eased; // even steps when zooming in or out
