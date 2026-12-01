@@ -515,7 +515,6 @@ a:hover {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-shadow: 0 1px 0 #2b1d12;
 }
 .category-picket-post {
     width: 6px;
