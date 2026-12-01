@@ -8,7 +8,7 @@
 // the land's corner). The road network always stays in one piece: lands cut off by the move are
 // joined back one at a time, and a spot too far out to join is replaced by the nearest one that can.
 
-import { findSpot, isFree, planCity, sharesRoad } from "../map/layout.js";
+import { findSpot, isFree, overlaps, planCity, sharesRoad } from "../map/layout.js";
 
 const sameId = (a, b) => String(a) === String(b);
 const centerOf = (area) => ({ x: area.x + area.w / 2, y: area.y + area.h / 2 });
@@ -38,6 +38,24 @@ function surroundings(categories, id, aim) {
     return { others, alone };
 }
 
+// A spot on empty cells that touches a neighbour (no cell left between them for the road): the land
+// goes one cell over, where there is a road between them, instead of pushing the neighbour away. Its
+// own place does not count (it would not move at all), and with no such cell the spot stays as
+// dragged, so the neighbour makes room. Two cells from a neighbour is fine (two streets side by side).
+function besideRoad(aim, own, others) {
+    const clear = (area) => !others.some((other) => overlaps(area, other));
+    if (clear(aim) || others.some((other) => overlap(aim, other))) return aim;
+    let best = null;
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            const spot = { ...aim, x: aim.x + dx, y: aim.y + dy };
+            if (sameArea(spot, own) || !clear(spot) || !others.some((other) => sharesRoad(spot, other))) continue;
+            if (!best || Math.hypot(dx, dy) < best.step) best = { spot, step: Math.hypot(dx, dy) };
+        }
+    }
+    return best?.spot ?? aim;
+}
+
 /**
  * The cells the moved land is aimed at, for the drag's copy and footprint: the dragged cells, or for
  * a spot out on its own, the nearest spot joined to the roads (where the land will really go).
@@ -45,8 +63,9 @@ function surroundings(categories, id, aim) {
 export function aimOf(snapshot, move) {
     const own = snapshot.categories.find((item) => sameId(item.id, move.categoryId))?.area;
     if (!own) return null;
-    const aim = { x: move.x, y: move.y, w: own.w, h: own.h };
-    const { others, alone } = surroundings(snapshot.categories, String(move.categoryId), aim);
+    const dragged = { x: move.x, y: move.y, w: own.w, h: own.h };
+    const { others, alone } = surroundings(snapshot.categories, String(move.categoryId), dragged);
+    const aim = besideRoad(dragged, own, others);
     return (alone && joinedSpotNear(own.w, own.h, others, others, centerOf(aim))) || aim;
 }
 
@@ -93,8 +112,8 @@ function joinedSpotNear(w, h, obstacles, anchors, near, also = () => true) {
     return best;
 }
 
-// Puts land `id` on `target` and moves only the lands in its way (overlapping it, or two cells from it,
-// which would draw two parallel roads). With `swap`, the land it covers most (half of it or more)
+// Puts land `id` on `target` and moves only the lands in its way (on its cells or touching it, with no
+// cell left for the road). With `swap`, the land it covers most (half of it or more)
 // heads for where the moved land was. Returns id → area for every land.
 const ROOM_SEARCH = 6; // How far (in cells) around its place a land making room looks for a spot.
 const ROOM_CANDIDATES = 12; // How many of the nearest spots are weighed.
@@ -105,7 +124,7 @@ function makeRoom(categories, id, target, swap) {
     const distance = (a, b) => Math.hypot(centerOf(a).x - centerOf(b).x, centerOf(a).y - centerOf(b).y);
     const pending = new Set(
         [...areas.keys()]
-            .filter((other) => other !== id && !isFree(areas.get(other), [target]))
+            .filter((other) => other !== id && overlaps(areas.get(other), target))
             // The nearest first, so lands farther out get the spots left after them.
             .sort((a, b) => distance(areas.get(a), target) - distance(areas.get(b), target)),
     );
@@ -234,14 +253,15 @@ function tryPlan(categories, bookmarks, id, target, swap) {
     const before = new Map(categories.map((item) => [String(item.id), item.area]));
     const unrelated = plan.groups.filter((group) => {
         const old = before.get(String(group.category.id));
-        return !sameId(group.category.id, id) && old && isFree(old, [target]) && !sameArea(old, group.area);
+        return !sameId(group.category.id, id) && old && !overlaps(old, target) && !sameArea(old, group.area);
     }).length;
     return { edited, plan, unrelated };
 }
 
 /**
  * Plans the city after a land move. Returns the edited arrays, the plan and `area`, where the moved
- * land ends up: exactly on the dragged cells, either with the land it covers most swapping places
+ * land ends up: on the dragged cells (one cell over when they are empty but touch a neighbour, leaving
+ * no cell for the road), either with the land it covers most swapping places
  * with it or with every land in the way making room, whichever moves fewer unrelated lands (lands not
  * in its way). A spot out on its own, or one at the edge that could only be joined to the roads by
  * moving unrelated lands, is replaced by the nearest spot joined to them (within NEARBY_CELLS).
@@ -251,8 +271,9 @@ export function planAreaMove(categories, bookmarks, move) {
     const own = categories.find((item) => sameId(item.id, move.categoryId))?.area;
     if (!own) return null;
     const id = String(move.categoryId);
-    const aim = { x: move.x, y: move.y, w: own.w, h: own.h };
-    const { others, alone } = surroundings(categories, id, aim);
+    const dragged = { x: move.x, y: move.y, w: own.w, h: own.h };
+    const { others, alone } = surroundings(categories, id, dragged);
+    const aim = besideRoad(dragged, own, others);
     const options = [];
     if (!alone)
         options.push(tryPlan(categories, bookmarks, id, aim, true), tryPlan(categories, bookmarks, id, aim, false));

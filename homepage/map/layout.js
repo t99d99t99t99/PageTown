@@ -83,16 +83,19 @@ function gaps(a, b) {
 }
 
 // Areas must keep at least one cell between them for the shared road.
-function overlaps(a, b) {
+export function overlaps(a, b) {
     const [gx, gy] = gaps(a, b);
     return gx < 1 && gy < 1;
 }
 
 // Two cells between facing sides put two road rings side by side, drawn as two parallel
-// streets. Neighbours either share one road (one cell) or leave a lot strip (three or more).
+// streets. Lands placed automatically avoid that: they share one road (one cell) or leave a lot
+// strip (three or more). A land the user drags there may stay, and so may a saved one.
+// Diagonal neighbours two cells apart on one axis and one on the other are fine: their rings only
+// meet end to end at the corner, along one street.
 function doubleRoad(a, b) {
     const [gx, gy] = gaps(a, b);
-    return (gx === 2 && gy <= 1) || (gy === 2 && gx <= 1);
+    return (gx === 2 && gy <= 0) || (gy === 2 && gx <= 0);
 }
 
 function blocks(a, b) {
@@ -408,42 +411,6 @@ function compact(groups, pinned) {
     }
 }
 
-// Saved layouts (and a building move's shifted areas) may hold double roads. Move one area of
-// each such pair: one cell closer to share the road, one cell away to leave a lot strip, or
-// else the nearest free spot. The area farther from the middle moves; `pinned` ones stay put.
-// When both are pinned, the one later in `pinned` may still shift one cell (a building move
-// pins the land it went into first and the land it left second).
-function fixDoubleRoads(groups, pinned) {
-    const rank = (group) => pinned.indexOf(String(group.category.id));
-    const away = (group) => screenDistance(...centerOf(group.area), 0, 0);
-    const skip = new Set();
-    for (let rounds = 0; rounds < 100; rounds++) {
-        let pair = null;
-        for (const a of groups)
-            for (const b of groups)
-                if (!pair && a !== b && doubleRoad(a.area, b.area) && !skip.has(`${a.category.id}|${b.category.id}`))
-                    pair = [a, b];
-        if (!pair) return;
-        const [a, b] = pair;
-        const [ra, rb] = [rank(a), rank(b)];
-        let group = a;
-        if (ra < 0 && rb < 0) group = away(a) >= away(b) ? a : b;
-        else if (ra < 0 || rb < 0) group = ra < 0 ? a : b;
-        else group = ra > rb ? a : b;
-        const other = group === a ? b : a;
-        const others = groups.filter((item) => item !== group).map((item) => item.area);
-        const [gx] = gaps(group.area, other.area);
-        const axis = gx === 2 ? "x" : "y";
-        const size = axis === "x" ? "w" : "h";
-        const toward = other.area[axis] > group.area[axis] + group.area[size] ? 1 : -1;
-        const shifted = (by) => ({ ...group.area, [axis]: group.area[axis] + by });
-        let spot = [shifted(toward), shifted(-toward)].find((area) => isFree(area, others));
-        if (!spot && rank(group) < 0) spot = findSpot(group.area.w, group.area.h, others, ...centerOf(group.area));
-        if (spot) moveTo(group, spot);
-        else skip.add(`${a.category.id}|${b.category.id}`).add(`${b.category.id}|${a.category.id}`); // pinned and boxed in
-    }
-}
-
 // `spread` places every building of the land anew (after the land changed size), so buildings
 // stand apart across the whole land instead of keeping their old corner.
 function placeBuildings(group, spread) {
@@ -538,7 +505,7 @@ export function planCity(savedCategories, savedBookmarks, { pinned = [], compact
     });
 
     // 1. Keep saved areas that are still valid and do not collide. A double road is not a
-    // collision here: fixDoubleRoads nudges such an area instead of sending it far away.
+    // collision: a land dragged two cells from another stays where it was put.
     const pinnedIds = [...pinned].map(String);
     const placed = [];
     for (const group of groups) {
@@ -548,7 +515,6 @@ export function planCity(savedCategories, savedBookmarks, { pinned = [], compact
             placed.push(group);
         }
     }
-    fixDoubleRoads(placed, pinnedIds);
 
     // 2. Resize existing areas to fit their buildings.
     let shrank = false;
@@ -581,8 +547,6 @@ export function planCity(savedCategories, savedBookmarks, { pinned = [], compact
         compact(placed, new Set(pinnedIds));
     }
     reconnect(placed, new Set(pinnedIds));
-    // A shrunk area can leave two cells to a neighbour it used to share a road with.
-    fixDoubleRoads(placed, pinnedIds);
 
     const changed = { areas: new Map(), cells: new Map() };
     for (const group of groups) {
