@@ -61,8 +61,8 @@
 | `homepage/map/building-appearance.js` | 그림자를 제외한 호버 윤곽, 건물별 사전 제작 벽면 마스크 연결 |
 | `homepage/map/category-colors.js` | 카테고리 기본 색 배정, 벽면 명도와 잔디 채도·명도 보정 |
 | `db/storage.js` | Chrome 저장소 및 웹 미리보기 어댑터, 저장 변경 알림, 공통 쓰기 잠금 |
-| `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·도시 애니메이션·새 탭 열기·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
-| `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·설정 취소 시 복원, 장식 밀도·칸 여백, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage/homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
+| `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·표지판 크기·도시 애니메이션·새 탭 열기·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
+| `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·설정 취소 시 복원, 장식 밀도·칸 여백·표지판 크기, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage/homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
 | `homepage/panels/background-image.js` | 업로드 사진 검증 및 자동 압축. 긴 변 2560px·인코딩 결과 1MiB 이내를 목표로 WebP 화질과 해상도를 조절하고, 이미 목표 이내인 사진은 원본을 유지 |
 | `shared/` | 홈페이지와 팝업, DB가 함께 쓰는 UI·데이터·검증 모듈 |
 | `shared/buildings/` | 건물 디자인 정의와 건물 선택 UI·스타일 |
@@ -131,7 +131,7 @@ homepage/homepage.js ──> homepage/map/category-colors.js
 homepage/homepage.js ──> homepage/map/building-rules.js / homepage/map/building-appearance.js
 homepage/homepage.js ──> homepage/panels/category-manager.js / homepage/panels/google-account.js / homepage/panels/google-launcher.js
 homepage/panels/category-manager.js ──> homepage/interactions/category-reorder.js / homepage/interactions/building-reorder.js / homepage/panels/bookmark-search.js
-homepage/homepage.js ──> homepage/panels/settings-panel.js ──> db/db.js (settings, resetAllData) / shared/colors/color-picker.js / homepage/panels/background-image.js
+homepage/homepage.js ──> homepage/panels/settings-panel.js ──> db/db.js (settings, resetAllData) / db/settings.js (표지판 크기 기본값·범위) / shared/colors/color-picker.js / homepage/panels/background-image.js
 homepage/homepage.js ──> homepage/map/traffic.js ──> homepage/map/layout.js (project, planRoads 결과의 칸·타일 이름)
 homepage/homepage.js ─┐
                       ├─> db/db.js ──> db/bookmark.js / db/category.js ──> db/storage.js
@@ -245,11 +245,12 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `customColor`: 이전 화면의 사용자 색상 지정 여부. 저장 값은 보존하지만 홈페이지 건물 색상에는 사용하지 않습니다.
 - `buildingFamily`: 이전 버전이 저장한 선택적 계열 ID. 현재 화면의 계열 선택에는 사용하지 않으며, 기존 필드는 데이터 호환을 위해 보존합니다.
 
-**지도 설정:** `{ decorationDensity?, landSpacing?, cityAnimation?, openInNewTab?, autoSyncBookmarks?, emptySpaceFill?, googleLauncher? }`
+**지도 설정:** `{ decorationDensity?, landSpacing?, picketSize?, cityAnimation?, openInNewTab?, autoSyncBookmarks?, emptySpaceFill?, googleLauncher? }`
 
 - `decorationDensity`: 지도 장식 밀도. `"low"`(적게)·`"normal"`(보통)·`"high"`(많이) 중 하나이고 기본값은 `"normal"`입니다. `settings.get()`은 기본값을 채운 전체 설정을 돌려주고, `settings.edit({ decorationDensity })`는 값을 검사한 뒤 저장합니다(다른 저장 필드는 보존). 설정 창은 열 때 읽은 값을 보관하고 변경한 항목을 즉시 저장·반영합니다. 연속 입력은 쓰기 순서를 보장하면서 대기 중인 이전 입력을 최신 값으로 합칩니다. **설정 취소**는 이번에 바꾼 항목을 창을 열기 전 값으로 복원하며, **설정 저장**·Esc·바깥 클릭은 변경을 유지합니다. 취소와 전체 초기화는 진행 중인 설정 쓰기 뒤에 처리해 뒤늦은 쓰기가 복원·초기화 값을 덮지 않도록 합니다. 설정창 항목이 늘면 `db/settings.js`의 기본값과 검사 목록에 필드를 추가합니다.
 
 - `landSpacing`: 칸 여백. `"tight"`(꽉 차게)·`"normal"`(1.5배)·`"wide"`(2배) 중 하나이고 기본값은 `"normal"`입니다. 구역 크기 계산에 쓰입니다(`homepage/map/layout.js`).
+- `picketSize`: 50~150% 사이의 10% 단위 정수. 기본값 100은 기존 크기이며 `#world`의 CSS 변수로 팻말 받침점 기준 배율을 적용합니다. 구역이나 팻말의 칸 배치는 그대로 유지합니다.
 - `cityAnimation`: boolean, 기본값 true. `homepage/homepage.js`가 설정을 읽어 `traffic.setEnabled`에 전달합니다. false이면 교통 요소만 정지하며 호버·대화상자 페이드는 유지합니다. OS 움직임 줄이기는 이 설정보다 우선합니다.
 - `openInNewTab`: boolean, 기본값 true. 일반 건물 클릭을 새 탭으로 열고 false이면 현재 탭으로 엽니다. Ctrl/⌘·Shift·가운데 클릭 등 브라우저 기본 동작과 방문 횟수 기록은 유지합니다.
 - `autoSyncBookmarks`: boolean, 기본값 false. true이면 `homepage/homepage.js`가 새 탭을 열 때마다 크롬 북마크를 가져오고 크롬에서 지운 북마크를 삭제합니다(지금 동기화와 같은 동작).

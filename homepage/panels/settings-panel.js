@@ -1,4 +1,5 @@
 import { resetAllData, settings } from "../../db/db.js";
+import { DEFAULT_SETTINGS, PICKET_SIZE_RANGE } from "../../db/settings.js";
 import { createColorPicker } from "../../shared/colors/color-picker.js";
 import { prepareBackgroundImage } from "./background-image.js";
 
@@ -23,6 +24,7 @@ export function createSettingsPanel({
     const help = $("settings-animation-help");
     const fillButtons = [...$("settings-fill-mode").querySelectorAll("button")];
     const tileButtons = [...$("settings-tile-kind").querySelectorAll("button")];
+    const picketSize = $("settings-picket-size");
     // Segmented settings that save one value: [fieldset id, button data key, settings field].
     const choices = [
         ["settings-density", "density", "decorationDensity"],
@@ -120,6 +122,15 @@ export function createSettingsPanel({
         if (fill.photoDataUrl) $("settings-photo-image").src = fill.photoDataUrl;
         else $("settings-photo-image").removeAttribute("src");
     }
+    function renderPicketSize() {
+        const { min, max } = PICKET_SIZE_RANGE;
+        const size = draft.picketSize;
+        const label = size === DEFAULT_SETTINGS.picketSize ? "보통" : `${size}%`;
+        picketSize.value = String(size);
+        picketSize.setAttribute("aria-valuetext", label);
+        picketSize.style.setProperty("--picket-size-progress", `${((size - min) / (max - min)) * 100}%`);
+        $("settings-picket-value").value = label;
+    }
     function render() {
         for (const [id, key, field] of choices)
             for (const button of $(id).querySelectorAll("button"))
@@ -130,6 +141,7 @@ export function createSettingsPanel({
             button.querySelector("img").src =
                 `../assets/ui/settings/settings-switch-${draft[field] ? "on" : "off"}.svg`;
         }
+        renderPicketSize();
         renderFill();
     }
     function queueWrite(values, message = "설정을 반영하지 못했습니다. 다시 시도해 주세요.") {
@@ -254,6 +266,11 @@ export function createSettingsPanel({
             render();
             return applyDraft(field);
         });
+    picketSize.addEventListener("input", () => {
+        draft.picketSize = picketSize.valueAsNumber;
+        renderPicketSize();
+        return applyDraft("picketSize");
+    });
 
     for (const button of fillButtons)
         button.addEventListener("click", () => {

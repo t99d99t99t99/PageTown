@@ -120,6 +120,10 @@
                             <fieldset id="settings-spacing" class="settings-segments" aria-labelledby="settings-spacing-title"><button type="button" data-spacing="wide" aria-pressed="false">낮음</button><button type="button" data-spacing="normal" aria-pressed="true">중간</button><button type="button" data-spacing="tight" aria-pressed="false">높음</button></fieldset>
                         </div>
                         <div class="settings-field">
+                            <div class="settings-picket-label"><label for="settings-picket-size">표지판 크기</label><output id="settings-picket-value" for="settings-picket-size">보통</output></div>
+                            <input id="settings-picket-size" class="settings-picket-size" type="range" min="50" max="150" step="10" value="100" aria-valuetext="보통">
+                        </div>
+                        <div class="settings-field">
                             <h4 id="settings-fill-title">배경</h4>
                             <fieldset id="settings-fill-mode" class="settings-segments settings-fill-mode" aria-labelledby="settings-fill-title"><button type="button" data-fill="solid" aria-pressed="false">단색</button><button type="button" data-fill="gradient" aria-pressed="false">그라데이션</button><button type="button" data-fill="tile" aria-pressed="true">타일</button><button type="button" data-fill="photo" aria-pressed="false">사진</button></fieldset>
                             <fieldset id="settings-tile-kind" class="settings-segments settings-tile-kind" aria-label="타일 종류" hidden><button type="button" data-tile="dirt" aria-pressed="true">흙</button><button type="button" data-tile="grass" aria-pressed="false">잔디</button><button type="button" data-tile="water" aria-pressed="false">물</button><button type="button" data-tile="mixed" aria-pressed="false">섞기</button></fieldset>
