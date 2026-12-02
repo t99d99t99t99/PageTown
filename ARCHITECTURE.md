@@ -24,7 +24,7 @@
 | `background.js` | 저장된 페이지와 일치하는 탭의 파비콘 변경·활성화를 감지해 북마크 아이콘 URL을 갱신 |
 | `assets/icons/` | 확장 프로그램 아이콘 PNG 4종(16·32px 단독 집, 48·128px 건물 모음)과 `source/`의 수정 가능한 SVG 원본. `manifest.json`에서 크기별로 연결하며 새 탭 파비콘은 16px 아이콘을 사용 |
 | `db/` | 저장소 계층. `chrome.storage.local`을 직접 다루는 유일한 곳. 기존 북마크의 아이콘 주소 1회 보정도 담당 |
-| `popup/` | 툴바 아이콘을 누르면 뜨는 팝업. 현재 탭을 카테고리에 저장 |
+| `popup/` | 툴바 아이콘을 누르면 뜨는 팝업. 현재 탭을 카테고리에 저장하거나 URL이 같은 기존 북마크를 수정 |
 | `homepage/` | 새 탭 지도. 카테고리별 자동 도시 배치, 설명 카드, 사이트 방문, 링크 복사, 카테고리 목록 패널(건물명 검색·건물 목록 펼침), Google 서비스 바로가기 패널, 설정 창(크롬 북마크 동기화 포함) |
 | `homepage/map/` | 지도 배치·배경·렌더링·건물 표현·교통 계산 모듈 |
 | `homepage/interactions/` | 건물·피켓·목록 순서 드래그와 배치 변경 모듈 |
@@ -129,6 +129,7 @@ db/bookmark.js ──> shared/emoji/emoji-data.js (저장·수정할 이모지 �
 popup/popup.js / homepage/panels/category-manager.js ──> db/category.js (기본 카테고리 판별)
 popup/popup.js ──> homepage/map/category-colors.js (기존 카테고리 색상·새 카테고리 초기 색상)
 popup/popup.js ──> homepage/map/building-appearance.js (미리보기 벽면 마스크)
+popup/popup.js ──> homepage/map/building-rules.js (저장된 북마크의 건물 디자인 미리보기)
 popup/popup.js / homepage/homepage.js ──> shared/colors/color-picker.js
 popup/popup.js / db/bookmark.js / homepage/map/building-rules.js / shared/buildings/building-picker.js ──> shared/buildings/building-designs.js
 homepage/homepage.js ──> shared/buildings/building-picker.js ──> homepage/map/building-appearance.js / homepage/map/category-colors.js (벽면 마스크·색)
@@ -147,7 +148,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 
 - `db/db.js`가 저장 키와 `bookmarks`, `categories`, `settings` 싱글턴, 초기화 Promise인 `ready`, 변경 알림 `subscribe`(북마크·카테고리·지도 설정 키가 바뀔 때)를 제공합니다.
 - 홈페이지 설정 창 안의 "지금 동기화" 버튼은 클릭할 때, "크롬 북마크 자동 동기화"(`settings`의 `autoSyncBookmarks`)가 켜져 있으면 새 탭을 열 때마다 `homepage.js`가 `chrome.bookmarks.getTree`로 읽은 트리를 `importChromeBookmarks`에 전달합니다. 북마크바·기타·모바일 등 Chrome 기본 컨테이너 안의 사용자 폴더를 카테고리로 만들고(폴더 이름은 앞 10자까지만 써서 앱의 카테고리 이름 규칙에 맞춥니다), 하위 폴더의 북마크는 해당 상위 카테고리로 합칩니다. 폴더 밖의 북마크는 "카테고리 일반"으로 가져옵니다. 같은 이름의 카테고리는 재사용하고(앞 10자가 같은 폴더는 한 카테고리로 합쳐집니다), 정규화한 URL이 이미 있으면 건너뜁니다. HTTP/HTTPS 주소만 가져오며 이름은 Chrome 원본을 보존합니다. 공통 쓰기 잠금 안에서 최신 데이터와 합쳐 두 배열을 함께 저장합니다. 가져온 북마크에는 Chrome 북마크 ID를 `chromeId`로 저장하고, 예전에 가져와 `chromeId`가 없는 북마크는 같은 주소의 Chrome 북마크가 있으면 그때 연결합니다. `chromeId`가 있는 북마크는 그 Chrome 북마크가 삭제되어 트리에 없으면 동기화할 때 앱에서도 삭제합니다(메모·방문 횟수 포함). 팝업으로 저장해 `chromeId`가 없는 북마크는 지우지 않습니다. Chrome 원본을 수정하지 않으며, 이름·주소·폴더 변경은 반영하지 않고 실시간 동기화도 하지 않습니다(동기화 시점에만 반영).
-- 팝업은 `Bookmark`, `Category` 클래스와 `add` API로 현재 페이지를 저장합니다. 팝업은 374×600 크기의 각진 컨테이너이며 입력 영역만 세로 스크롤하고 하단 74px 영역의 작업 버튼은 고정합니다. 현재 탭 제목을 초기 페이지 이름으로 표시하며, 이름은 빈 값만 거부하고 이름·메모 모두 언어·기호·글자 수 제한 없이 저장합니다. 홈페이지 이름 수정과 메모도 같은 제한을 적용합니다. 긴 이름은 입력란·지도 라벨에서 말줄임하고 상세 카드에서 줄바꿈합니다.
+- 팝업은 `Bookmark`, `Category` 클래스와 `add` API로 현재 페이지를 저장합니다. 현재 탭과 URL 문자열이 같은 북마크가 있으면 저장 목록의 첫 일치 항목으로 폼을 채우고 `BookmarkDB.edit`로 변경한 필드를 저장합니다. 팝업은 374×600 크기의 각진 컨테이너이며 입력 영역만 세로 스크롤하고 하단 74px 영역의 작업 버튼은 고정합니다. 새 북마크의 초기 페이지 이름은 현재 탭 제목이며, 이름은 빈 값만 거부하고 이름·메모 모두 언어·기호·글자 수 제한 없이 저장합니다. 홈페이지 이름 수정과 메모도 같은 제한을 적용합니다. 긴 이름은 입력란·지도 라벨에서 말줄임하고 상세 카드에서 줄바꿈합니다.
 - 새 카테고리 입력은 “일반”으로 시작하며 모든 언어·특수기호·이모지를 허용합니다. 10자 이내, 빈 값·이름 중복 금지 규칙을 UI와 DB에서 검사합니다. 기존 카테고리 목록은 `shared/category-select.js`로 색상 칩과 이름을 함께 표시하고 4개 항목 높이에서 스크롤합니다. 새 카테고리는 임의의 팔레트 색상으로 시작하며 색상 선택기·HEX 입력으로 바꿉니다. 불투명도는 100%로 표시합니다. 선택한 색상은 기존 `color` 필드에 저장합니다.
 - 건물 선택은 5개 계열의 좌우 방향별 기본 디자인 10종이며 기본값은 도심 주택 왼쪽입니다. 선택 상태는 회색 반투명 배경으로 강조하며 양 끝의 진행 불가 화살표는 숨깁니다. 미리보기는 홈페이지와 같은 벽면 마스크, 색상 블렌딩 및 `wallColorAdjustments`를 사용하고 카테고리 선택·색상·HEX 변경 즉시 갱신합니다. 선택값은 북마크의 `buildingDesign` 필드에 저장하며, 지도는 선택한 계열·방향과 카테고리 색상을 적용합니다. 선택값이 없으면 ID 기반으로 결정합니다.
 - 상세 카드의 메모 입력과 북마크 수정은 `BookmarkDB.edit`를 사용합니다. 수정 창은 변경된 이름·URL만 검증합니다. 건물 디자인과 대표 아이콘(사이트 파비콘·이모지)은 선택 즉시 지도와 카테고리·검색 목록에 미리 반영하고, **수정하기** 또는 **Esc**로 닫을 때 처음 표시한 값에서 바뀐 `buildingDesign`·`useEmoji`·`emoji`만 저장합니다. **취소하기** 또는 수정 창 바깥 클릭은 미저장 변경과 미리보기를 버려 원래 모습으로 복원합니다. 바깥에서 누르고 바깥에서 클릭을 끝냈을 때만 닫으며, 저장 중에는 바깥 클릭으로 닫히지 않습니다. 선택 중에는 저장 객체와 지도 배치 스냅샷을 바꾸지 않아 디자인 필드가 없던 북마크도 정확히 복원되며, 저장 실패 시 모달과 선택을 유지해 재시도할 수 있습니다. 이모지 선택기가 열려 있으면 Esc는 먼저 선택기만 닫습니다. 수정 창이 열린 동안 지도는 45%·blur 1px로 흐려지고(`#world.editor-focus`가 흐림 막 값을 바꿈) 수정 중인 건물은 다시 그린 뒤에도 선명하게 남습니다. 북마크 삭제는 상세 카드의 삭제 버튼에서 확인 창을 거쳐 `BookmarkDB.remove`를 사용합니다. 카테고리 삭제는 `deleteCategory`가 카테고리와 포함된 북마크를 함께 삭제합니다. 카테고리 병합은 다른 카테고리 줄 가운데에 놓으면 확인 창(`#category-merge`)을 띄우고, **합치기**를 누를 때만 `mergeCategory(from, to)`가 옮기는 북마크의 `category`를 바꾸고 `cell`을 지워 새 영역에 다시 배치하게 한 뒤 원래 카테고리를 지웁니다(카테고리 일반은 거부). 카테고리 아래 건물 목록은 북마크 배열 순서이며, `BookmarkDB.reorder(ids)`는 그 북마크들이 차지한 배열 자리 안에서만 순서를 바꿉니다(필드 변경 없음). 순서는 카테고리 배열 순서로 저장합니다. 건물 행을 다른 카테고리 줄(펼친 건물 목록 제외)에 놓으면 `BookmarkDB.edit(id, { category })`로 그 카테고리로 옮기며, `edit`가 `cell`을 지워 지도가 새 영역에 다시 배치합니다(카테고리 일반으로도 옮길 수 있음).

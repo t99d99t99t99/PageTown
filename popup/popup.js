@@ -2,16 +2,25 @@ import { Bookmark } from "../db/bookmark.js";
 import { Category, isGeneralCategory } from "../db/category.js";
 import { bookmarks, categories } from "../db/db.js";
 import { applyPreparedWallMask } from "../homepage/map/building-appearance.js";
+import { buildingTexture } from "../homepage/map/building-rules.js";
 import { assignCategoryColors, colors, wallColorAdjustments } from "../homepage/map/category-colors.js";
-import { BUILDING_DESIGNS } from "../shared/buildings/building-designs.js";
+import { BUILDING_DESIGNS, buildingDesignById } from "../shared/buildings/building-designs.js";
 import { categorySelect } from "../shared/category-select.js";
 import { createColorPicker } from "../shared/colors/color-picker.js";
+import { isBookmarkEmoji } from "../shared/emoji/emoji-data.js";
 import { createEmojiPicker } from "../shared/emoji/emoji-picker.js";
-import { applyBookmarkIconMode, currentColorMode, siteIconUrlForPage } from "../shared/site-icons.js";
+import {
+    applyBookmarkIconMode,
+    bookmarkEmoji,
+    bookmarkIconUrl,
+    currentColorMode,
+    siteIconUrlForPage,
+} from "../shared/site-icons.js";
 import { bookmarkNameError, categoryError as getCategoryError, webUrl } from "../shared/validation.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("bookmarkForm");
+const popupContent = form.querySelector(".popup-content");
 const categoryHost = $("categorySelect");
 const newCategoryButton = $("newCategoryButton");
 const newCategoryFields = $("newCategoryFields");
@@ -23,9 +32,13 @@ const status = $("status");
 const saveButton = $("saveButton");
 
 let currentTab;
+let editingBookmark;
+let updatedTabIcon;
 let savedCategories = [];
 let creatingCategory = false;
+let availableDesigns = BUILDING_DESIGNS;
 let selectedDesign = 0;
+let initialDesign = 0;
 let draftColor = colors[crypto.getRandomValues(new Uint32Array(1))[0] % colors.length];
 let useEmoji = false;
 let selectedEmoji = "😊";
@@ -33,13 +46,19 @@ let selectedEmoji = "😊";
 function updateBookmarkIcon() {
     const trigger = $("bookmarkIcon");
     trigger.replaceChildren();
-    applyBookmarkIconMode(trigger, { useEmoji, emoji: selectedEmoji, savedColorMode: currentColorMode() });
+    applyBookmarkIconMode(trigger, {
+        useEmoji,
+        emoji: selectedEmoji,
+        savedColorMode: editingBookmark?.savedColorMode ?? currentColorMode(),
+    });
     if (useEmoji) {
         trigger.textContent = selectedEmoji;
         return;
     }
     trigger.textContent = "🌐";
-    const src = webUrl(currentTab?.favIconUrl)?.href ?? siteIconUrlForPage(currentTab?.url);
+    const savedIcon = editingBookmark?.iconUrl && bookmarkIconUrl({ ...editingBookmark, useEmoji: false });
+    const src =
+        updatedTabIcon || savedIcon || (webUrl(currentTab?.favIconUrl)?.href ?? siteIconUrlForPage(currentTab?.url));
     if (!src) return;
     const image = document.createElement("img");
     image.alt = "";
@@ -59,8 +78,10 @@ function updateBookmarkIcon() {
 }
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-    if (tabId !== currentTab?.id || tab.url !== currentTab.url || !webUrl(changeInfo.favIconUrl)) return;
-    currentTab.favIconUrl = changeInfo.favIconUrl;
+    if (tabId !== currentTab?.id || tab.url !== currentTab.url) return;
+    const icon = webUrl(changeInfo.favIconUrl);
+    if (!icon) return;
+    updatedTabIcon = icon.href;
     if (!useEmoji) updateBookmarkIcon();
 });
 
@@ -139,10 +160,10 @@ function updateColor() {
 
 function renderDesigns() {
     const host = $("buildingDesigns");
-    const start = Math.min(Math.max(0, selectedDesign - 1), BUILDING_DESIGNS.length - 3);
+    const start = Math.min(Math.max(0, selectedDesign - 1), availableDesigns.length - 3);
     host.replaceChildren();
     for (let index = start; index < start + 3; index++) {
-        const design = BUILDING_DESIGNS[index];
+        const design = availableDesigns[index];
         const button = document.createElement("button");
         button.type = "button";
         button.className = "building-design";
@@ -169,7 +190,7 @@ function renderDesigns() {
         host.append(button);
     }
     $("previousDesign").hidden = selectedDesign === 0;
-    $("nextDesign").hidden = selectedDesign === BUILDING_DESIGNS.length - 1;
+    $("nextDesign").hidden = selectedDesign === availableDesigns.length - 1;
     updateDesignColors();
 }
 
@@ -210,7 +231,7 @@ $("categoryColor").addEventListener("click", () => {
     if (colorPicker.isOpen) colorPicker.close();
     else colorPicker.open(draftColor, $("categoryColor"));
 });
-document.querySelector(".popup-content").addEventListener("scroll", () => {
+popupContent.addEventListener("scroll", () => {
     colorPicker.close();
     emojiPicker.close();
 });
@@ -233,17 +254,41 @@ function setCategoryMode(createNew) {
     } else categoryPicker.trigger.focus();
 }
 
+function loadSavedBookmark(bookmark) {
+    form.querySelector("h1").textContent = "저장된 북마크를 수정합니다";
+    bookmarkMemo.value = bookmark.memo ?? "";
+    useEmoji = Boolean(bookmarkEmoji(bookmark));
+    if (isBookmarkEmoji(bookmark.emoji)) selectedEmoji = bookmark.emoji;
+
+    const texture = buildingTexture(0, bookmark.id, false, bookmark.buildingDesign);
+    const design = buildingDesignById(bookmark.buildingDesign);
+    const designId = design?.id ?? `${texture.family}:${texture.variant}`;
+    if (design && !availableDesigns.some((item) => item.id === designId)) {
+        availableDesigns = [...availableDesigns, { ...design, src: texture.src }];
+    }
+    selectedDesign = availableDesigns.findIndex((item) => item.id === designId);
+    initialDesign = selectedDesign;
+}
+
 async function initialize() {
+    popupContent.inert = true;
+    saveButton.disabled = true;
     try {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         currentTab = tab;
-        bookmarkName.value = tab?.title ?? "";
+        if (tab?.url) editingBookmark = (await bookmarks.get()).find((bookmark) => bookmark.url === tab.url);
+        if (editingBookmark) loadSavedBookmark(editingBookmark);
+        bookmarkName.value = editingBookmark?.name ?? tab?.title ?? "";
         bookmarkName.title = bookmarkName.value;
         updateBookmarkIcon();
-        await loadCategories();
+        await loadCategories(editingBookmark?.category);
+        renderDesigns();
+        saveButton.disabled = false;
     } catch (error) {
-        showStatus("현재 페이지 또는 카테고리 목록을 불러오지 못했습니다.");
+        showStatus("현재 페이지 또는 북마크 정보를 불러오지 못했습니다.");
         console.error(error);
+    } finally {
+        popupContent.inert = false;
     }
 }
 
@@ -266,7 +311,7 @@ for (const [id, direction] of [
     ["nextDesign", 1],
 ]) {
     $(id).addEventListener("click", () => {
-        selectedDesign = Math.max(0, Math.min(BUILDING_DESIGNS.length - 1, selectedDesign + direction));
+        selectedDesign = Math.max(0, Math.min(availableDesigns.length - 1, selectedDesign + direction));
         renderDesigns();
         if ($(id).hidden) $("buildingDesigns").querySelector('[aria-pressed="true"]')?.focus();
     });
@@ -275,6 +320,7 @@ $("cancelButton").addEventListener("click", () => window.close());
 
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (saveButton.disabled) return;
     showStatus("");
 
     const validName = validateBookmarkName();
@@ -327,18 +373,32 @@ form.addEventListener("submit", async (event) => {
             }
         }
 
-        const bookmark = new Bookmark(
-            crypto.randomUUID(),
-            currentTab.url,
-            bookmarkName.value.trim(),
-            selectedCategory.id,
-            bookmarkMemo.value,
-            webUrl(currentTab.favIconUrl)?.href ?? siteIconUrlForPage(currentTab.url),
-            useEmoji,
-            selectedEmoji,
-        );
-        bookmark.buildingDesign = BUILDING_DESIGNS[selectedDesign].id;
-        await bookmarks.add(bookmark);
+        const name = bookmarkName.value.trim();
+        const memo = bookmarkMemo.value;
+        const buildingDesign = availableDesigns[selectedDesign].id;
+        if (editingBookmark) {
+            const changes = {};
+            if (bookmarkName.value !== editingBookmark.name) changes.name = name;
+            if (memo !== (editingBookmark.memo ?? "")) changes.memo = memo;
+            if (selectedCategory.id !== editingBookmark.category) changes.category = selectedCategory.id;
+            if (selectedDesign !== initialDesign) changes.buildingDesign = buildingDesign;
+            if (useEmoji !== Boolean(bookmarkEmoji(editingBookmark))) changes.useEmoji = useEmoji;
+            if (useEmoji && selectedEmoji !== editingBookmark.emoji) changes.emoji = selectedEmoji;
+            if (!(await bookmarks.edit(editingBookmark.id, changes))) throw new Error("삭제된 북마크입니다.");
+        } else {
+            const bookmark = new Bookmark(
+                crypto.randomUUID(),
+                currentTab.url,
+                name,
+                selectedCategory.id,
+                memo,
+                updatedTabIcon ?? webUrl(currentTab.favIconUrl)?.href ?? siteIconUrlForPage(currentTab.url),
+                useEmoji,
+                selectedEmoji,
+            );
+            bookmark.buildingDesign = buildingDesign;
+            await bookmarks.add(bookmark);
+        }
         window.close();
     } catch (error) {
         showStatus(error.message || "저장하지 못했습니다. 입력 내용을 확인한 뒤 다시 시도해 주세요.");
@@ -348,5 +408,4 @@ form.addEventListener("submit", async (event) => {
     }
 });
 
-renderDesigns();
 initialize();
