@@ -8,29 +8,89 @@ import { storage, subscribeStorage, withWriteLock } from "./storage.js";
 
 const BOOKMARK_DB_KEY = "webprg-bookmarkmap-bookmarks";
 const CATEGORY_DB_KEY = "webprg-bookmarkmap-categories";
+const DATA_VERSION_KEY = "webprg-bookmarkmap-data-version";
 const ICON_BACKFILL_KEY = "webprg-bookmarkmap-icon-backfill-v1";
 const SETTINGS_DB_KEY = "webprg-bookmarkmap-settings";
 
-export async function backfillMissingBookmarkIcons(once = false) {
+function fillMissingBookmarkIcons(savedBookmarks) {
+    let updatedCount = 0;
+    const updatedBookmarks = savedBookmarks.map((bookmark) => {
+        if (bookmark.iconUrl) return bookmark;
+        const iconUrl = siteIconUrlForPage(bookmark.url);
+        if (!iconUrl) return bookmark;
+        updatedCount++;
+        return { ...bookmark, iconUrl };
+    });
+    return { updatedBookmarks, updatedCount };
+}
+
+function keepOldestBookmarksByUrl(savedBookmarks) {
+    const oldestIndexByUrl = new Map();
+    for (const [index, bookmark] of savedBookmarks.entries()) {
+        if (typeof bookmark.url !== "string") continue;
+        const oldestIndex = oldestIndexByUrl.get(bookmark.url);
+        const oldest = savedBookmarks[oldestIndex];
+        if (
+            !oldest ||
+            bookmark.savedAt < oldest.savedAt ||
+            (bookmark.savedAt === oldest.savedAt && bookmark.id < oldest.id)
+        ) {
+            oldestIndexByUrl.set(bookmark.url, index);
+        }
+    }
+    return savedBookmarks.filter(
+        (bookmark, index) => typeof bookmark.url !== "string" || oldestIndexByUrl.get(bookmark.url) === index,
+    );
+}
+
+const DATA_MIGRATIONS = [
+    {
+        version: 1,
+        async migrate(versionMissing) {
+            const data = await storage.get({
+                [BOOKMARK_DB_KEY]: [],
+                [ICON_BACKFILL_KEY]: false,
+                [SETTINGS_DB_KEY]: null,
+            });
+            const savedBookmarks = data[BOOKMARK_DB_KEY];
+            let updatedBookmarks = savedBookmarks;
+            const changes = {};
+            if (versionMissing && data[SETTINGS_DB_KEY]?.autoSyncBookmarks !== true) {
+                const uniqueBookmarks = keepOldestBookmarksByUrl(savedBookmarks);
+                if (uniqueBookmarks.length < savedBookmarks.length) updatedBookmarks = uniqueBookmarks;
+            }
+            if (siteIconUrlForPage("https://example.com") && data[ICON_BACKFILL_KEY] !== true) {
+                const icons = fillMissingBookmarkIcons(updatedBookmarks);
+                if (icons.updatedCount) updatedBookmarks = icons.updatedBookmarks;
+                changes[ICON_BACKFILL_KEY] = true;
+            }
+            if (updatedBookmarks !== savedBookmarks) changes[BOOKMARK_DB_KEY] = updatedBookmarks;
+            return changes;
+        },
+    },
+];
+
+// Run under the common write lock. Each migration returns changes for a single storage write.
+async function migrateData() {
+    if (DATA_MIGRATIONS.some(({ version }, index) => version !== index + 1)) {
+        throw new Error("데이터 마이그레이션 버전은 1부터 순서대로 이어져야 합니다.");
+    }
+    const { [DATA_VERSION_KEY]: savedVersion } = await storage.get([DATA_VERSION_KEY]);
+    for (const { version, migrate } of DATA_MIGRATIONS) {
+        if (version <= (savedVersion ?? 0)) continue;
+        const changes = await migrate(savedVersion === undefined);
+        await storage.set({ ...changes, [DATA_VERSION_KEY]: version });
+    }
+}
+
+export async function backfillMissingBookmarkIcons() {
     await ready;
     if (!siteIconUrlForPage("https://example.com")) return 0;
 
     return withWriteLock(async () => {
-        const data = await storage.get({ [BOOKMARK_DB_KEY]: [], [ICON_BACKFILL_KEY]: false });
-        if (once && data[ICON_BACKFILL_KEY]) return 0;
-
-        let updatedCount = 0;
-        const updatedBookmarks = data[BOOKMARK_DB_KEY].map((bookmark) => {
-            if (bookmark.iconUrl) return bookmark;
-            const iconUrl = siteIconUrlForPage(bookmark.url);
-            if (!iconUrl) return bookmark;
-            updatedCount++;
-            return { ...bookmark, iconUrl };
-        });
-        const changes = {};
-        if (updatedCount) changes[BOOKMARK_DB_KEY] = updatedBookmarks;
-        if (once) changes[ICON_BACKFILL_KEY] = true;
-        if (Object.keys(changes).length) await storage.set(changes);
+        const data = await storage.get({ [BOOKMARK_DB_KEY]: [] });
+        const { updatedBookmarks, updatedCount } = fillMissingBookmarkIcons(data[BOOKMARK_DB_KEY]);
+        if (updatedCount) await storage.set({ [BOOKMARK_DB_KEY]: updatedBookmarks });
         return updatedCount;
     });
 }
@@ -51,13 +111,14 @@ function assignUncategorized(data) {
 }
 
 // Seed only a new demo installation; an existing empty array is also user data.
-async function initializeDemo() {
+async function initializeData() {
     const existing = await storage.get([BOOKMARK_DB_KEY, CATEGORY_DB_KEY]);
     if (existing[BOOKMARK_DB_KEY] === undefined && existing[CATEGORY_DB_KEY] === undefined) {
         const demo = createDemoData();
         await storage.set({ [BOOKMARK_DB_KEY]: demo.bookmarks, [CATEGORY_DB_KEY]: demo.categories });
     }
     await withWriteLock(async () => {
+        await migrateData();
         const data = await storage.get({ [CATEGORY_DB_KEY]: [], [BOOKMARK_DB_KEY]: [] });
         const saved = data[CATEGORY_DB_KEY];
         let general = saved.find(isGeneralCategory);
@@ -83,12 +144,13 @@ async function initializeDemo() {
 }
 
 export const ready = globalThis.navigator?.locks
-    ? navigator.locks.request("webprg-bookmarkmap-initialize", initializeDemo)
-    : initializeDemo();
+    ? navigator.locks.request("webprg-bookmarkmap-initialize", initializeData)
+    : initializeData();
 
 export const bookmarks = new BookmarkDB(BOOKMARK_DB_KEY, ready, CATEGORY_DB_KEY);
 export const categories = new CategoryDB(CATEGORY_DB_KEY, ready);
 export const settings = new SettingsDB(SETTINGS_DB_KEY, ready);
+Promise.all([bookmarks.ready, categories.ready]).catch(console.error);
 
 // Reset only this extension's data. Keep explicit empty bookmarks so demo data is not seeded again.
 export async function resetAllData() {
@@ -100,6 +162,7 @@ export async function resetAllData() {
                 { id: crypto.randomUUID(), name: GENERAL_CATEGORY_NAME, createdAt: Date.now(), isGeneral: true },
             ],
             [SETTINGS_DB_KEY]: structuredClone(DEFAULT_SETTINGS),
+            [DATA_VERSION_KEY]: 0,
             [ICON_BACKFILL_KEY]: false,
         });
     });
