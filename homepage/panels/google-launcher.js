@@ -39,6 +39,18 @@ export function createGoogleLauncher({ load, save, onError }) {
     function mark(target) {
         for (const app of apps) app.classList.toggle("drop-target", app === target);
     }
+    // While an app is dragged near the launcher's top or bottom (within EDGE px, or past it), the list
+    // scrolls that way, faster the closer to the edge: Chrome's own edge scrolling only starts a few
+    // pixels from the edge. dragover keeps firing while the pointer rests, so holding still keeps scrolling.
+    const EDGE = 72;
+    const MAX_STEP = 12;
+    function edgeScroll(event) {
+        const { top, bottom } = section.getBoundingClientRect();
+        const up = top + EDGE - event.clientY;
+        const down = event.clientY - (bottom - EDGE);
+        const depth = up > 0 ? -Math.min(up, EDGE) : down > 0 ? Math.min(down, EDGE) : 0;
+        if (depth) section.scrollTop += Math.round((depth / EDGE) * MAX_STEP);
+    }
 
     $("google-edit").addEventListener("click", () => setEditing(true));
     $("google-cancel").addEventListener("click", cancel);
@@ -59,10 +71,41 @@ export function createGoogleLauncher({ load, save, onError }) {
     });
     section.addEventListener("dragstart", (event) => {
         dragged = editing() ? event.target.closest("a[data-app]") : null;
-        if (dragged) event.dataTransfer.effectAllowed = "move";
-        else event.preventDefault();
+        if (!dragged) {
+            event.preventDefault();
+            return;
+        }
+        event.dataTransfer.effectAllowed = "move";
+        // Not as a link: with the app's address in the drag, Chrome offers to open it (split view, new tab).
+        event.dataTransfer.clearData();
+        event.dataTransfer.setData("application/x-google-app", dragged.dataset.app);
+        // Only the app's icon follows the pointer, held where it was grabbed. Chrome photographs a drag
+        // image element together with whatever is painted behind it (the tile's hover background), so it
+        // gets a bare copy of the icon, set apart off screen, instead of the icon itself.
+        const icon = dragged.querySelector(".google-service-icon");
+        if (icon) {
+            const box = icon.getBoundingClientRect();
+            // In the icon's own pixels: the page may be scaled down to fit the window.
+            const at = (client, start, size, own) => Math.min(Math.max((client - start) / size, 0), 1) * own;
+            const x = at(event.clientX, box.left, box.width, icon.offsetWidth);
+            const y = at(event.clientY, box.top, box.height, icon.offsetHeight);
+            const copy = icon.cloneNode(true);
+            for (const node of [copy, ...copy.querySelectorAll("[id]")]) node.removeAttribute("id");
+            copy.style.cssText = `position: fixed; top: -1000px; left: 0; width: ${icon.offsetWidth}px; height: ${icon.offsetHeight}px; margin: 0; background: transparent;`;
+            document.body.append(copy);
+            event.dataTransfer.setDragImage(copy, x, y);
+            requestAnimationFrame(() => copy.remove());
+        }
+        // Its place fades once the browser has taken the drag image (taken right after dragstart).
+        const app = dragged;
+        requestAnimationFrame(() => app === dragged && app.classList.add("dragging"));
+    });
+    // On the whole page, so dragging past the launcher's top or bottom keeps scrolling it.
+    document.addEventListener("dragover", (event) => {
+        if (dragged) edgeScroll(event);
     });
     section.addEventListener("dragend", () => {
+        dragged?.classList.remove("dragging");
         dragged = null;
         mark(null);
     });
