@@ -58,6 +58,12 @@ function updateBookmarkIcon() {
     trigger.append(image);
 }
 
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (tabId !== currentTab?.id || tab.url !== currentTab.url || !webUrl(changeInfo.favIconUrl)) return;
+    currentTab.favIconUrl = changeInfo.favIconUrl;
+    if (!useEmoji) updateBookmarkIcon();
+});
+
 const emojiPicker = createEmojiPicker($("popup-emoji-picker"), {
     onChange(emoji) {
         selectedEmoji = emoji;

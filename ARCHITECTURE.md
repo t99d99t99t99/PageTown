@@ -117,7 +117,7 @@ homepage/homepage.js ─┐
                       ├─> db/db.js ──> db/bookmark.js / db/category.js ──> db/storage.js
 popup/popup.js ───────┘          └─> demo/seed-data.js                       ├─> chrome.storage.local
                                                                            └─> localStorage (웹 미리보기)
-popup/popup.js ──> chrome.tabs.query / shared/site-icons.js (현재 탭 제목·URL·파비콘)
+popup/popup.js ──> chrome.tabs.query / onUpdated / shared/site-icons.js (현재 탭 제목·URL 조회 및 늦게 로드된 파비콘 반영)
 homepage/homepage.js ──> chrome.bookmarks.getTree → db/db.js (importChromeBookmarks)
 background.js ──> chrome.tabs.onUpdated / onActivated → db/db.js (저장된 사이트 파비콘 갱신)
 shared/site-icons.js ──> chrome.runtime.getURL (Chrome Favicon API 주소 생성)
