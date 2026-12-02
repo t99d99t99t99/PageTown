@@ -26,11 +26,24 @@
 | `db/` | 저장소 계층. `chrome.storage.local`을 직접 다루는 유일한 곳. 기존 북마크의 아이콘 주소 1회 보정도 담당 |
 | `popup/` | 툴바 아이콘을 누르면 뜨는 팝업. 현재 탭을 카테고리에 저장하거나 URL이 같은 기존 북마크를 수정 |
 | `homepage/` | 새 탭 지도. 카테고리별 자동 도시 배치, 설명 카드, 사이트 방문, 링크 복사, 카테고리 목록 패널(건물명 검색·건물 목록 펼침), Google 서비스 바로가기 패널, 설정 창(크롬 북마크 동기화 포함) |
+| `homepage/homepage.js` | 홈페이지 앱 조립 지점. 화면 기능은 지도·상호작용·패널 모듈에 위임하고 이 파일은 초기화와 모듈 연결을 수행 |
+| `homepage/city-data-sync.js` | 새 탭 표시 시 NEW 북마크 확인, 저장소 변경 구독, 파비콘·메모의 열린 카드 갱신과 도시 다시 그리기 |
 | `homepage/dom.js` | 홈페이지 DOM 요소 생성과 안전한 웹 주소 파싱 공용 함수 |
 | `homepage/panels/toast.js` | 홈페이지 알림 메시지와 선택적 실행 버튼 표시 |
 | `homepage/map/` | 지도 배치·배경·렌더링·건물 표현·교통 계산 모듈 |
+| `homepage/map/city-renderer.js` | 지도 타일·건물·장식·피켓 DOM 생성, 카테고리별 색상 적용과 렌더 캐시. 클릭/호버 동작은 콜백으로 연결하고, 새 건물 색인과 드래그 미리보기도 처리 |
+| `homepage/map/city-render-cycle.js` | 설정·저장 데이터를 도시 화면에 반영하는 렌더 생명주기, 미리보기 적용, 렌더 서명 비교와 패널 동기화 |
+| `homepage/map/city-viewport.js` | 지도 크기 맞춤, 카메라 화면 배치, 카테고리 땅으로 이동, 배경 그리기 상태 관리 |
 | `homepage/interactions/` | 건물·피켓·목록 순서 드래그와 배치 변경 모듈 |
+| `homepage/interactions/city-drag-controller.js` | 건물·피켓·카테고리 땅 드래그 간 상호 배타성, 지도 미리보기, 저장 후 갱신·되돌리기 조정 |
+| `homepage/interactions/city-mutations.js` | 건물·피켓·카테고리 땅 이동 저장, 배치 되돌리기, 땅 밀기 저장 조정 |
 | `homepage/panels/` | 카테고리·설정·Google 패널 및 검색 보조 모듈 |
+| `homepage/panels/homepage-navigation.js` | 카테고리·위젯·Google 패널 전환, 지도만 보기 모드와 런처 바깥 클릭·Esc 동작 |
+| `homepage/panels/bookmark-editor.js` | 북마크 편집 대화상자. 이름·주소·카테고리 생성/선택·건물 디자인·이모지 수정과 미리보기, 검증·저장·취소 처리 |
+| `homepage/panels/bookmark-actions.js` | 상세 카드에서 링크 복사, 북마크 삭제 확인·저장, 메모 자동 저장 처리 |
+| `homepage/panels/bookmark-tooltip.js` | 건물 상세 카드. 지도와 목록 행의 호버 연결, 파비콘·카테고리 표시, 화면 위치, 포인터 이동 연결 영역과 카드 열림 상태 관리 |
+| `homepage/panels/category-focus.js` | 카테고리 선택 강조, 지도·목록의 강조 상태와 검색 필터 관리 |
+| `homepage/panels/category-color-editor.js` | 카테고리 색상 선택기 위치·미리보기·저장 예약·초기화 처리 |
 | `homepage/styles/` | 홈페이지 스타일 진입점과 공통, 지도, 카테고리, 런처, 대화상자, 드래그 영역별 스타일시트. 설정 패널 스타일은 `settings.css` |
 | `homepage/map/layout.js` | 도시 배치 계산(순수 함수). 그리드 위 구역·건물 칸·피켓 칸 결정, 구역 둘레 도로 타일(교차로에 붙은 직선 도로는 횡단보도 타일), 아이소메트릭 좌표 변환 |
 | `homepage/map/decorations.js` | 구역 빈칸의 꽃·풀·바위·나무·거리 소품(가로등·쓰레기통·우체통) 장식과 집 앞마당(울타리·우체통) 계산(순수 함수). 장식 밀도별로 놓는 종류와 양이 다름. 픽셀이 고르지 않게 보이지 않도록 원본 크기로만 그림. 카테고리와 구역 안 칸 위치로 고정해 고름 |
@@ -41,15 +54,15 @@
 | `homepage/map/map-camera.js` | 탭 안의 줌·시점 이동. 핀치/휠 확대, 트랙패드 스크롤·가운데 버튼 이동, 휠 제스처의 장치 판별(`wheelKind`: 첫 신호로 마우스 휠·트랙패드를 가리고, 애매하면 40ms 안에 다음 신호가 오는지로 판별. 마우스 휠은 한 칸에 한 단계 줌), 빈 땅·도로 왼쪽 버튼 끌기 이동(`canPan`, 손 모양 커서 `camera-pannable`. 4px 넘게 움직여야 이동으로 보고 그 뒤의 클릭은 막음), 포인터 중심 줌과 배율 제한, 프레임 단위 변환. 픽셀 아트가 선명하도록 휠·핀치 줌은 원본 1px당 화면 픽셀 수가 …1/3, 1/2, 1, 1.5, 2, 2.5, 3…인 단계로만 바꾸고(입력을 모아 한 단계씩, 0.16초 애니메이션으로 이어 줌, 정수 단계가 가장 선명), 위치는 화면 픽셀 격자에 맞춥니다. 처음 맞춤도 도시가 들어가는 가장 큰 단계(예: 1.5)를 씁니다. 축소는 맞춤 단계보다 한 단계 아래까지만 허용하고, 이동은 도시가 화면 너비·높이의 1/4(도시가 그보다 작으면 도시 전체)만큼 화면에 남도록 제한합니다. 새 카테고리가 생기면 `focus()`로 정해 둔 배율(1.5)까지 1.2초 동안 부드럽게 이동해 새 구역을 화면 가운데에 둡니다(휠·드래그를 하면 멈춤). 저장소 접근 없음 |
 | `homepage/interactions/building-move.js` | 건물 이동 계산(순수 함수). 놓은 자리의 의미(이동·자리 교환·밀어내기·한 줄 끼워 넣기) 결정, 끼워 넣은 줄 너머 땅 밀기, 이동을 적용한 `planCity` 결과 미리 계산, 배치 지문 |
 | `homepage/interactions/building-drag.js` | 건물 길게 누르기·끌기·놓기 화면 동작. 반투명 건물과 놓일 칸 표시, 꽉 찬 땅 테두리 게이지와 넓힐 칸, 넓힌 뒤 지도 미리보기, Esc·지도 밖 취소, 끈 뒤 사이트 방문 막기. 안내 문구는 쓰지 않고 표시로만 알립니다 |
-| `homepage/interactions/picket-drag.js` | 카테고리 이름 피켓(팻말) 끌기·놓기 화면 동작. 같은 땅의 칸에만 놓이고(건물 칸이면 그 건물과 자리 교환), 놓일 칸 표시, 땅 밖·Esc는 취소. 저장은 `homepage.js`의 `commitPicket`(`saveCategoryPicket`, 교환은 `moveBookmark`)에 맡김 |
+| `homepage/interactions/picket-drag.js` | 카테고리 이름 피켓(팻말) 끌기·놓기 화면 동작. 같은 땅의 칸에만 놓이고(건물 칸이면 그 건물과 자리 교환), 놓일 칸 표시, 땅 밖·Esc는 취소. 저장은 `city-drag-controller.js`가 `city-mutations.js`에 맡김 |
 | `homepage/interactions/area-move.js` | 카테고리 땅 이동 계산(순수 함수). 땅은 끈 칸 그대로 놓임(다른 땅 위도 가능). 단, 빈 칸에 놓는데 이웃 땅과 맞닿기만 하는(사이에 도로 칸이 없는) 자리면 이웃을 밀지 않고 한 칸 옆으로 감. 이웃과 2칸 간격(도로 두 줄이 나란한 자리)에는 그대로 놓임. 가로막는(겹치거나 맞닿는) 땅만 비킴: 자리 교환(절반 이상 덮인 땅이 떠난 자리로)과 각자 비키기 중 상관없는 땅을 덜 움직이는 쪽을 고르고, 비키는 땅은 근처 빈자리 후보 중 떨어져 나가는 땅이 가장 적은 자리로 감. 그래도 도로망이 끊기면 가장 많이 다시 잇는 땅 하나씩을 옮김. 어느 땅과도 도로를 공유하지 않는 자리(2칸 간격뿐인 자리 포함)나 상관없는 땅을 끌어와야만 이어지는 가장자리는 2칸 안의 이어지는 빈자리로 스냅. 나머지 땅은 가운데로 당기지 않으며, 도로망이 끊기는 결과는 쓰지 않음. 건물 칸은 땅과 같은 만큼 옮김 |
-| `homepage/interactions/area-drag.js` | 카테고리 땅의 빈 잔디 칸을 0.25초 길게 눌러 땅 전체를 끌기·놓기 화면 동작. 땅과 둘레 인도(둘레 도로 타일을 땅 가장자리의 인도 폭만큼 잘라 냄)의 반투명 복제가 살짝 들려 포인터 아래 칸을 따라 한 칸씩 미끄러지고(매 프레임 감쇠 보간), 원래 땅은 흐려지며, 겨눈 자리의 카테고리 색 칸 표시가 복제 밑으로 비침. 한 자리에 0.45초 머물면 그때만 재배치를 계산해 놓은 뒤의 도시를 보여 줌(비켜 주는 땅은 도로와 함께 미끄러짐). 다른 자리로 움직이면 미끄러져 되돌아감. 놓으면 저장(`homepage.js`의 `commitAreaMove`, `moveBookmark`), Esc는 제자리로 돌아감. 끄는 동안 사람·차는 숨김 |
+| `homepage/interactions/area-drag.js` | 카테고리 땅의 빈 잔디 칸을 0.25초 길게 눌러 땅 전체를 끌기·놓기 화면 동작. 땅과 둘레 인도(둘레 도로 타일을 땅 가장자리의 인도 폭만큼 잘라 냄)의 반투명 복제가 살짝 들려 포인터 아래 칸을 따라 한 칸씩 미끄러지고(매 프레임 감쇠 보간), 원래 땅은 흐려지며, 겨눈 자리의 카테고리 색 칸 표시가 복제 밑으로 비침. 한 자리에 0.45초 머물면 그때만 재배치를 계산해 놓은 뒤의 도시를 보여 줌(비켜 주는 땅은 도로와 함께 미끄러짐). 다른 자리로 움직이면 미끄러져 되돌아감. 저장·미리보기 조정은 `city-drag-controller.js`와 `city-mutations.js`에 맡기며, Esc는 제자리로 돌아감. 끄는 동안 사람·차는 숨김 |
 | `homepage/map/building-rules.js` | 5개 계열의 3단계 에셋 목록, 북마크 ID 기반 계열·a/b·형태 선택, 7일 미방문 파손 판정 |
 | `homepage/map/building-appearance.js` | 그림자를 제외한 호버 윤곽, 건물별 사전 제작 벽면 마스크 연결 |
 | `homepage/map/category-colors.js` | 카테고리 기본 색 배정, 벽면 명도와 잔디 채도·명도 보정 |
 | `db/storage.js` | Chrome 저장소 및 웹 미리보기 어댑터, 저장 변경 알림, 공통 쓰기 잠금 |
 | `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·도시 애니메이션·새 탭 열기·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
-| `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·설정 취소 시 복원, 장식 밀도·칸 여백, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
+| `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·설정 취소 시 복원, 장식 밀도·칸 여백, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage/homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
 | `homepage/panels/background-image.js` | 업로드 사진 검증 및 자동 압축. 긴 변 2560px·인코딩 결과 1MiB 이내를 목표로 WebP 화질과 해상도를 조절하고, 이미 목표 이내인 사진은 원본을 유지 |
 | `shared/` | 홈페이지와 팝업, DB가 함께 쓰는 UI·데이터·검증 모듈 |
 | `shared/buildings/` | 건물 디자인 정의와 건물 선택 UI·스타일 |
@@ -62,8 +75,8 @@
 | `shared/emoji/emoji-picker.js`, `shared/emoji/emoji-picker.css` | 저장 팝업·홈페이지 북마크 수정 창의 대표 아이콘 선택창. 한국어·영어 검색, 최근 사용(선택기 인스턴스 동안 유지)과 사람·자연·음식·활동·여행·사물·기호·깃발 분류, 키보드 이동, 사이트 아이콘 복귀. 저장은 호출 화면에서 처리하며 `position` 콜백으로 배율이 적용된 대화상자 안의 위치를 계산할 수 있음 |
 | `shared/emoji/emoji-data.js`, `shared/emoji/emoji-LICENSE.txt` | Unicode Emoji 17.0의 기본 피부색 이모지와 CLDR 48 한국어 이름·영어 검색어, 허용 이모지 검증 및 데이터 라이선스 |
 | `homepage/panels/google-account.js` | 계정 표시 전용 어댑터. 전달받은 이름·HTTPS 사진 URL을 표시하고 사진 부재·실패 시 기본 아바타로 복귀. 인증·권한·저장소 접근 없음 |
-| `homepage/panels/google-launcher.js` | Google 앱 런처(구글 첫 화면 런처와 같은 방식의 떠 있는 패널). `homepage.html`에 있는 앱 링크 27개를 **내 즐겨찾기** 9칸과 그 아래 목록 사이에서 옮김. 아래 목록만 스크롤되고 맨 아래 ⌃ 버튼으로 접고 펼침(저장 안 함). 연필 버튼으로 편집 상태에 들어가면 앱을 다른 앱 위에 끌어다 놓아 두 앱의 자리를 바꾸고(아래 앱끼리는 제외), **완료**로 저장·**취소**로 되돌림. 편집 중에는 앱 링크를 열지 않음. 열기(앱 버튼)와 닫기(Esc·바깥 클릭)는 `homepage.js`의 `showHomepagePanel`이 처리하며, 열린 동안 카테고리 목록 대신 표시합니다. 불러오기·저장은 콜백(`settings`의 `googleLauncher`)으로 받고 저장소에 직접 접근하지 않음 |
-| `homepage/panels/category-manager.js` | 카테고리 목록 패널. 건물명·도메인 검색(다중 단어·초성·공백/문자 정규화, 일치 강조, 50개씩 추가 표시, 키보드 조작), 선택한 카테고리 아래 건물 목록(호버·클릭은 `homepage.js`의 `hoverBuilding`·`selectBuilding`으로 지도 강조·사이트 열기), 생성·이름 수정·드래그 순서 이동·삭제 확인, 색상 칩이나 연필로 이름 수정 칸과 컬러피커를 함께 열기(카테고리 일반의 색상 칩은 컬러피커만), 수정 중 확인·취소, 휴지통 버튼으로 삭제 창 열기, 카테고리 강조 선택 |
+| `homepage/panels/google-launcher.js` | Google 앱 런처(구글 첫 화면 런처와 같은 방식의 떠 있는 패널). `homepage.html`에 있는 앱 링크 27개를 **내 즐겨찾기** 9칸과 그 아래 목록 사이에서 옮김. 아래 목록만 스크롤되고 맨 아래 ⌃ 버튼으로 접고 펼침(저장 안 함). 연필 버튼으로 편집 상태에 들어가면 앱을 다른 앱 위에 끌어다 놓아 두 앱의 자리를 바꾸고(아래 앱끼리는 제외), **완료**로 저장·**취소**로 되돌림. 편집 중에는 앱 링크를 열지 않음. 열기(앱 버튼)와 닫기(Esc·바깥 클릭)는 `homepage/homepage.js`의 `showHomepagePanel`이 처리하며, 열린 동안 카테고리 목록 대신 표시합니다. 불러오기·저장은 콜백(`settings`의 `googleLauncher`)으로 받고 저장소에 직접 접근하지 않음 |
+| `homepage/panels/category-manager.js` | 카테고리 목록 패널. 건물명·도메인 검색(다중 단어·초성·공백/문자 정규화, 일치 강조, 50개씩 추가 표시, 키보드 조작), 선택한 카테고리 아래 건물 목록(호버·클릭은 `homepage/homepage.js`의 `hoverBuilding`·`selectBuilding`으로 지도 강조·사이트 열기), 생성·이름 수정·드래그 순서 이동·삭제 확인, 색상 칩이나 연필로 이름 수정 칸과 컬러피커를 함께 열기(카테고리 일반의 색상 칩은 컬러피커만), 수정 중 확인·취소, 휴지통 버튼으로 삭제 창 열기, 카테고리 강조 선택 |
 | `homepage/panels/bookmark-search.js` | 홈페이지 검색 전용 순수 모듈. 제목·도메인 색인, NFKC·대소문자·공백 정규화, 한글 초성, 모든 단어 일치 및 제목 우선 순위, 원문 강조 범위, 최근 12개 검색 결과 캐시. 저장소를 수정하지 않음 |
 | `homepage/interactions/category-reorder.js` | 행의 포인터 드래그·자동 스크롤·정착 애니메이션·취소와 저장 콜백 처리. 다른 행의 카테고리 줄 가운데에 놓으면 병합 콜백 |
 | `homepage/interactions/building-reorder.js` | 카테고리 아래 건물 목록의 순서 변경(행·드래그 손잡이를 끌기, 손잡이에서 위·아래 방향키)과 다른 카테고리 줄에 놓아 옮기기. 끄는 동안 목록 가장자리에서 자동 스크롤. 저장은 콜백으로 `BookmarkDB.reorder`, 옮기기는 `BookmarkDB.edit`의 `category` |
@@ -90,7 +103,7 @@
 
 | 화면 | manifest 항목 | 불러오는 순서 |
 |---|---|---|
-| 새 탭 | `chrome_url_overrides.newtab` | `homepage/homepage.html` → `daisyui.generated.css`, `style.css`, `homepage.css`, `settings.css`, `shared/colors/color-picker.css`, `shared/buildings/building-picker.css`, `shared/emoji/emoji-picker.css`, `homepage.js`(module) |
+| 새 탭 | `chrome_url_overrides.newtab` | `homepage/homepage.html` → `daisyui.generated.css`, `style.css`, `homepage/styles/homepage.css`, `map.css`, `categories.css`, `launcher.css`, `dialogs.css`, `drag.css`, `settings.css`, `shared/colors/color-picker.css`, `shared/buildings/building-picker.css`, `shared/emoji/emoji-picker.css`, `homepage/homepage.js`(module) |
 | 팝업 | `action.default_popup` | `popup/popup.html` → `daisyui.generated.css`, `style.css`, `popup.css`, `shared/colors/color-picker.css`, `shared/emoji/emoji-picker.css`, `popup.js`(module) |
 
 ## 호출 관계
@@ -99,17 +112,21 @@
 
 ```
 homepage/homepage.js ──> homepage/map/layout.js (planCity, planRoads, setLandSpacing)
-homepage/homepage.js ──> homepage/map/decorations.js (decorationsFor, yardFor) ──> homepage/map/layout.js (hashText)
-homepage/homepage.js ──> db/db.js (settings) ──> db/settings.js ──> db/storage.js
-homepage/homepage.js ──> homepage/map/background-renderer.js ──> homepage/map/background.js (planBackground, cellBounds) ──> homepage/map/layout.js (타일 크기)
-homepage/homepage.js ──> homepage/map/spatial-index.js (팝업 이동 경로 후보 검색)
+homepage/homepage.js ──> homepage/city-data-sync.js ──> db/db.js (저장소 구독, 새 북마크 확인)
+homepage/homepage.js ──> db/db.js (설정·도시 배치 잠금) ──> db/settings.js ──> db/storage.js
 homepage/homepage.js ──> homepage/map/map-camera.js (카메라 변환, 변경 시 팝업 닫기·배경 갱신)
-homepage/homepage.js ──> homepage/interactions/building-drag.js ──> homepage/interactions/building-move.js ──> homepage/map/layout.js (planCity)
-homepage/homepage.js ──> db/db.js (moveBookmark: 건물 이동 저장)
-homepage/homepage.js ──> homepage/interactions/picket-drag.js ──> homepage/interactions/building-move.js (gridAt) / homepage/map/layout.js (project)
-homepage/homepage.js ──> db/db.js (saveCategoryPicket: 피켓 위치 저장)
-homepage/homepage.js ──> homepage/interactions/area-drag.js ──> homepage/interactions/area-move.js ──> homepage/map/layout.js (planCity, findSpot, isFree, sharesRoad)
-homepage/homepage.js ──> db/db.js (moveBookmark: 카테고리 땅 이동 저장)
+homepage/homepage.js ──> homepage/map/city-renderer.js (도시 DOM 생성·렌더링) / homepage/map/city-viewport.js (지도 화면 배치·배경)
+homepage/map/city-renderer.js ──> homepage/map/decorations.js / homepage/map/layout.js / homepage/map/spatial-index.js
+homepage/map/city-viewport.js ──> homepage/map/background-renderer.js ──> homepage/map/background.js (배경 타일 계산)
+homepage/homepage.js ──> homepage/map/city-render-cycle.js (데이터·설정 렌더 생명주기) ──> homepage/interactions/building-move.js / homepage/map/building-rules.js
+homepage/homepage.js ──> homepage/panels/category-focus.js / homepage/panels/category-color-editor.js / homepage/panels/bookmark-tooltip.js / homepage/panels/bookmark-editor.js
+homepage/homepage.js ──> homepage/panels/bookmark-actions.js / homepage/panels/homepage-navigation.js
+homepage/homepage.js ──> homepage/interactions/city-drag-controller.js ──> building-drag.js / picket-drag.js / area-drag.js
+homepage/interactions/city-drag-controller.js ──> homepage/interactions/city-mutations.js ──> db/db.js (건물·피켓·구역 배치 저장·되돌리기)
+homepage/interactions/building-drag.js ──> homepage/interactions/building-move.js ──> homepage/map/layout.js (planCity)
+homepage/interactions/picket-drag.js ──> homepage/interactions/building-move.js (gridAt) / homepage/map/layout.js (project)
+homepage/interactions/area-drag.js ──> homepage/interactions/area-move.js ──> homepage/map/layout.js (planCity, findSpot, isFree, sharesRoad)
+homepage/homepage.js ──> homepage/panels/bookmark-actions.js (링크 복사·삭제·메모 저장)
 homepage/homepage.js ──> homepage/map/category-colors.js
 homepage/homepage.js ──> homepage/map/building-rules.js / homepage/map/building-appearance.js
 homepage/homepage.js ──> homepage/panels/category-manager.js / homepage/panels/google-account.js / homepage/panels/google-launcher.js
@@ -150,7 +167,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 `mask-editor.js`는 선택한 정적 PNG를 읽어 픽셀과 불투명도를 편집하고 변경된 마스크를 카드에 미리 보여 줍니다. 원본 보기와 선택 픽셀의 불투명도 복사, 확대·축소를 버튼과 단축키로 제공합니다. 변경된 PNG는 디버그 페이지의 `sessionStorage`에 임시 보관해 같은 탭의 새로고침 후에도 복원하며, 탭 세션이 끝나면 사라집니다. 개별 PNG나 변경된 마스크·전체 마스크 ZIP을 다운로드하고 파일을 직접 교체해야 실제 에셋에 반영됩니다. 앱 데이터 저장 키와 Chrome 저장소는 사용하지 않습니다.
 
 - `db/db.js`가 저장 키와 `bookmarks`, `categories`, `settings` 싱글턴, 초기화 Promise인 `ready`, 변경 알림 `subscribe`(북마크·카테고리·지도 설정 키가 바뀔 때)를 제공합니다.
-- 홈페이지 설정 창 안의 "지금 동기화" 버튼은 클릭할 때, "크롬 북마크 자동 동기화"(`settings`의 `autoSyncBookmarks`)가 켜져 있으면 새 탭을 열 때마다 `homepage.js`가 `chrome.bookmarks.getTree`로 읽은 트리를 `importChromeBookmarks`에 전달합니다. 북마크바·기타·모바일 등 Chrome 기본 컨테이너 안의 사용자 폴더를 카테고리로 만들고(폴더 이름은 앞 10자까지만 써서 앱의 카테고리 이름 규칙에 맞춥니다), 하위 폴더의 북마크는 해당 상위 카테고리로 합칩니다. 폴더 밖의 북마크는 "카테고리 일반"으로 가져옵니다. 같은 이름의 카테고리는 재사용하고(앞 10자가 같은 폴더는 한 카테고리로 합쳐집니다), 정규화한 URL이 이미 있으면 건너뜁니다. HTTP/HTTPS 주소만 가져오며 이름은 Chrome 원본을 보존합니다. 공통 쓰기 잠금 안에서 최신 데이터와 합쳐 두 배열을 함께 저장합니다. 가져온 북마크에는 Chrome 북마크 ID를 `chromeId`로 저장하고, 예전에 가져와 `chromeId`가 없는 북마크는 같은 주소의 Chrome 북마크가 있으면 그때 연결합니다. `chromeId`가 있는 북마크는 그 Chrome 북마크가 삭제되어 트리에 없으면 동기화할 때 앱에서도 삭제합니다(메모·방문 횟수 포함). 팝업으로 저장해 `chromeId`가 없는 북마크는 지우지 않습니다. Chrome 원본을 수정하지 않으며, 이름·주소·폴더 변경은 반영하지 않고 실시간 동기화도 하지 않습니다(동기화 시점에만 반영).
+- 홈페이지 설정 창 안의 "지금 동기화" 버튼은 클릭할 때, "크롬 북마크 자동 동기화"(`settings`의 `autoSyncBookmarks`)가 켜져 있으면 새 탭을 열 때마다 `homepage/homepage.js`가 `chrome.bookmarks.getTree`로 읽은 트리를 `importChromeBookmarks`에 전달합니다. 북마크바·기타·모바일 등 Chrome 기본 컨테이너 안의 사용자 폴더를 카테고리로 만들고(폴더 이름은 앞 10자까지만 써서 앱의 카테고리 이름 규칙에 맞춥니다), 하위 폴더의 북마크는 해당 상위 카테고리로 합칩니다. 폴더 밖의 북마크는 "카테고리 일반"으로 가져옵니다. 같은 이름의 카테고리는 재사용하고(앞 10자가 같은 폴더는 한 카테고리로 합쳐집니다), 정규화한 URL이 이미 있으면 건너뜁니다. HTTP/HTTPS 주소만 가져오며 이름은 Chrome 원본을 보존합니다. 공통 쓰기 잠금 안에서 최신 데이터와 합쳐 두 배열을 함께 저장합니다. 가져온 북마크에는 Chrome 북마크 ID를 `chromeId`로 저장하고, 예전에 가져와 `chromeId`가 없는 북마크는 같은 주소의 Chrome 북마크가 있으면 그때 연결합니다. `chromeId`가 있는 북마크는 그 Chrome 북마크가 삭제되어 트리에 없으면 동기화할 때 앱에서도 삭제합니다(메모·방문 횟수 포함). 팝업으로 저장해 `chromeId`가 없는 북마크는 지우지 않습니다. Chrome 원본을 수정하지 않으며, 이름·주소·폴더 변경은 반영하지 않고 실시간 동기화도 하지 않습니다(동기화 시점에만 반영).
 - 팝업은 `Bookmark`, `Category` 클래스와 `add` API로 현재 페이지를 저장합니다. 현재 탭과 URL 문자열이 같은 북마크가 있으면 저장 목록의 첫 일치 항목으로 폼을 채우고 `BookmarkDB.edit`로 변경한 필드를 저장합니다. 팝업은 374×600 크기의 각진 컨테이너이며 입력 영역만 세로 스크롤하고 하단 74px 영역의 작업 버튼은 고정합니다. 새 북마크의 초기 페이지 이름은 현재 탭 제목이며, 이름은 빈 값만 거부하고 이름·메모 모두 언어·기호·글자 수 제한 없이 저장합니다. 홈페이지 이름 수정과 메모도 같은 제한을 적용합니다. 긴 이름은 입력란·지도 라벨에서 말줄임하고 상세 카드에서 줄바꿈합니다.
 - 새 카테고리 입력은 “일반”으로 시작하며 모든 언어·특수기호·이모지를 허용합니다. 10자 이내, 빈 값·이름 중복 금지 규칙을 UI와 DB에서 검사합니다. 기존 카테고리 목록은 `shared/category-select.js`로 색상 칩과 이름을 함께 표시하고 4개 항목 높이에서 스크롤합니다. 새 카테고리는 임의의 팔레트 색상으로 시작하며 색상 선택기·HEX 입력으로 바꿉니다. 불투명도는 100%로 표시합니다. 선택한 색상은 기존 `color` 필드에 저장합니다.
 - 건물 선택은 5개 계열의 좌우 방향별 기본 디자인 10종이며 기본값은 도심 주택 왼쪽입니다. 선택 상태는 회색 반투명 배경으로 강조하며 양 끝의 진행 불가 화살표는 숨깁니다. 미리보기는 홈페이지와 같은 벽면 마스크, 색상 블렌딩 및 `wallColorAdjustments`를 사용하고 카테고리 선택·색상·HEX 변경 즉시 갱신합니다. 선택값은 북마크의 `buildingDesign` 필드에 저장하며, 지도는 선택한 계열·방향과 카테고리 색상을 적용합니다. 선택값이 없으면 ID 기반으로 결정합니다.
@@ -165,10 +182,10 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 - 새 탭은 색이 없는 카테고리 색을 `category-colors.js` 규칙으로 정하고 `db.js`에서 저장합니다. 카테고리 색상 편집은 입력 즉시 목록의 색상 표시·구역 강조 영역·건물 벽·잔디 색에 반영되고 `CategoryDB.edit`로 저장합니다.
 - 두 화면은 같은 `createColorPicker`와 CSS를 사용합니다. 홈페이지는 캔버스 배율에 맞춰 피커 위치를 정하고 색상 미리보기·지연 저장을 처리합니다. 팝업은 새 카테고리 이름 입력창 내부 왼쪽의 색상 칩을 누르면 피커를 엽니다. HEX·불투명도는 피커 안에 표시합니다. 바뀐 색은 칩과 건물 미리보기에 즉시 반영하되 저장하기 전에는 DB에 쓰지 않습니다.
 - 도시 배치 규칙 (`homepage/map/layout.js`):
-  - 그리드 한 칸에 건물 하나. 카테고리 구역은 2×2 → 2×3 → 3×3 → 3×4 … 순서의 모양 중, (북마크 수 + 피켓 1칸) × 칸 여백 배수가 들어가는 크기입니다. 배수는 칸 여백 설정(`settings`의 `landSpacing`)으로 꽉 차게(`tight`, 1배)·1.5배(`normal`, 기본값)·2배(`wide`)이고, `homepage.js`가 계획 전에 `setLandSpacing`으로 넘깁니다. 남는 칸은 건물 사이 여백입니다. 꽉 차게는 북마크가 늘거나 줄 때마다 구역 크기를 맞추고, 나머지는 북마크 한두 개로는 크기를 바꾸지 않습니다. 칸 여백을 바꾸면 다음 렌더에서 모든 구역을 새 크기로 맞추고(`planCity`의 `refit`), 구역들을 가운데부터 다시 놓습니다(`repack`: 가운데에 가까운 구역부터, 이미 놓은 구역과 도로를 함께 쓰는 빈자리 중 원래 위치의 절반 지점에 가장 가까운 곳). 한 칸씩 당기기만 하면 이웃 도로에 막혀 도시 가운데에 공터가 남기 때문입니다.
+  - 그리드 한 칸에 건물 하나. 카테고리 구역은 2×2 → 2×3 → 3×3 → 3×4 … 순서의 모양 중, (북마크 수 + 피켓 1칸) × 칸 여백 배수가 들어가는 크기입니다. 배수는 칸 여백 설정(`settings`의 `landSpacing`)으로 꽉 차게(`tight`, 1배)·1.5배(`normal`, 기본값)·2배(`wide`)이고, `homepage/homepage.js`가 계획 전에 `setLandSpacing`으로 넘깁니다. 남는 칸은 건물 사이 여백입니다. 꽉 차게는 북마크가 늘거나 줄 때마다 구역 크기를 맞추고, 나머지는 북마크 한두 개로는 크기를 바꾸지 않습니다. 칸 여백을 바꾸면 다음 렌더에서 모든 구역을 새 크기로 맞추고(`planCity`의 `refit`), 구역들을 가운데부터 다시 놓습니다(`repack`: 가운데에 가까운 구역부터, 이미 놓은 구역과 도로를 함께 쓰는 빈자리 중 원래 위치의 절반 지점에 가장 가까운 곳). 한 칸씩 당기기만 하면 이웃 도로에 막혀 도시 가운데에 공터가 남기 때문입니다.
   - 건물과 피켓이 구역의 85%를 넘게 채우면 커지고(`MAX_FILL`), 45% 미만이면 줄어듭니다(`MIN_FILL`). 줄어든 모양이 원래 구역 안에 들어갈 때만 줄입니다. 북마크 한두 개로는 구역 크기가 바뀌지 않습니다.
   - 새 건물은 옆에 건물이 없는 빈칸, 그다음 땅 가운데에 가까운 칸을 먼저 고르고(넓은 땅에서 건물이 테두리로만 몰리지 않게), 같으면 북마크 ID 해시로 고릅니다(`hashText`). 정한 칸은 저장되므로 새로고침해도 그대로입니다. 배치 계산이 구역 크기를 바꾸면 그 구역의 건물을 이 규칙으로 다시 놓습니다(건물 이동으로 고정된 땅은 제외).
-  - 구역마다 빈칸 하나를 카테고리 이름 피켓 칸으로 비워 둡니다(`group.picket`). 카테고리에 저장된 `picket` 칸이 비어 있으면 그 칸을, 아니면 앞쪽(화면 아래) 모서리에 가장 가까운 빈칸을 씁니다. 그 칸에는 카테고리 이름을 적은 나무 팻말을 HTML·CSS로 그립니다(`homepage.js`의 `createPicket`, 윗면 띠는 카테고리 색).
+  - 구역마다 빈칸 하나를 카테고리 이름 피켓 칸으로 비워 둡니다(`group.picket`). 카테고리에 저장된 `picket` 칸이 비어 있으면 그 칸을, 아니면 앞쪽(화면 아래) 모서리에 가장 가까운 빈칸을 씁니다. 그 칸에는 카테고리 이름을 적은 나무 팻말을 HTML·CSS로 그립니다(`homepage/homepage.js`의 `createPicket`, 윗면 띠는 카테고리 색).
   - 나머지 빈칸에는 지도 장식 밀도 설정(`settings`의 `decorationDensity`)에 따라 장식을 그립니다(`homepage/map/decorations.js`). 적게(`low`)는 빈칸 약 35%에 꽃·풀·바위만, 보통(`normal`, 기본값)은 약 65%에 작은 나무와 거리 소품(가로등·쓰레기통·우체통)을 간간이 더하고 집 약 40%에 울타리, 많이(`high`)는 빈칸 전부에 작은·큰 나무와 거리 소품을 더 자주 놓고 집 약 80%에 울타리를 둡니다. 큰 나무 두 종류(`tree_common_large`, `tree_pine_tall`)는 건물과 헷갈려서 쓰지 않습니다. 칸마다 밀도용 해시를 따로 고정해 두므로 밀도를 올려도 장식이 있던 칸은 그대로 장식이 있습니다. 설정이 저장되면 저장 변경 알림으로 지도를 다시 그립니다. 집 앞마당은 집의 앞쪽(화면 왼쪽 아래) 변에 문이 있는 면과 나란한 울타리를 세우고, 옆 변에 우체통을 둡니다. 울타리 그림 두 종류는 그려진 방향이 반대라서 하나는 좌우를 뒤집어 같은 방향으로 맞춥니다. 칸마다 카테고리 ID와 구역 안 위치로 고르므로 구역이 통째로 옮겨져도 장식이 따라갑니다. 저장하지 않고, 클릭을 막지 않습니다.
   - 모든 구역 둘레에 1칸 도로가 있고, 이웃 구역과 도로를 공유합니다(구역 사이 최소 1칸).
   - 자동으로 놓이는 구역(새 카테고리, 비키는 땅 등)은 다른 구역과 정확히 1칸(도로 공유)이거나 3칸 이상 떨어집니다. 마주 보는 변 사이가 2칸이면 도로 두 줄이 나란히 생기기 때문입니다. 다만 사용자가 끌어다 놓은 2칸 간격과 저장된 2칸 간격은 그대로 둡니다(대각선으로 2칸·1칸 떨어진 경우는 도로가 모서리에서 한 줄로 만나므로 처음부터 제한하지 않음). 3칸 이상 떨어진 구역끼리는 도로가 직접 이어지지 않지만, 도로망 전체는 항상 하나로 이어지게 합니다. 카테고리 삭제 등으로 도로망이 끊겨 섬이 생기면 구역들을 중앙 쪽으로 당기고, 그래도 남은 섬 구역은 본 도로망과 도로를 공유하는 가장 가까운 빈자리로 옮깁니다(`roadsConnected`, `reconnect`, 고정된 땅은 제외). 건물을 옮길 때 고정된 두 땅이 2칸 간격이 되면 건물이 빠진 땅(`pinned`의 두 번째)만 1칸 움직일 수 있습니다.
@@ -233,9 +250,9 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `decorationDensity`: 지도 장식 밀도. `"low"`(적게)·`"normal"`(보통)·`"high"`(많이) 중 하나이고 기본값은 `"normal"`입니다. `settings.get()`은 기본값을 채운 전체 설정을 돌려주고, `settings.edit({ decorationDensity })`는 값을 검사한 뒤 저장합니다(다른 저장 필드는 보존). 설정 창은 열 때 읽은 값을 보관하고 변경한 항목을 즉시 저장·반영합니다. 연속 입력은 쓰기 순서를 보장하면서 대기 중인 이전 입력을 최신 값으로 합칩니다. **설정 취소**는 이번에 바꾼 항목을 창을 열기 전 값으로 복원하며, **설정 저장**·Esc·바깥 클릭은 변경을 유지합니다. 취소와 전체 초기화는 진행 중인 설정 쓰기 뒤에 처리해 뒤늦은 쓰기가 복원·초기화 값을 덮지 않도록 합니다. 설정창 항목이 늘면 `db/settings.js`의 기본값과 검사 목록에 필드를 추가합니다.
 
 - `landSpacing`: 칸 여백. `"tight"`(꽉 차게)·`"normal"`(1.5배)·`"wide"`(2배) 중 하나이고 기본값은 `"normal"`입니다. 구역 크기 계산에 쓰입니다(`homepage/map/layout.js`).
-- `cityAnimation`: boolean, 기본값 true. `homepage.js`가 설정을 읽어 `traffic.setEnabled`에 전달합니다. false이면 교통 요소만 정지하며 호버·대화상자 페이드는 유지합니다. OS 움직임 줄이기는 이 설정보다 우선합니다.
+- `cityAnimation`: boolean, 기본값 true. `homepage/homepage.js`가 설정을 읽어 `traffic.setEnabled`에 전달합니다. false이면 교통 요소만 정지하며 호버·대화상자 페이드는 유지합니다. OS 움직임 줄이기는 이 설정보다 우선합니다.
 - `openInNewTab`: boolean, 기본값 true. 일반 건물 클릭을 새 탭으로 열고 false이면 현재 탭으로 엽니다. Ctrl/⌘·Shift·가운데 클릭 등 브라우저 기본 동작과 방문 횟수 기록은 유지합니다.
-- `autoSyncBookmarks`: boolean, 기본값 false. true이면 `homepage.js`가 새 탭을 열 때마다 크롬 북마크를 가져오고 크롬에서 지운 북마크를 삭제합니다(지금 동기화와 같은 동작).
+- `autoSyncBookmarks`: boolean, 기본값 false. true이면 `homepage/homepage.js`가 새 탭을 열 때마다 크롬 북마크를 가져오고 크롬에서 지운 북마크를 삭제합니다(지금 동기화와 같은 동작).
 - `googleLauncher`: Google 앱 런처의 **내 즐겨찾기**에 표시할 앱 ID 9개의 배열(순서대로, 중복 없음). ID 목록은 `db/settings.js`의 `GOOGLE_LAUNCHER_APPS`(27개)이고 기본값은 그 앞 9개(계정·검색·지도·Play·뉴스·Gmail·드라이브·Meet·주소록)입니다. 값이 없거나 올바르지 않으면 기본값을 씁니다.
 - `emptySpaceFill`: `{ mode, colorMode, solidColor, gradientStart, gradientEnd, angle, photoDataUrl, tileKind }`. `tileKind`는 타일 종류로 `dirt`(흙, 기본값)·`grass`(잔디)·`water`(물)·`mixed`(섞기)이며, 이 필드가 없는 예전 저장값은 다른 필드를 그대로 두고 `dirt`로 읽습니다. `mode`는 `none`·`color`·`photo`·`tile`이고 기본값은 `tile`, `colorMode`는 `solid`·`gradient`이고 기본값은 `solid`입니다. 설정 창의 네 칸은 단색(`color`+`solid`)·그라데이션(`color`+`gradient`)·타일(`tile`)·사진(`photo`)이며, `none`은 설정 창에서 더 고를 수 없고 이미 저장된 값은 그대로 읽습니다. 색상은 6자리 HEX(기본 단색·시작색 `#d7e9c8`, 끝색 `#b7d6f2`), 방향은 0~360 정수(기본 90), 사진은 JPG/PNG/WEBP의 base64 data URL(기본 빈 문자열)입니다. 업로드 원본의 용량 제한 없이 긴 변 2560px·인코딩 결과 1MiB 이내로 자동 최적화한 뒤 저장합니다(base64 변환 시 약 4/3배). 기존 저장 사진에는 새 용량 제한을 적용하지 않습니다. `homepage/map/background-renderer.js`가 이 설정으로 지도 배경을 그립니다.
 
