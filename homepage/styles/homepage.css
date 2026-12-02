@@ -1172,28 +1172,32 @@ body.building-sorting-active * {
     display: none;
 }
 
-/* Google apps launcher: a floating panel under the apps button, laid out like the launcher on Google's
-   home page. Three columns that scroll: the nine chosen apps, a divider, then the rest. It takes the
-   category panel's place while it is open. */
+/* Google apps launcher (Figma "Google launcher / Default" and "/ Editing"): a floating panel under the
+   apps button, as tall as the screen allows. Its title, then "내 즐겨찾기" with the nine chosen apps on
+   a tinted box; below a divider the rest of the apps scroll on their own, and a chevron at the bottom
+   folds them away. It takes the category panel's place while it is open. */
 .google-launcher {
     position: absolute;
     right: var(--homepage-corner-inset);
     top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
     z-index: 2900;
+    display: flex;
+    flex-direction: column;
     width: var(--category-panel-width);
-    max-height: min(680px, calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4)));
-    padding: var(--space-2) var(--space-1);
-    overflow-x: clip;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    /* Keep the scrollbar's width free on the left too, so both side margins match. */
-    scrollbar-gutter: stable both-edges;
+    height: calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4));
+    /* The favorites box and the dividers are 302px wide, centred in the 332px panel. */
+    padding: calc(26px - var(--window-border-width)) calc(15px - var(--window-border-width)) 0;
+    overflow: hidden;
     border: var(--window-border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-box);
     background: var(--color-base-100);
     color: var(--color-base-content);
     box-shadow: var(--shadow-depth-1);
     font-family: var(--font-family-category);
+}
+/* Folded, the panel shrinks to what is left. */
+.google-launcher.folded:not(.editing) {
+    height: auto;
 }
 #canvas:has(> .google-launcher:not([hidden])) > .category-panel {
     display: none;
@@ -1203,24 +1207,42 @@ body.building-sorting-active * {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2);
 }
-/* "내 즐겨찾기": the nine chosen apps under their title; the rest follow below a divider. */
-.google-favorites {
-    padding: var(--space-3) var(--space-2) var(--space-2);
-}
 .google-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    min-height: calc(var(--space-10) + var(--border-width-emphasis));
+    padding-left: var(--space-2);
+}
+.google-title {
+    margin: 0;
+    font-size: var(--font-size-display);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-lg);
+}
+.google-favorites {
+    flex: none;
+}
+/* "내 즐겨찾기"; while editing, 취소 · hint · 완료 in its place. */
+.google-subheader {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
     min-height: var(--icon-button-size-compact);
-    margin-bottom: var(--space-2);
-    padding: 0 var(--space-2);
+    margin: var(--space-4) 0 var(--space-3);
 }
 .google-heading {
-    margin: 0;
-    font-size: var(--font-size-md);
+    margin: 0 0 0 var(--space-4);
+    font-size: var(--font-size-base);
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-sm);
+}
+.google-favorites .google-grid {
+    padding: var(--space-2);
+    border-radius: var(--radius-field);
+    background: var(--color-base-300);
 }
 .google-edit {
     display: grid;
@@ -1237,30 +1259,72 @@ body.building-sorting-active * {
 .google-edit:focus-visible {
     background: var(--color-base-200);
 }
-/* Editing: 취소 and 완료 take the title's place, with the hint under them. */
-.google-header .settings-action {
+.google-subheader .settings-action {
     flex: none;
+    width: calc(var(--space-12) + var(--space-2));
     height: var(--icon-button-size-compact);
-    padding-block: 0;
+    padding: 0;
     border-radius: var(--radius-pill);
 }
 /* 취소 is a quiet filled pill without an outline; 완료 keeps the primary fill. */
-.google-header .settings-action:not(.settings-action-primary) {
+.google-subheader .settings-action:not(.settings-action-primary) {
     border-color: transparent;
     background: var(--color-base-200);
+    font-weight: var(--font-weight-medium);
 }
 .google-hint {
-    margin: 0 0 var(--space-2);
+    margin: 0;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
     line-height: var(--line-height-sm);
     text-align: center;
 }
-/* A divider under the favorites, then the rest of the apps. */
+/* A divider under the favorites, then the rest of the apps, scrolling on their own. */
 .google-more {
+    flex: 1 1 auto;
+    min-height: 0;
+    /* Rows keep their full height and sit at the top; the list scrolls instead of squeezing them. */
+    grid-auto-rows: max-content;
+    align-content: start;
     margin-top: var(--space-3);
     padding: var(--space-3) var(--space-2) var(--space-2);
+    overflow-x: clip;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    /* Keep the scrollbar's width free on the left too, so both side margins match. */
+    scrollbar-gutter: stable both-edges;
     border-top: var(--border-width) solid var(--color-neutral-500);
+}
+.google-launcher.folded:not(.editing) .google-more {
+    display: none;
+}
+/* The chevron under the list folds it away (pointing up) or brings it back (pointing down). Editing
+   always shows the list, so it has no chevron. */
+.google-fold {
+    flex: none;
+    display: grid;
+    place-items: center;
+    padding: calc(var(--space-2) - var(--border-width)) 0 var(--space-2);
+    border: 0;
+    border-top: var(--border-width) solid var(--color-neutral-500);
+    background: none;
+    cursor: pointer;
+}
+.google-fold-icon {
+    transform: rotate(180deg);
+}
+.google-launcher.folded .google-fold {
+    margin-top: var(--space-3);
+}
+.google-launcher.folded .google-fold-icon {
+    transform: none;
+}
+.google-fold:hover .google-fold-icon,
+.google-fold:focus-visible .google-fold-icon {
+    opacity: 0.7;
+}
+.google-launcher.editing .google-fold {
+    display: none;
 }
 .google-grid a {
     display: flex;
@@ -1280,7 +1344,9 @@ body.building-sorting-active * {
 .google-grid a:focus-visible {
     background: var(--color-base-200);
 }
+/* flex-shrink: the list below has a fixed height, and its rows would otherwise squeeze the name away. */
 .google-grid :where(a > span:last-child) {
+    flex-shrink: 0;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;

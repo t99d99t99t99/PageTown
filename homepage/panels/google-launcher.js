@@ -39,19 +39,26 @@ export function createGoogleLauncher({ load, save, onError }) {
     function mark(target) {
         for (const app of apps) app.classList.toggle("drop-target", app === target);
     }
-    // While an app is dragged near the launcher's top or bottom (within EDGE px, or past it), the list
-    // scrolls that way, faster the closer to the edge: Chrome's own edge scrolling only starts a few
-    // pixels from the edge. dragover keeps firing while the pointer rests, so holding still keeps scrolling.
+    // Only the list below scrolls (the favorites stay in view). While an app is dragged within EDGE px of
+    // that list's top, or near or past its bottom, it scrolls that way, faster the closer to the edge:
+    // Chrome's own edge scrolling only starts a few pixels from the edge. Above the list (over the
+    // favorites) it stays put. dragover keeps firing while the pointer rests, so holding still keeps scrolling.
     const EDGE = 72;
     const MAX_STEP = 12;
     function edgeScroll(event) {
-        const { top, bottom } = section.getBoundingClientRect();
-        const up = top + EDGE - event.clientY;
+        const { top, bottom } = more.getBoundingClientRect();
+        const up = event.clientY >= top ? top + EDGE - event.clientY : 0;
         const down = event.clientY - (bottom - EDGE);
-        const depth = up > 0 ? -Math.min(up, EDGE) : down > 0 ? Math.min(down, EDGE) : 0;
-        if (depth) section.scrollTop += Math.round((depth / EDGE) * MAX_STEP);
+        const depth = up > 0 ? -up : down > 0 ? Math.min(down, EDGE) : 0;
+        if (depth) more.scrollTop += Math.round((depth / EDGE) * MAX_STEP);
     }
 
+    // The chevron folds the list below away and brings it back (not saved: a new tab starts unfolded).
+    $("google-fold").addEventListener("click", (event) => {
+        const folded = section.classList.toggle("folded");
+        event.currentTarget.setAttribute("aria-expanded", String(!folded));
+        event.currentTarget.setAttribute("aria-label", folded ? "추가 앱 펼치기" : "추가 앱 접기");
+    });
     $("google-edit").addEventListener("click", () => setEditing(true));
     $("google-cancel").addEventListener("click", cancel);
     $("google-save").addEventListener("click", async () => {
