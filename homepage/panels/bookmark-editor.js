@@ -1,0 +1,339 @@
+import { buildingPicker } from "../../shared/buildings/building-picker.js";
+import { categorySelect } from "../../shared/category-select.js";
+import { isBookmarkEmoji } from "../../shared/emoji/emoji-data.js";
+import { createEmojiPicker } from "../../shared/emoji/emoji-picker.js";
+import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../../shared/site-icons.js";
+import { bookmarkNameError, categoryError, webUrl } from "../../shared/validation.js";
+import { element } from "../dom.js";
+import { buildingTexture } from "../map/building-rules.js";
+import { assignCategoryColors, colors } from "../map/category-colors.js";
+
+export function createBookmarkEditor({
+    $,
+    bookmarks,
+    categories,
+    toast,
+    render,
+    hideTooltip,
+    setObstructedBuildings,
+    getActiveBookmark,
+    tooltip,
+}) {
+    let editingBookmark;
+    let draftEditCategory = null;
+    let editCategories = [];
+    let initialDesign = null;
+    let editDesignPreview = null;
+    let editIconPreview = null;
+    let editUseEmoji = false;
+    let editEmoji = "😊";
+    function renderEditIcon() {
+        const preview = $("edit-icon-preview");
+        preview.replaceChildren();
+        applyBookmarkIconMode(preview, { ...editingBookmark, useEmoji: editUseEmoji });
+        if (editUseEmoji) {
+            preview.textContent = editEmoji;
+            return;
+        }
+        preview.textContent = "🌐";
+        const src = bookmarkIconUrl({ ...editingBookmark, useEmoji: false });
+        if (!src) return;
+        const image = element("img", "editor-site-icon");
+        image.alt = "";
+        image.hidden = true;
+        image.addEventListener(
+            "load",
+            () => {
+                if (!image.isConnected) return;
+                preview.replaceChildren(image);
+                image.hidden = false;
+            },
+            { once: true },
+        );
+        image.addEventListener("error", () => image.remove(), { once: true });
+        image.src = src;
+        preview.append(image);
+    }
+    function editIconChanges() {
+        const changes = {};
+        if (editUseEmoji !== (editingBookmark.useEmoji === true)) changes.useEmoji = editUseEmoji;
+        if (editEmoji !== editingBookmark.emoji && (editUseEmoji || editingBookmark.emoji !== undefined))
+            changes.emoji = editEmoji;
+        return changes;
+    }
+    function previewEditIcon() {
+        renderEditIcon();
+        if (!editingBookmark || !$("bookmark-editor").open) return;
+        const changes = editIconChanges();
+        editIconPreview = Object.keys(changes).length ? { id: editingBookmark.id, changes } : null;
+        render();
+    }
+    const editEmojiPicker = createEmojiPicker($("edit-emoji-picker"), {
+        onChange(emoji) {
+            editEmoji = emoji;
+            editUseEmoji = true;
+            previewEditIcon();
+        },
+        onUseSiteIcon() {
+            editUseEmoji = false;
+            previewEditIcon();
+        },
+        position(picker, trigger) {
+            // The dialog is scaled with the homepage; convert viewport bounds to its local coordinates.
+            const editor = $("bookmark-editor");
+            const bounds = editor.getBoundingClientRect();
+            const anchor = trigger.getBoundingClientRect();
+            const scaleX = bounds.width / editor.offsetWidth;
+            const scaleY = bounds.height / editor.offsetHeight;
+            picker.style.left = `${Math.max(
+                0,
+                Math.min(
+                    (anchor.left - bounds.left) / scaleX - editor.clientLeft,
+                    editor.clientWidth - picker.offsetWidth,
+                ),
+            )}px`;
+            picker.style.top = `${Math.max(
+                0,
+                Math.min(
+                    (anchor.bottom - bounds.top) / scaleY - editor.clientTop,
+                    editor.clientHeight - picker.offsetHeight,
+                ),
+            )}px`;
+        },
+    });
+    $("edit-icon").addEventListener("click", () => {
+        if (editEmojiPicker.isOpen) editEmojiPicker.close();
+        else editEmojiPicker.open($("edit-icon"), editUseEmoji ? editEmoji : "");
+    });
+    document.querySelector(".editor-content").addEventListener("scroll", () => editEmojiPicker.close());
+    const editDesign = buildingPicker({
+        host: $("edit-designs"),
+        previous: $("edit-previous-design"),
+        next: $("edit-next-design"),
+        onChange(buildingDesign) {
+            if (!editingBookmark || !$("bookmark-editor").open) return;
+            editDesignPreview = buildingDesign === initialDesign ? null : { id: editingBookmark.id, buildingDesign };
+            render();
+        },
+    });
+    // The design strip shows the walls in the color of the chosen category.
+    const paintEditDesign = (id) => {
+        const color = editCategories.find((category) => category.id === id)?.color;
+        if (color) editDesign.setColor(color);
+    };
+    const editSelect = categorySelect($("edit-category"), { onChange: paintEditDesign });
+    function setEditCategoryMode(create) {
+        draftEditCategory = create
+            ? {
+                  id: crypto.randomUUID(),
+                  color: colors.find((color) => !editCategories.some((item) => item.color === color)) ?? colors[0],
+              }
+            : null;
+        $("edit-category").hidden = create;
+        $("edit-new-category").hidden = create;
+        $("edit-new-category-fields").hidden = !create;
+        $("edit-category-label").textContent = create ? "새 카테고리 이름" : "카테고리";
+        $("edit-new-category-error").textContent = "";
+        $("edit-new-category-name").removeAttribute("aria-invalid");
+        if (create) {
+            $("edit-new-category-name").value = "일반";
+            editDesign.setColor(draftEditCategory.color);
+            $("edit-new-category-name").focus();
+            $("edit-new-category-name").select();
+        } else paintEditDesign(editSelect.value);
+    }
+    $("edit-new-category").addEventListener("click", () => setEditCategoryMode(true));
+    $("edit-existing-category").addEventListener("click", () => {
+        setEditCategoryMode(false);
+        editSelect.trigger.focus();
+    });
+    function closeEditor() {
+        editEmojiPicker.close();
+        $("bookmark-editor").close();
+        hideTooltip();
+    }
+    $("cancel-editor").addEventListener("click", closeEditor);
+    let editorBackdropPressed = false;
+    function isEditorBackdrop(event) {
+        const editor = $("bookmark-editor");
+        if (event.target !== editor) return false;
+        const bounds = editor.getBoundingClientRect();
+        return (
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom
+        );
+    }
+    $("bookmark-editor").addEventListener("pointerdown", (event) => {
+        editorBackdropPressed = event.button === 0 && isEditorBackdrop(event);
+    });
+    $("bookmark-editor").addEventListener("pointercancel", () => {
+        editorBackdropPressed = false;
+    });
+    $("bookmark-editor").addEventListener("click", (event) => {
+        const dismiss = editorBackdropPressed && event.button === 0 && isEditorBackdrop(event);
+        editorBackdropPressed = false;
+        if (dismiss && !$("save-editor").disabled) closeEditor();
+    });
+    $("edit-bookmark").addEventListener("click", async () => {
+        const id = getActiveBookmark()?.id;
+        try {
+            editingBookmark = await bookmarks.get(id);
+            if (!editingBookmark) {
+                toast("삭제된 북마크입니다.");
+                hideTooltip();
+                return;
+            }
+            editCategories = assignCategoryColors(await categories.get()).categories;
+            editSelect.setItems(editCategories, editingBookmark.category);
+            setEditCategoryMode(false);
+            // Start from the design the map draws now; bookmarks saved without one get it from their id.
+            const { family, variant } = buildingTexture(0, editingBookmark.id, false, editingBookmark.buildingDesign);
+            editDesign.select(editingBookmark.buildingDesign, { family, variant });
+            initialDesign = editDesign.value;
+            paintEditDesign(editingBookmark.category);
+            $("edit-name").value = editingBookmark.name;
+            $("edit-url").value = editingBookmark.url;
+            editUseEmoji = Boolean(bookmarkEmoji(editingBookmark));
+            editEmoji = isBookmarkEmoji(editingBookmark.emoji) ? editingBookmark.emoji : "😊";
+            renderEditIcon();
+            for (const field of ["edit-name", "edit-url"]) $(field).removeAttribute("aria-invalid");
+            for (const field of ["edit-name-error", "edit-url-error", "edit-status"]) $(field).textContent = "";
+            const left = tooltip.style.left,
+                top = tooltip.style.top;
+            tooltip.hidden = true;
+            setObstructedBuildings();
+            $("bookmark-editor").style.left = left;
+            $("bookmark-editor").style.top = top;
+            // The rest of the map fades further than for the detail card; the building stays sharp.
+            $("world").classList.add("editor-focus");
+            $("bookmark-editor").showModal();
+            const editorHeight = $("bookmark-editor").getBoundingClientRect().height;
+            $("bookmark-editor").style.top =
+                `${Math.max(12, Math.min(Number.parseFloat(top), innerHeight - editorHeight - 12))}px`;
+        } catch (error) {
+            toast("북마크를 불러오지 못했습니다.");
+            console.error(error);
+        }
+    });
+    // Validate changed fields; preserve untouched names and URLs from stored data.
+    const nameChanged = () => $("edit-name").value.trim() !== editingBookmark?.name;
+    const urlChanged = () => $("edit-url").value.trim() !== editingBookmark?.url;
+    function validateEditor() {
+        const nameMessage = nameChanged() ? bookmarkNameError($("edit-name").value) : "";
+        const urlMessage = !urlChanged() || webUrl($("edit-url").value) ? "" : "http 또는 https 주소를 입력해 주세요.";
+        const categoryMessage = draftEditCategory
+            ? categoryError($("edit-new-category-name").value, editCategories)
+            : "";
+        $("edit-new-category-error").textContent = categoryMessage;
+        $("edit-new-category-name").setAttribute("aria-invalid", String(Boolean(categoryMessage)));
+        $("edit-name-error").textContent = nameMessage;
+        $("edit-url-error").textContent = urlMessage;
+        $("edit-name").setAttribute("aria-invalid", String(Boolean(nameMessage)));
+        $("edit-url").setAttribute("aria-invalid", String(Boolean(urlMessage)));
+        return !nameMessage && !urlMessage && !categoryMessage;
+    }
+    $("edit-name").addEventListener("input", validateEditor);
+    $("edit-url").addEventListener("input", validateEditor);
+    $("edit-new-category-name").addEventListener("input", validateEditor);
+    $("edit-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if ($("save-editor").disabled) return;
+        if (!validateEditor()) return;
+        if (!draftEditCategory && !editSelect.value) {
+            $("edit-status").textContent = "카테고리를 선택해 주세요.";
+            editSelect.trigger.focus();
+            return;
+        }
+        $("save-editor").disabled = true;
+        $("cancel-editor").disabled = true;
+        document.querySelector(".editor-content").inert = true;
+        try {
+            if (draftEditCategory) {
+                const latest = await categories.get();
+                const error = categoryError($("edit-new-category-name").value, latest);
+                if (error) throw new Error(error);
+                if (!(await bookmarks.get(editingBookmark.id))) throw new Error("삭제된 북마크입니다.");
+                const created = await categories.add({
+                    ...draftEditCategory,
+                    name: $("edit-new-category-name").value.trim(),
+                    customColor: false,
+                });
+                editCategories = assignCategoryColors(await categories.get()).categories;
+                editSelect.setItems(editCategories, created.id);
+                setEditCategoryMode(false);
+            }
+            if (!(await categories.get(editSelect.value)))
+                throw new Error("카테고리가 삭제되었습니다. 다시 선택해 주세요.");
+            const changes = { category: editSelect.value };
+            if (nameChanged()) changes.name = $("edit-name").value.trim();
+            if (urlChanged()) changes.url = $("edit-url").value.trim();
+            if (editDesign.value !== initialDesign) changes.buildingDesign = editDesign.value;
+            Object.assign(changes, editIconChanges());
+            const result = await bookmarks.edit(editingBookmark.id, changes);
+            if (!result) throw new Error("삭제된 북마크입니다.");
+            closeEditor();
+            toast("북마크를 수정했습니다.");
+        } catch (error) {
+            $("edit-status").textContent = error.message || "저장하지 못했습니다.";
+            console.error(error);
+        } finally {
+            $("save-editor").disabled = false;
+            $("cancel-editor").disabled = false;
+            document.querySelector(".editor-content").inert = false;
+        }
+    });
+    $("bookmark-editor").addEventListener("close", () => {
+        const hadPreview = editDesignPreview !== null || editIconPreview !== null;
+        editDesignPreview = null;
+        editIconPreview = null;
+        editEmojiPicker.close();
+        editingBookmark = null;
+        draftEditCategory = null;
+        $("world").classList.remove("editor-focus");
+        hideTooltip();
+        if (hadPreview) render();
+    });
+    $("bookmark-editor").addEventListener("cancel", async (event) => {
+        if ($("save-editor").disabled) {
+            event.preventDefault();
+            return;
+        }
+        if (editEmojiPicker.isOpen) {
+            event.preventDefault();
+            editEmojiPicker.close(true);
+            return;
+        }
+        if (!editDesignPreview && !editIconPreview) return;
+        event.preventDefault();
+        $("save-editor").disabled = true;
+        $("cancel-editor").disabled = true;
+        document.querySelector(".editor-content").inert = true;
+        try {
+            const changes = editIconChanges();
+            if (editDesignPreview) changes.buildingDesign = editDesignPreview.buildingDesign;
+            const result = await bookmarks.edit(editingBookmark.id, changes);
+            if (!result) throw new Error("삭제된 북마크입니다.");
+            closeEditor();
+        } catch (error) {
+            $("edit-status").textContent = "변경 사항을 저장하지 못했습니다. 다시 시도해 주세요.";
+            console.error(error);
+        } finally {
+            $("save-editor").disabled = false;
+            $("cancel-editor").disabled = false;
+            document.querySelector(".editor-content").inert = false;
+        }
+    });
+    return {
+        get editingBookmark() {
+            return editingBookmark;
+        },
+        get designPreview() {
+            return editDesignPreview;
+        },
+        get iconPreview() {
+            return editIconPreview;
+        },
+    };
+}
