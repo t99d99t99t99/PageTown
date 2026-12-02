@@ -83,22 +83,22 @@ VS Code를 쓰면 Biome 확장을 설치해 저장할 때 자동으로 맞출 �
 ### 건물 호버 카드 구분선
 
 - 디자인 원본: [Figma 건물 상세 모달](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6795-63166)
-- 파일: `assets/ui/bookmark-tooltip-divider.svg`(329×1px). 카드 헤더 아래의 구분선 원본입니다.
+- 파일: `assets/ui/tooltip/bookmark-tooltip-divider.svg`(329×1px). 카드 헤더 아래의 구분선 원본입니다.
 
 ### 카테고리 목록 아이콘
 
 - 디자인 원본: Figma 화면명세(11.19) `Components / Main Map`의 `Icon / Search`, `Main / Reorder Button`, `Main / Category List Item`
-- 파일: `assets/ui/search.svg`(17×17px), `clear-search.svg`(17×17px), `drag-handle-row.svg`(8×3px, 드래그 손잡이의 점 두 개 한 줄 — 세 줄을 2px 간격으로 쌓아 32×32 손잡이를 만듦), `edit.svg`(20×20px), `delete.svg`(18×18px, 빨간 선). 카테고리 아이콘(쌓인 타일 3장)은 `homepage/panels/category-manager.js`가 SVG로 그립니다.
+- 파일: `assets/ui/categories/search.svg`(17×17px), `assets/ui/categories/clear-search.svg`(17×17px), `drag-handle-row.svg`(8×3px, 드래그 손잡이의 점 두 개 한 줄 — 세 줄을 2px 간격으로 쌓아 32×32 손잡이를 만듦), `edit.svg`(20×20px), `delete.svg`(18×18px, 빨간 선). 카테고리 아이콘(쌓인 타일 3장)은 `homepage/panels/category-manager.js`가 SVG로 그립니다.
 
 ### 홈페이지 상단 메뉴와 지도 보기 전환 아이콘
 
 - 디자인 원본: [Figma 시작 화면 명세](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=7052-85830), [지도 보기 전환](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=7050-86838)
-- 파일: `assets/ui/gmail.svg`, `layers-top.svg`, `layers-middle.svg`, `widget.svg`, `google-apps-row.svg`, `map-folded.svg`, `map-window.svg`. 상단 메뉴는 왼쪽부터 Gmail·레이어·위젯·설정·Google 런처 순서입니다.
+- 파일: `assets/ui/navigation/` 아래 Gmail·레이어·위젯·Google 런처·지도 보기 아이콘이 있습니다. 상단 메뉴는 왼쪽부터 Gmail·레이어·위젯·설정·Google 런처 순서입니다.
 
 ### 팝업 건물 선택 화살표
 
 - 디자인 원본: [Figma 팝업](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6142-5889)
-- 파일: `assets/ui/popup-arrow-left.svg`(14×15px), `popup-arrow-right.svg`(14×14px)
+- 파일: `assets/ui/popup/popup-arrow-left.svg`(14×15px), `popup-arrow-right.svg`(14×14px)
 
 ### 확장 프로그램 아이콘
 
@@ -164,7 +164,7 @@ PNG는 바깥 배경과 문이 투명합니다. 16·32px은 파란 집 한 채, 
 - 지금 동기화: 누르면 즉시 같은 동기화를 하며 설정 취소로 가져온 북마크를 되돌리지는 않습니다.
 - 전체 데이터 초기화: 휴지통 버튼을 누르면 확인 창이 열리고, 확인 창의 **초기화하기**를 눌러야 북마크·카테고리·지도 배치·설정을 지웁니다. 빈 도시와 기본 카테고리 하나로 시작하며 시연 데이터가 다시 생기지 않습니다. 크롬 원본 북마크는 지우지 않습니다.
 
-설정 아이콘 `assets/ui/settings*.svg` 11개는 Figma 설정 창 명세([기존](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6441-8272), [USER-MAIN-OPTIONS](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6795-63532): 닫기·설명·휴지통·말풍선 꼬리 4개)에서 가져왔습니다. 우상단 메뉴에서 설정은 위젯과 Google 런처 사이에 둡니다.
+설정 아이콘 `assets/ui/settings/`의 SVG 11개는 Figma 설정 창 명세([기존](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6441-8272), [USER-MAIN-OPTIONS](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6795-63532): 닫기·설명·휴지통·말풍선 꼬리 4개)에서 가져왔습니다. 우상단 메뉴에서 설정은 위젯과 Google 런처 사이에 둡니다.
 
 ### 디버그 옵션
 
@@ -201,7 +201,7 @@ UI 아이콘(NEW 말풍선 꼬리 포함)의 디자인 원본은 위 Figma 화�
 
 북마크 수정 창의 **＋ 새 카테고리 만들기**에서 이름을 입력하면 **수정하기**를 누를 때 카테고리를 생성하고 해당 북마크를 옮깁니다. **기존 카테고리 선택**으로 돌아가거나 **취소하기**로 닫으면 새 카테고리는 만들지 않습니다. 입력 중인 페이지 이름·URL·아이콘·건물 디자인은 카테고리 입력 모드를 바꿔도 유지됩니다. 이 기능은 웹 미리보기에서도 동작합니다.
 
-`assets/ui/emoji-*.svg` 11개는 [Figma 팝업·이모지 선택기 명세](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6723-62151)의 분류·검색·화살표 아이콘입니다.
+`assets/ui/emoji/emoji-*.svg` 11개는 [Figma 팝업·이모지 선택기 명세](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6723-62151)의 분류·검색·화살표 아이콘입니다.
 
 ### Google 서비스 아이콘 출처
 

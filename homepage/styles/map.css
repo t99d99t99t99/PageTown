@@ -1,0 +1,401 @@
+/* City map */
+#city {
+    position: absolute;
+    inset: 0;
+}
+#world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    /* Pressing and moving on a building must pick it up, not select label text. */
+    user-select: none;
+}
+#world.animated {
+    transition: transform 0.35s ease;
+}
+#world.camera-controlled {
+    transition: none;
+}
+#world.camera-controlled.camera-zooming {
+    transition: transform 0.16s ease-out;
+}
+#city.camera-pannable {
+    cursor: grab;
+}
+#city.land-movable {
+    cursor: grab; /* bare land: hold to pick the whole land up (area-drag.js) */
+}
+/* Pressed land rises while the hold runs; slow at first, so a plain click barely shows it. */
+.land-arming {
+    translate: 0 -4px;
+    transition: translate 0.25s ease-in;
+}
+#city.camera-panning {
+    cursor: grabbing;
+}
+.tile {
+    max-width: none;
+    position: absolute;
+    width: 128px;
+    height: 64px;
+    pointer-events: none;
+    image-rendering: pixelated;
+}
+.category-grass-tile {
+    position: absolute;
+    width: 128px;
+    height: 64px;
+    pointer-events: none;
+    isolation: isolate;
+}
+.category-grass-tile img,
+.category-grass-tint,
+.category-grass-light {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.category-grass-tile img {
+    image-rendering: pixelated;
+}
+.category-grass-tint,
+.category-grass-light {
+    -webkit-mask-image: url("../../assets/Isometric%20City/Roads%20and%20Grounds/tile_ground_grass.png");
+    mask-image: url("../../assets/Isometric%20City/Roads%20and%20Grounds/tile_ground_grass.png");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+}
+.category-grass-tint {
+    z-index: 1;
+    background: var(--grass-color);
+    mix-blend-mode: color;
+}
+.category-grass-light {
+    z-index: 2;
+    background: var(--grass-light-color);
+    mix-blend-mode: var(--grass-light-mode);
+    opacity: var(--grass-light-opacity);
+}
+.zone {
+    position: absolute;
+    z-index: 1;
+}
+.zone svg {
+    overflow: visible;
+    display: block;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-hover) ease-out;
+}
+.zone polygon {
+    fill-opacity: 0.45;
+}
+.zone:hover svg,
+.zone.active svg,
+.zone:focus-within svg {
+    opacity: 1;
+}
+/* How much the rest of the map fades and the hovered building lifts while its details are open. */
+#world {
+    --focus-fade-opacity: 0.8;
+    --focus-fade-blur: 0.5px;
+    --hover-grow: 1.05;
+    --hover-rise: 3px;
+    --hover-lift: translateY(calc(-1 * var(--hover-rise))) scale(var(--hover-grow));
+    --hover-duration: var(--duration-hover);
+}
+/* While a building's details are open one veil covers the whole map
+   and fades and blurs what lies under it; emphasized buildings rise above it. One element changes
+   instead of every tile, prop and building, which kept hovering smooth on large maps.
+   Depth: map items 1000 + x + y < veil 1300 < emphasized items (depth + 400) < focused 1999. */
+#focus-veil {
+    position: absolute;
+    left: -50000px;
+    top: -50000px;
+    width: 100000px;
+    height: 100000px;
+    z-index: 1300;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    background: color-mix(in srgb, var(--color-base-100) calc((1 - var(--focus-fade-opacity)) * 100%), transparent);
+    backdrop-filter: blur(var(--focus-fade-blur));
+    transition:
+        opacity var(--duration-popup-out) ease-in,
+        visibility 0s linear var(--duration-popup-out);
+}
+.detail-focus #focus-veil {
+    opacity: 1;
+    visibility: visible;
+    transition:
+        opacity var(--duration-popup-in) ease-out,
+        visibility 0s;
+}
+/* USER-MAIN-CATEGORY-007 uses opacity only; the wasteland canvas stays at 100%. */
+#world.category-focus {
+    --category-building-opacity: 0.4;
+    --category-map-opacity: 0.6;
+    --hover-grow: 1;
+    --hover-rise: 0px;
+}
+.category-focus #focus-veil {
+    opacity: 0;
+    visibility: hidden;
+    backdrop-filter: none;
+    transition: none;
+}
+.category-focus .building:not(.emphasized-building),
+.category-focus .building-icon:not(.emphasized-icon) {
+    opacity: var(--category-building-opacity);
+}
+.category-focus #ground > .tile,
+.category-focus #ground > .category-grass-tile,
+:where(.category-focus) .decoration,
+:where(.category-focus) .category-picket,
+.category-focus #traffic {
+    opacity: var(--category-map-opacity);
+}
+.category-focus .zone svg {
+    opacity: 0;
+}
+
+/* City life on the roads (homepage/traffic.js). Drawn at native pixel size; never takes the pointer. */
+.traffic-pedestrian,
+.traffic-car,
+.traffic-helicopter {
+    position: absolute;
+    /* traffic.js moves them with transform only (no layout work per frame). */
+    left: 0;
+    top: 0;
+    will-change: transform;
+    max-width: none;
+    pointer-events: none;
+    image-rendering: pixelated;
+    /* Fade in/out with a transition, not an animation: traffic.js re-inserts elements to keep depth
+       order, which would restart an animation (flicker) but does not replay a transition. */
+    transition: opacity 0.6s ease;
+}
+/* Traffic lights: the centre of the pole's base (x 5, y 38 of the sprite; the shadow runs below it) sits on the point. */
+.traffic-light {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+    image-rendering: pixelated;
+    transform: translate(-5px, -38px);
+}
+.traffic-car.leaving {
+    opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+    .traffic-pedestrian,
+    .traffic-car,
+    .traffic-helicopter {
+        transition: none;
+    }
+}
+
+/* Buildings */
+.building {
+    position: absolute;
+    width: 128px;
+    transform: translate(-50%, -100%);
+    z-index: 2;
+    /* Only the silhouette (.building-hit-area) takes the pointer, so overlapped buildings stay clickable. */
+    pointer-events: none;
+}
+/* Draw each asset at its own pixel size; a few are 129–132px wide and would blur if fitted to 128px. */
+.building-link {
+    display: block;
+    width: max-content;
+    position: relative;
+    pointer-events: none;
+    isolation: isolate;
+}
+.building-link:hover,
+.building-link:focus-visible {
+    text-decoration: none;
+}
+.building-image {
+    display: block;
+    width: auto;
+    max-width: none;
+    height: auto;
+    pointer-events: none;
+    image-rendering: pixelated;
+    transition:
+        transform var(--hover-duration) ease-out,
+        filter var(--hover-duration) ease-out;
+    transform-origin: bottom center;
+}
+.building-hit-area {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transition: transform var(--hover-duration) ease-out;
+}
+:where(#city.camera-panning) .building-hit-area,
+.building.popup-obstructed .building-hit-area {
+    /* biome-ignore lint/complexity/noImportantStyles: popup crossing and camera panning override the shared hit shape. */
+    pointer-events: none !important;
+}
+.building-wall-tint,
+.building-wall-light {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: transform var(--hover-duration) ease-out;
+    transform-origin: bottom center;
+    mask-image: var(--wall-mask);
+    -webkit-mask-image: var(--wall-mask);
+    mask-size: 100% 100%;
+    -webkit-mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+.building-wall-tint {
+    background: var(--wall-color);
+    mix-blend-mode: color;
+}
+.building-wall-light {
+    background: var(--light-color);
+    mix-blend-mode: var(--light-mode);
+    opacity: var(--light-opacity);
+}
+/* Trees, flowers and rocks on empty land cells, standing on their grid point. */
+.decoration {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+    image-rendering: pixelated;
+    /* Feet on the grid point; a mirrored fence runs along the other grid axis. */
+    transform: translate(-50%, calc(-1 * var(--decoration-anchor, 92%))) scaleX(var(--decoration-flip, 1));
+}
+/* Category name sign in the picket cell: a board on a post, standing on the cell centre.
+   Wood and outline colours match the asset pack's props; only this map uses them. */
+.category-picket {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform: translate(-50%, -100%);
+    cursor: grab; /* dragged to another empty cell of its land (picket-drag.js) */
+    touch-action: none;
+    user-select: none;
+}
+.category-picket-board {
+    max-width: 96px;
+    padding: 1px 6px 2px;
+    border: var(--border-width-emphasis) solid #2b1d12;
+    border-top: 4px solid var(--zone-color);
+    border-radius: 3px;
+    background: #b97f49;
+    box-shadow: inset 0 -2px 0 #8a5a2e;
+    color: var(--color-surface-raised);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-xs);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.category-picket-post {
+    width: 6px;
+    height: 14px;
+    border: var(--border-width-emphasis) solid #2b1d12;
+    border-top: 0;
+    background: #8a5a2e;
+}
+.detail-focus:not(.category-focus) .building.emphasized-building {
+    /* biome-ignore lint/complexity/noImportantStyles: lift above the focus veil, over the per-cell inline depth. */
+    z-index: calc(var(--depth) + 400) !important;
+}
+.building.focused-building,
+.detail-focus .building.focused-building.emphasized-building {
+    /* biome-ignore lint/complexity/noImportantStyles: selected building must be above per-cell inline depth. */
+    z-index: 1999 !important;
+}
+.building.emphasized-building .building-image,
+.building.emphasized-building .building-wall-tint,
+.building.emphasized-building .building-wall-light {
+    transform: var(--hover-lift);
+}
+/* Keep this order: the hover outline replaces the NEW outline on the same building. */
+.building.is-new .building-image {
+    filter: drop-shadow(2px 0 0 var(--color-accent-blue)) drop-shadow(-2px 0 0 var(--color-accent-blue))
+        drop-shadow(0 -2px 0 var(--color-accent-blue));
+}
+.building-link:hover .building-image,
+.building-link:focus-visible .building-image,
+.building.focused-building .building-image {
+    filter: drop-shadow(2px 0 0 var(--color-error)) drop-shadow(-2px 0 0 var(--color-error))
+        drop-shadow(0 2px 0 var(--color-error)) drop-shadow(0 -2px 0 var(--color-error));
+}
+.new-badge {
+    position: absolute;
+    top: -34px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 54px;
+    height: 26px;
+    padding: 3px 0;
+    border: var(--border) solid var(--color-base-content);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-semibold);
+    text-align: center;
+    box-shadow: var(--shadow-card);
+}
+.new-badge::after {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 23px;
+    width: 12px;
+    height: 8px;
+    background: url("../../assets/ui/tooltip/new-bubble-tail.svg") center / 12px 8px no-repeat;
+}
+#building-labels {
+    position: absolute;
+    inset: 0;
+    z-index: 2000;
+    pointer-events: none;
+}
+.building-icon {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    display: flex;
+    width: 24px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-1);
+    border: 1px solid #8cb8a9;
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: #35514e;
+    font-size: var(--font-size-md);
+    line-height: 1;
+    pointer-events: none;
+}
+.building-site-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+.building-icon-fallback {
+    display: block;
+}
+#map-status {
+    position: absolute;
+    top: 180px;
+    left: 80px;
+    font-size: 16px;
+}

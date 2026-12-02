@@ -1,0 +1,285 @@
+/* Google apps launcher (Figma "Google launcher / Default" and "/ Editing"): a floating panel under the
+   apps button, as tall as the screen allows. Its title, then "내 즐겨찾기" with the nine chosen apps on
+   a tinted box; below a divider the rest of the apps scroll on their own, and a chevron at the bottom
+   folds them away. It takes the category panel's place while it is open. */
+.google-launcher {
+    position: absolute;
+    right: var(--homepage-corner-inset);
+    top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+    z-index: 2900;
+    display: flex;
+    flex-direction: column;
+    width: var(--category-panel-width);
+    height: calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4));
+    /* The favorites box and the dividers are 302px wide, centred in the 332px panel. */
+    padding: calc(26px - var(--window-border-width)) calc(15px - var(--window-border-width)) 0;
+    overflow: hidden;
+    border: var(--window-border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    box-shadow: var(--shadow-depth-1);
+    font-family: var(--font-family-category);
+}
+/* Folded, the panel shrinks to what is left. */
+.google-launcher.folded:not(.editing) {
+    height: auto;
+}
+.widget-panel {
+    position: absolute;
+    top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+    right: var(--homepage-corner-inset);
+    z-index: 2900;
+    display: grid;
+    place-items: center;
+    width: var(--category-panel-width);
+    min-height: 160px;
+    border: var(--window-border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    box-shadow: var(--shadow-depth-1);
+    font-family: var(--font-family-category);
+}
+.widget-panel p {
+    margin: 0;
+    font-size: var(--font-size-md);
+}
+.google-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+.google-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    min-height: calc(var(--space-10) + var(--border-width-emphasis));
+    padding-left: var(--space-2);
+}
+.google-title {
+    margin: 0;
+    font-size: var(--font-size-display);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-lg);
+}
+.google-favorites {
+    flex: none;
+}
+/* "내 즐겨찾기"; while editing, 취소 · hint · 완료 in its place. */
+.google-subheader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--icon-button-size-compact);
+    margin: var(--space-4) 0 var(--space-3);
+}
+.google-heading {
+    margin: 0 0 0 var(--space-4);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-sm);
+}
+.google-favorites .google-grid {
+    padding: var(--space-2);
+    border-radius: var(--radius-field);
+    background: var(--color-base-300);
+}
+.google-edit {
+    display: grid;
+    place-items: center;
+    width: var(--space-12);
+    height: var(--icon-button-size-compact);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    cursor: pointer;
+}
+.google-edit:hover,
+.google-edit:focus-visible {
+    background: var(--color-base-200);
+}
+.google-subheader .settings-action {
+    flex: none;
+    width: calc(var(--space-12) + var(--space-2));
+    height: var(--icon-button-size-compact);
+    padding: 0;
+    border-radius: var(--radius-pill);
+}
+/* 취소 is a quiet filled pill without an outline; 완료 keeps the primary fill. */
+.google-subheader .settings-action:not(.settings-action-primary) {
+    border-color: transparent;
+    background: var(--color-base-200);
+    font-weight: var(--font-weight-medium);
+}
+.google-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    text-align: center;
+}
+/* A divider under the favorites, then the rest of the apps, scrolling on their own. */
+.google-more {
+    flex: 1 1 auto;
+    min-height: 0;
+    /* Rows keep their full height and sit at the top; the list scrolls instead of squeezing them. */
+    grid-auto-rows: max-content;
+    align-content: start;
+    margin-top: var(--space-3);
+    padding: var(--space-3) var(--space-2) var(--space-2);
+    overflow-x: clip;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    /* Keep the scrollbar's width free on the left too, so both side margins match. */
+    scrollbar-gutter: stable both-edges;
+    border-top: var(--border-width) solid var(--color-neutral-500);
+}
+.google-launcher.folded:not(.editing) .google-more {
+    display: none;
+}
+/* The chevron under the list folds it away (pointing up) or brings it back (pointing down). Editing
+   always shows the list, so it has no chevron. */
+.google-fold {
+    flex: none;
+    display: grid;
+    place-items: center;
+    padding: calc(var(--space-2) - var(--border-width)) 0 var(--space-2);
+    border: 0;
+    border-top: var(--border-width) solid var(--color-neutral-500);
+    background: none;
+    cursor: pointer;
+}
+.google-fold-icon {
+    transform: rotate(180deg);
+}
+.google-launcher.folded .google-fold {
+    margin-top: var(--space-3);
+}
+.google-launcher.folded .google-fold-icon {
+    transform: none;
+}
+.google-fold:hover .google-fold-icon,
+.google-fold:focus-visible .google-fold-icon {
+    opacity: 0.7;
+}
+.google-launcher.editing .google-fold {
+    display: none;
+}
+.google-grid a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: var(--space-20);
+    min-width: 0;
+    padding: var(--space-2) var(--space-1);
+    border-radius: var(--radius-box);
+    text-decoration: none;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-sm);
+}
+.google-grid a:hover,
+.google-grid a:focus-visible {
+    background: var(--color-base-200);
+}
+/* flex-shrink: the list below has a fixed height, and its rows would otherwise squeeze the name away. */
+.google-grid :where(a > span:last-child) {
+    flex-shrink: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.google-service-icon {
+    display: block;
+    width: var(--space-12);
+    height: var(--space-12);
+    object-fit: contain;
+    flex-shrink: 0;
+}
+/* The app another one is being dragged onto: they trade places (google-launcher.js). */
+.google-grid a.drop-target {
+    outline: 2px solid var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+/* The app being dragged: its place stays as a faded, dashed slot until it is dropped. */
+.google-grid a.dragging {
+    outline: 2px dashed var(--color-neutral-500);
+    outline-offset: -2px;
+    opacity: 0.4;
+}
+.google-launcher.editing a {
+    cursor: grab;
+}
+/* While editing, the apps wiggle (like the launcher on Google's home page) to show they can be moved.
+   Neighbours start at different points of the swing so the grid does not move as one block. */
+.google-launcher.editing a:not(.dragging) {
+    animation: launcher-wiggle 0.14s ease-in-out infinite alternate;
+}
+.google-launcher.editing a:nth-child(2n) {
+    animation-delay: -0.07s;
+}
+.google-launcher.editing a:nth-child(3n) {
+    animation-delay: -0.04s;
+}
+@keyframes launcher-wiggle {
+    from {
+        transform: rotate(-3deg);
+    }
+    to {
+        transform: rotate(3deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .google-launcher.editing a:not(.dragging) {
+        animation: none;
+    }
+}
+.account-avatar {
+    position: relative;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--color-base-200);
+}
+#google-account-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.account-fallback {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: var(--font-size-xl);
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+}
+.account-fallback:empty::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-text-muted);
+}
+.account-fallback:empty::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    width: 32px;
+    height: 18px;
+    border-radius: 18px 18px 8px 8px;
+    background: var(--color-text-muted);
+}
+
+/* Position the shared picker in the scaled homepage canvas. */
+#category-color-picker {
+    position: absolute;
+}

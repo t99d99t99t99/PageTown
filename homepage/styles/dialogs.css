@@ -1,0 +1,535 @@
+/* Bookmark detail card */
+.bookmark-tooltip {
+    --building-popup-gap: var(--space-4);
+    position: fixed;
+    z-index: 3000;
+    width: var(--tooltip-width);
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    overflow: visible;
+    overscroll-behavior: contain;
+    border: var(--window-border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    box-shadow: var(--shadow-tooltip);
+    scale: var(--homepage-scale);
+    transform-origin: top left;
+}
+#bookmark-hover-bridge {
+    pointer-events: none;
+    position: fixed;
+    z-index: 2999;
+}
+.tooltip-heading {
+    display: flex;
+    align-items: center;
+    min-height: var(--popup-header-height);
+    gap: var(--space-3);
+}
+.tooltip-icon-alignment {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--popup-header-icon-size);
+    height: var(--popup-header-height);
+    padding-block: var(--space-1);
+}
+/* The icon is dynamic bookmark data; its round plate keeps the recorded favicon mode. */
+.tooltip-site-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: var(--icon-size-large);
+    height: var(--icon-size-large);
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-200);
+    font-size: var(--font-size-base);
+    line-height: 1;
+}
+.tooltip-site-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.tooltip-heading h2 {
+    display: -webkit-box;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: var(--color-base-content);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-md);
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+#tooltip-category {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    height: var(--icon-size-large);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--zone-color);
+    color: var(--color-base-content);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-xs);
+    overflow: hidden;
+    white-space: nowrap;
+}
+.tooltip-divider {
+    display: flex;
+    align-items: center;
+    height: 1.2346px;
+}
+.tooltip-divider-image {
+    display: block;
+    transform: rotate(0.215deg);
+}
+.tooltip-memo-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+.memo-heading {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-sm);
+}
+#tooltip-memo {
+    display: block;
+    width: 100%;
+    min-height: var(--popup-textarea-height);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-sm);
+    resize: none;
+}
+#tooltip-memo:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+}
+#tooltip-memo::placeholder {
+    color: var(--color-text-muted);
+}
+.tooltip-bottom {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--line-height-sm);
+}
+.tooltip-link-field {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    height: var(--line-height-sm);
+    padding-left: var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-200);
+}
+#preview-domain {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tooltip-bottom button {
+    flex-shrink: 0;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    border-radius: var(--radius-field);
+    color: var(--color-base-content);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-xs);
+    white-space: nowrap;
+}
+.tooltip-bottom button:hover {
+    background: var(--color-base-200);
+}
+#copy-link {
+    width: var(--space-16);
+    height: var(--line-height-sm);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-300);
+    color: var(--color-secondary);
+}
+#copy-link:hover {
+    background: var(--color-base-200);
+}
+#delete-bookmark {
+    color: var(--color-error);
+}
+
+/* Dialogs */
+.app-dialog {
+    position: fixed;
+    margin: auto;
+    max-width: calc(100vw - var(--space-6) - var(--space-6));
+    padding: var(--space-8);
+    border: var(--window-border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    box-shadow: var(--shadow-panel);
+    scale: var(--homepage-scale);
+}
+.app-dialog::backdrop {
+    background: var(--color-backdrop);
+}
+/* Dialogs and their backdrop fade like the popups in style.css, a little slower. overlay and
+   display stay until the fade-out ends so close() can fade too. */
+.app-dialog,
+.app-dialog::backdrop {
+    opacity: 0;
+    transition:
+        opacity var(--duration-dialog-out) ease-in,
+        overlay var(--duration-dialog-out) allow-discrete,
+        display var(--duration-dialog-out) allow-discrete;
+}
+.app-dialog[open],
+.app-dialog[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--duration-dialog-in);
+    transition-timing-function: ease-out;
+}
+@starting-style {
+    .app-dialog[open],
+    .app-dialog[open]::backdrop {
+        opacity: 0;
+    }
+}
+.bookmark-editor {
+    /* USER-MAIN-EDIT instance height, including its 1.5px border. */
+    --edit-modal-height: 659px;
+    width: var(--popup-width);
+    height: var(--edit-modal-height);
+    max-height: none;
+    margin: 0;
+    inset: auto;
+    padding: 0;
+    box-shadow: var(--shadow-card);
+    transform-origin: top left;
+}
+.bookmark-editor::backdrop {
+    background: transparent;
+}
+.bookmark-editor form {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+}
+/* Same header and field rhythm as the save popup (Figma USER-MAIN-EDIT). */
+.editor-content {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--popup-padding-block-start) var(--popup-padding-inline) 0;
+    overflow-y: auto;
+}
+.editor-heading {
+    display: flex;
+    min-width: 0;
+    height: var(--popup-header-height);
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--popup-header-gap);
+}
+.editor-logo {
+    display: grid;
+    width: var(--popup-header-icon-size);
+    height: var(--popup-header-icon-size);
+    flex: 0 0 var(--popup-header-icon-size);
+    place-items: center;
+    border-radius: var(--radius-selector);
+    background: var(--color-base-300);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-md);
+}
+.editor-heading h2 {
+    margin: 0;
+    color: var(--color-base-content);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-md);
+}
+.editor-divider {
+    flex: 0 0 var(--border-width);
+    margin-top: calc(var(--space-3) - var(--space-4));
+    background: var(--color-neutral-500);
+}
+.editor-content .field-error:empty {
+    display: none;
+}
+/* While the editor is open the rest of the map fades to 45% with a 1px blur (the veil, see #focus-veil). */
+#world.editor-focus {
+    --focus-fade-opacity: 0.45;
+    --focus-fade-blur: 1px;
+}
+.form-group {
+    display: grid;
+    gap: var(--space-2);
+}
+.form-group .field-label,
+.form-group .field-error {
+    margin: 0;
+}
+.bookmark-editor .field-label {
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-sm);
+}
+.bookmark-editor .form-group {
+    flex-shrink: 0;
+    min-height: var(--popup-page-field-height);
+    align-content: start;
+    gap: var(--popup-field-gap);
+}
+.bookmark-editor .form-group:has(#edit-category) {
+    /* Preserve the category selector's 92px slot before the design strip. */
+    min-height: calc(var(--popup-page-field-height) + var(--space-6));
+}
+.editor-category-group {
+    position: relative;
+}
+.editor-category-action {
+    justify-self: start;
+    min-height: var(--line-height-sm);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-neutral-500);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-sm);
+    text-align: left;
+}
+#edit-new-category {
+    position: absolute;
+    left: var(--popup-category-text-offset);
+    top: calc(var(--line-height-sm) + var(--popup-field-gap) + var(--popup-control-height) + var(--space-3));
+}
+#edit-new-category-fields {
+    display: grid;
+    gap: var(--popup-field-gap);
+    min-width: 0;
+}
+#edit-existing-category {
+    margin-top: var(--popup-category-action-gap);
+    margin-left: var(--popup-category-text-offset);
+}
+.bookmark-editor .form-actions {
+    height: var(--action-footer-height);
+    flex: 0 0 var(--action-footer-height);
+    min-height: var(--action-footer-height);
+    margin-top: auto;
+    align-items: center;
+    padding: 0 var(--action-footer-padding-inline);
+    gap: var(--space-6);
+    border-top: var(--border-width) solid var(--color-neutral-500);
+}
+.bookmark-editor .field {
+    min-height: var(--popup-control-height);
+    height: var(--popup-control-height);
+    padding-inline: var(--popup-field-padding-inline);
+    border: var(--border-width) solid var(--color-neutral-500);
+    background-color: var(--color-base-100);
+    color: var(--color-base-content);
+    font-weight: var(--font-weight-regular);
+    box-shadow: none;
+}
+.bookmark-editor .category-select-trigger {
+    padding-right: var(--space-10);
+}
+.bookmark-editor .field::placeholder {
+    color: var(--color-base-content);
+    opacity: 1;
+}
+.bookmark-editor .field:focus {
+    border-color: var(--color-primary);
+}
+.bookmark-editor .field[aria-invalid="true"] {
+    border-color: var(--color-error);
+}
+.bookmark-editor .action {
+    width: var(--popup-action-width);
+    min-width: var(--popup-action-width);
+    flex: 0 0 var(--popup-action-width);
+    border: var(--border-width) solid var(--color-neutral-500);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-sm);
+    box-shadow: var(--shadow-depth-1);
+}
+.bookmark-editor .action-primary {
+    border: var(--window-border-width) solid var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    font-weight: var(--font-weight-bold);
+}
+.category-delete {
+    width: var(--confirmation-dialog-width);
+    height: var(--confirmation-dialog-height);
+    padding: var(--confirmation-dialog-padding-block-start) var(--confirmation-dialog-padding-inline)
+        var(--confirmation-dialog-padding-block-end);
+    overflow: hidden;
+    text-align: center;
+    box-shadow: var(--shadow-dialog);
+}
+.category-delete[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--confirmation-dialog-gap);
+}
+.category-delete h2 {
+    display: flex;
+    width: 100%;
+    height: 36px;
+    flex: 0 0 36px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-md);
+    font-weight: var(--font-weight-semibold);
+}
+.category-delete > p:not(.field-error) {
+    width: 100%;
+    height: 42px;
+    flex: 0 0 42px;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-md);
+    margin: 0;
+}
+.category-delete .form-actions {
+    width: 100%;
+    height: var(--popup-control-height);
+    min-height: var(--popup-control-height);
+    margin-top: 0;
+    gap: var(--space-6);
+}
+.category-delete .action {
+    width: var(--popup-action-width);
+    min-width: var(--popup-action-width);
+    min-height: var(--popup-control-height);
+    flex: 0 0 var(--popup-action-width);
+    font-size: var(--font-size-base);
+}
+
+.category-panel::-webkit-scrollbar-thumb,
+.category-list::-webkit-scrollbar-thumb,
+.bookmark-tooltip::-webkit-scrollbar-thumb,
+.category-options::-webkit-scrollbar-thumb {
+    border-radius: var(--scrollbar-radius);
+}
+#delete-status:empty,
+#bookmark-delete-status:empty {
+    display: none;
+}
+#delete-status:not(:empty),
+#bookmark-delete-status:not(:empty) {
+    margin-top: var(--space-3);
+    font-size: var(--font-size-xs);
+}
+
+/* Toast */
+.app-toast {
+    position: fixed;
+    z-index: 5000;
+    bottom: var(--space-7);
+    right: 0;
+    left: 0;
+    width: max-content;
+    max-width: calc(100vw - var(--space-8));
+    margin: 0 auto;
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-field);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    box-shadow: var(--shadow-card);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-sm);
+    text-align: center;
+    scale: var(--homepage-scale);
+    transform-origin: center bottom;
+}
+.toast-action {
+    margin-left: var(--space-4);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--font-weight-bold);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.app-toast.toast-subtle {
+    bottom: var(--space-6);
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-width) solid var(--color-base-200);
+    border-radius: var(--radius-field);
+    background: color-mix(in srgb, var(--color-base-100) 94%, transparent);
+    color: var(--color-text-muted);
+    box-shadow: var(--shadow-control);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-xs);
+    font-weight: var(--font-weight-regular);
+}
+/* A message with a button (되돌리기) is a little larger than a passing notice. */
+.app-toast.toast-with-action {
+    padding: var(--space-3) var(--space-5);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #world.animated,
+    #world.camera-controlled.camera-zooming,
+    .zone svg,
+    #ground,
+    #zones,
+    .building,
+    .building-image,
+    .building-hit-area,
+    .building-wall-tint,
+    .building-wall-light,
+    .decoration,
+    .category-picket,
+    #focus-veil,
+    .app-dialog,
+    .app-dialog::backdrop {
+        transition: none;
+    }
+}

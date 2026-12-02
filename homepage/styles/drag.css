@@ -1,0 +1,309 @@
+/* Building drag and drop (homepage/building-drag.js) */
+body.building-dragging,
+body.building-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+/* Zone outlines follow hovered buildings; while dragging they would flicker under the pointer. */
+body.building-dragging .zone svg {
+    opacity: 0;
+}
+.building.drag-source {
+    opacity: 0.3;
+}
+.building.drag-ghost {
+    pointer-events: none;
+    opacity: 0.9;
+    filter: drop-shadow(0 10px 6px rgb(0 0 0 / 30%));
+}
+.building.drag-ghost .building-image,
+.building.drag-ghost .building-wall-tint,
+.building.drag-ghost .building-wall-light {
+    transform: translateY(-10px);
+}
+.building.drag-ghost.drag-invalid {
+    opacity: 0.55;
+    filter: grayscale(1);
+}
+.drop-marker {
+    position: absolute;
+    width: 128px;
+    height: 64px;
+    pointer-events: none;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    background: var(--marker-color);
+    opacity: 0.7;
+    z-index: 2;
+}
+/* Picket drag (homepage/picket-drag.js): the same look as a dragged building. */
+body.picket-dragging,
+body.picket-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+body.picket-dragging .zone svg {
+    opacity: 0;
+}
+.category-picket.picket-source {
+    opacity: 0.3;
+}
+.category-picket.picket-ghost {
+    pointer-events: none;
+    opacity: 0.9;
+    filter: drop-shadow(0 10px 6px rgb(0 0 0 / 30%));
+}
+.category-picket.picket-ghost.drag-invalid {
+    opacity: 0.55;
+    filter: grayscale(1);
+}
+/* Land drag (homepage/area-drag.js): a see-through copy of the land is carried over the map. */
+body.land-dragging,
+body.land-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+/* People and cars would walk over the lands sliding around; they come back after the drop. */
+body.land-dragging .zone svg,
+body.land-dragging #traffic {
+    opacity: 0;
+}
+/* The land left behind while its copy is carried; hidden where the preview draws it under the copy. */
+.land-source {
+    opacity: 0.3;
+}
+.land-hidden {
+    opacity: 0;
+}
+/* The carried copy of a land and its road ring, above the whole map. */
+.land-copy {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2100;
+    pointer-events: none;
+    /* See-through enough to show the aimed spot's outline underneath. */
+    opacity: 0.55;
+    will-change: transform;
+    transition:
+        opacity 0.15s ease,
+        filter 0.15s ease,
+        translate 0.15s ease;
+}
+/* The road ring's tiles cut down to the sidewalk along the land (clip-path set in area-drag.js). */
+.land-copy-sidewalk {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+.land-copy .building-icon {
+    z-index: 9999;
+}
+/* Picked up: raised a little with a shadow, like a lifted building. */
+.land-copy.lifted {
+    translate: 0 -8px;
+    filter: drop-shadow(0 12px 8px rgb(0 0 0 / 25%));
+}
+/* Where the carried land is aimed: its outline in the category colour, sliding between spots. */
+.land-footprint {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    z-index: 2050;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+        transform 0.12s ease-out,
+        opacity 0.12s ease;
+}
+.land-footprint.visible {
+    opacity: 1;
+}
+.land-footprint polygon {
+    fill: var(--footprint-color);
+    fill-opacity: 0.2;
+    stroke: var(--footprint-color);
+    stroke-width: 12;
+    stroke-linejoin: round;
+}
+/* The same outline, lighter, around the land under the pointer: it can be picked up. It lies on the
+   ground, under the buildings, decorations and pickets (z-index 1000 and up, homepage.js). */
+.land-hover {
+    z-index: 1;
+}
+.land-hover polygon {
+    fill-opacity: 0;
+    stroke-width: 6;
+}
+@media (prefers-reduced-motion: reduce) {
+    .land-copy,
+    .land-footprint {
+        transition: none;
+    }
+}
+/* Pressed and about to be picked up. */
+.building.drag-arming .building-image,
+.building.drag-arming .building-wall-tint,
+.building.drag-arming .building-wall-light {
+    transform: translateY(-14px) scale(1.15);
+}
+/* The hovered building's hit area only grows from its base, without the lift: grown that way it
+   still covers the resting silhouette, so a pointer on the edge does not leave, shrink the area
+   back, enter again and flicker. */
+.building.emphasized-building .building-hit-area {
+    transform: scale(var(--hover-grow));
+    transform-origin: bottom center;
+}
+/* Buildings of the drag preview map: pictures only. Not "building-preview": the design picker
+   (shared/buildings/building-picker.css) uses that name for its own boxes. */
+.building.map-preview-building {
+    pointer-events: none;
+}
+/* Expansion slots of a full land: where the building can go to grow that land. */
+.expand-slot {
+    position: absolute;
+    width: 128px;
+    height: 64px;
+    pointer-events: none;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    background: var(--marker-color);
+    opacity: 0.4;
+    z-index: 2;
+    animation: expand-slot-in 0.2s ease-out;
+}
+.expand-slot.active {
+    opacity: 0.85;
+}
+@keyframes expand-slot-in {
+    from {
+        opacity: 0;
+    }
+}
+/* Full land under a held building: its border fills like a gauge, then stays drawn while
+   its expansion slots are shown. Points are world pixels, so the svg sits at the origin. */
+.land-gauge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 2;
+}
+.land-gauge polygon {
+    fill: none;
+    stroke: var(--gauge-color);
+    stroke-width: 16;
+    stroke-linejoin: round;
+}
+.land-gauge .track {
+    stroke-opacity: 0.3;
+}
+.land-gauge .fill {
+    stroke-dasharray: var(--gauge-length);
+    stroke-dashoffset: 0;
+    animation: land-gauge-fill var(--gauge-time) linear;
+}
+@keyframes land-gauge-fill {
+    from {
+        stroke-dashoffset: var(--gauge-length);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .expand-slot,
+    .land-gauge .fill {
+        animation: none;
+    }
+}
+
+.editor-icon-field {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: var(--popup-control-height) minmax(0, 1fr);
+    column-gap: 9px;
+    row-gap: var(--spec-content-gap);
+}
+.editor-icon-labels,
+.editor-icon-control {
+    display: grid;
+    grid-template-columns: var(--popup-control-height) minmax(0, 1fr);
+    column-gap: 9px;
+}
+.editor-icon-labels .field-label {
+    margin: 0;
+    line-height: var(--line-height-compact);
+}
+.editor-icon-labels .field-label:first-child {
+    text-align: center;
+}
+.editor-icon-labels {
+    grid-column: 1 / -1;
+}
+.editor-icon-control {
+    grid-column: 1;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+}
+#edit-name {
+    grid-column: 2;
+    min-width: 0;
+}
+#edit-name-error {
+    grid-column: 2;
+    margin: 0;
+}
+#edit-icon-preview,
+.editor-icon-prompt {
+    display: flex;
+    align-items: center;
+    height: var(--popup-control-height);
+    border: var(--border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-field);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+}
+#edit-icon-preview {
+    justify-content: center;
+    font-size: var(--font-size-xl);
+}
+.editor-site-icon {
+    width: var(--icon-size-default);
+    height: var(--icon-size-default);
+    object-fit: contain;
+}
+.editor-icon-prompt {
+    padding-inline: var(--popup-field-padding-inline);
+    font-size: var(--font-size-xs);
+}
+#edit-emoji-picker {
+    position: absolute;
+}
+
+[data-map-overlay] {
+    transition:
+        translate var(--map-overlay-slide-duration) ease-in-out,
+        visibility 0s;
+}
+
+#canvas.map-only > [data-map-overlay] {
+    translate: calc(100% + var(--homepage-corner-inset) + var(--space-4)) 0;
+    visibility: hidden;
+    transition-delay: 0s, var(--map-overlay-slide-duration);
+}
+
+#canvas.map-only > .category-color-picker {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #canvas {
+        --map-overlay-slide-duration: 0s;
+    }
+}

@@ -43,7 +43,7 @@ export function createEmojiPicker(host, { onChange = () => {}, onUseSiteIcon = (
     const categoryName = node("span", "emoji-category-name");
     categoryName.setAttribute("aria-hidden", "true");
     const categoryArrow = node("img", "emoji-category-arrow");
-    categoryArrow.src = new URL("../../assets/ui/emoji-chevron-down.svg", import.meta.url).href;
+    categoryArrow.src = new URL("../../assets/ui/emoji/emoji-chevron-down.svg", import.meta.url).href;
     categoryArrow.alt = "";
     categoryArrow.width = 16;
     categoryArrow.height = 16;
@@ -67,7 +67,7 @@ export function createEmojiPicker(host, { onChange = () => {}, onUseSiteIcon = (
         button.setAttribute("aria-controls", grid.id);
         button.title = name;
         const image = node("img", "");
-        image.src = new URL(`../../assets/ui/emoji-${icon}.svg`, import.meta.url).href;
+        image.src = new URL(`../../assets/ui/emoji/emoji-${icon}.svg`, import.meta.url).href;
         image.alt = "";
         image.width = icon === "bicycle" ? 17 : 18;
         image.height = icon === "bicycle" ? 14 : 18;

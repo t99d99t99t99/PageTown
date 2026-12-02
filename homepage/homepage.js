@@ -18,6 +18,7 @@ import { isBookmarkEmoji } from "../shared/emoji/emoji-data.js";
 import { createEmojiPicker } from "../shared/emoji/emoji-picker.js";
 import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../shared/site-icons.js";
 import { bookmarkNameError, categoryError, webUrl } from "../shared/validation.js";
+import { element, safeUrl } from "./dom.js";
 import { createAreaDrag } from "./interactions/area-drag.js";
 import { createBuildingDrag } from "./interactions/building-drag.js";
 import { layoutFingerprint, planMove, snapshotFromGroups } from "./interactions/building-move.js";
@@ -40,6 +41,7 @@ import { categoryManager } from "./panels/category-manager.js";
 import { setGoogleAccount } from "./panels/google-account.js";
 import { createGoogleLauncher } from "./panels/google-launcher.js";
 import { createSettingsPanel } from "./panels/settings-panel.js";
+import { createToast } from "./panels/toast.js";
 
 // Canvas region the city is fitted into (left of the category panel).
 const MAP_AREA = { left: 24, top: 200, width: 1400, height: 800 };
@@ -51,12 +53,13 @@ const LIST_GLIDE_SECONDS = 0.45;
 
 const $ = (id) => document.getElementById(id);
 const tooltip = $("bookmark-tooltip");
+const toast = createToast($);
 const hoverBridge = $("bookmark-hover-bridge");
 const traffic = createTraffic($("traffic"));
 let activeBookmark;
 let activeLink;
 let hoverCorridor = [];
-let toastTimer;
+
 let renderVersion = 0;
 let lastCityTiles = [];
 let selectedCategory = null;
@@ -90,13 +93,6 @@ function setObstructedBuildings(next = new Set()) {
     obstructedBuildings = next;
 }
 
-function element(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
 function fitCanvas() {
     // Fill the window width; adapt the map and panel to the available height.
     const designCanvasWidth = Number.parseFloat(
@@ -113,41 +109,6 @@ function fitCanvas() {
     MAP_AREA.height = Math.max(250, canvasHeight - MAP_AREA.top - 70);
     backgroundView = fitCity(lastCityTiles) ?? backgroundView;
     hideTooltip();
-}
-
-// `action` ({ label, run }) adds a button to the message, e.g. "되돌리기"; it stays up longer.
-function toast(message, tone = "default", action = null) {
-    clearTimeout(toastTimer);
-    $("toast").classList.toggle("toast-subtle", tone === "subtle");
-    $("toast").textContent = message;
-    $("toast").classList.toggle("toast-with-action", Boolean(action));
-    if (action) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "toast-action";
-        button.textContent = action.label;
-        button.addEventListener("click", () => {
-            $("toast").hidden = true;
-            action.run();
-        });
-        $("toast").append(button);
-    }
-    $("toast").hidden = false;
-    toastTimer = setTimeout(
-        () => {
-            $("toast").hidden = true;
-        },
-        action ? 7000 : tone === "subtle" ? 2200 : 3500,
-    );
-}
-
-function safeUrl(raw) {
-    try {
-        const url = new URL(raw);
-        return ["https:", "http:"].includes(url.protocol) ? url : null;
-    } catch {
-        return null;
-    }
 }
 
 // The hover card uses the same emoji or favicon as the building's map icon.
@@ -1521,8 +1482,8 @@ $("map-view-toggle").addEventListener("click", () => {
     $("map-view-toggle").setAttribute("aria-pressed", String(mapOnly));
     $("map-view-toggle").setAttribute("aria-label", mapOnly ? "패널 다시 보기" : "지도만 보기");
     $("map-view-toggle").querySelector("img").src = mapOnly
-        ? "../assets/ui/map-window.svg"
-        : "../assets/ui/map-folded.svg";
+        ? "../assets/ui/navigation/map-window.svg"
+        : "../assets/ui/navigation/map-folded.svg";
     hideTooltip();
 });
 document.addEventListener("click", (event) => {
