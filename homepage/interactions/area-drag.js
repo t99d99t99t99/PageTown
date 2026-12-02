@@ -4,7 +4,7 @@
 //   from cell to cell; the original stays faded. The spot it is aimed at is outlined underneath in
 //   the category colour, showing through the copy.
 // - Resting on a spot for DWELL_MS shows the city as it will be: the copy settles into the spot and
-//   the lands that make room slide over, roads and all (homepage.js `preview`). Moving on slides
+//   the lands that make room slide over, roads and all (`city-drag-controller.js`). Moving on slides
 //   them back. Planning happens only then and on release, never per pointer move.
 // - Released anywhere, the land goes there (area-move.js); Esc glides it home.
 // All copy movement is eased frame by frame, so each step to the next cell is a short glide.
