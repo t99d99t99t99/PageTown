@@ -12,18 +12,16 @@ export function createCityViewport({ $, getCamera, getFill, hideTooltip, toast }
     let paintedView = null;
 
     function fitCanvas() {
-        // Fill the window width; adapt the map and panel to the available height.
-        const designCanvasWidth = Number.parseFloat(
-            getComputedStyle(document.documentElement).getPropertyValue("--design-canvas-width"),
-        );
-        const scale = innerWidth / designCanvasWidth;
-        const canvasHeight = Math.max(1, innerHeight / scale);
-        document.documentElement.style.setProperty("--homepage-scale", String(scale));
-        $("canvas").style.transform = `scale(${scale})`;
+        // Keep controls at their CSS-pixel size and let the map use the available window area.
+        const canvasWidth = Math.max(1, innerWidth);
+        const canvasHeight = Math.max(1, innerHeight);
+        $("canvas").style.width = `${canvasWidth}px`;
         $("canvas").style.height = `${canvasHeight}px`;
         $("viewport").style.width = `${innerWidth}px`;
-        $("viewport").style.height = `${canvasHeight * scale}px`;
+        $("viewport").style.height = `${canvasHeight}px`;
+        mapArea.left = 24;
         mapArea.top = Math.min(200, canvasHeight * 0.18);
+        mapArea.width = Math.max(250, canvasWidth - 520);
         mapArea.height = Math.max(250, canvasHeight - mapArea.top - 70);
         backgroundView = fitCity(lastCityTiles) ?? backgroundView;
         hideTooltip();

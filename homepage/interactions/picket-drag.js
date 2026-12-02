@@ -11,7 +11,6 @@ const MOVE_TOLERANCE = 4; // Moving the pressed pointer farther than this picks 
 /**
  * @param {object} options
  * @param {HTMLElement} options.world   transformed map layer (#world)
- * @param {HTMLElement} options.canvas  scaled page canvas (#canvas)
  * @param {HTMLElement} options.overlay layer for the drop marker (inside #world)
  * @param {() => void} options.onStart  called when a picket is picked up
  * @param {() => void} options.onEnd    called after the drag ends
@@ -20,17 +19,15 @@ const MOVE_TOLERANCE = 4; // Moving the pressed pointer farther than this picks 
  *   building that stood there from `from` to `to` (the picket's old cell)
  * @param {(message: string) => void} options.toast
  */
-export function createPicketDrag({ world, canvas, overlay, onStart, onEnd, commit, toast }) {
+export function createPicketDrag({ world, overlay, onStart, onEnd, commit, toast }) {
     let press = null;
     let drag = null;
 
-    // Map position under a pointer, in world pixels (both the page scale and the map zoom undone).
+    // Map position under a pointer, in world pixels (the map zoom undone).
     function toWorld(clientX, clientY) {
         const origin = world.getBoundingClientRect();
-        const pageScale = new DOMMatrixReadOnly(getComputedStyle(canvas).transform).a || 1;
         const zoom = new DOMMatrixReadOnly(getComputedStyle(world).transform).a || 1;
-        const scale = pageScale * zoom;
-        return { left: (clientX - origin.left) / scale, top: (clientY - origin.top) / scale };
+        return { left: (clientX - origin.left) / zoom, top: (clientY - origin.top) / zoom };
     }
 
     // The picket stands on the centre of its cell.

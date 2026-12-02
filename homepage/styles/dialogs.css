@@ -16,8 +16,6 @@
     border-radius: var(--radius-box);
     background: var(--color-base-100);
     box-shadow: var(--shadow-tooltip);
-    scale: var(--homepage-scale);
-    transform-origin: top left;
 }
 #bookmark-hover-bridge {
     pointer-events: none;
@@ -197,7 +195,6 @@
     background: var(--color-base-100);
     color: var(--color-base-content);
     box-shadow: var(--shadow-panel);
-    scale: var(--homepage-scale);
 }
 .app-dialog::backdrop {
     background: var(--color-backdrop);
@@ -481,7 +478,6 @@
     font-size: var(--font-size-base);
     line-height: var(--line-height-sm);
     text-align: center;
-    scale: var(--homepage-scale);
     transform-origin: center bottom;
 }
 .toast-action {

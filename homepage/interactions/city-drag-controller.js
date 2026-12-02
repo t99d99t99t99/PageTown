@@ -4,7 +4,6 @@ import { createPicketDrag } from "./picket-drag.js";
 
 export function createCityDragController({
     world,
-    canvas,
     overlay,
     surface,
     toast,
@@ -21,7 +20,6 @@ export function createCityDragController({
 }) {
     const buildingDrag = createBuildingDrag({
         world,
-        canvas,
         overlay,
         getState: getMapState,
         onStart: hideTooltip,
@@ -41,7 +39,6 @@ export function createCityDragController({
 
     const picketDrag = createPicketDrag({
         world,
-        canvas,
         overlay,
         onStart: hideTooltip,
         onEnd() {
@@ -57,7 +54,6 @@ export function createCityDragController({
     const areaDrag = createAreaDrag({
         surface,
         world,
-        canvas,
         getState: getMapState,
         canStart: () =>
             !buildingDrag.isDragging() && !picketDrag.isDragging() && !document.querySelector("dialog[open]"),

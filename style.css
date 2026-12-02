@@ -26,11 +26,6 @@
     --space-16: 64px;
     --space-20: 80px;
 
-    /* Shared layout defaults */
-    --design-canvas-width: 1920px;
-    --design-canvas-height: 1080px;
-    --homepage-scale: 1;
-
     /* Shared type scale */
     --font-family-base: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-family-category: "Noto Sans KR", "Malgun Gothic", var(--font-family-base);

@@ -288,7 +288,6 @@ const render = renderCycle.render;
 
 ({ buildingDrag, picketDrag, areaDrag } = createCityDragController({
     world: $("world"),
-    canvas: $("canvas"),
     overlay: $("zones"),
     surface: $("city"),
     toast,
