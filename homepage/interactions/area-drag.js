@@ -26,7 +26,6 @@ const SIDEWALK_WIDTH = 0.16;
  * @param {object} options
  * @param {HTMLElement} options.surface map area that receives the press (#city)
  * @param {HTMLElement} options.world   transformed map layer (#world)
- * @param {HTMLElement} options.canvas  scaled page canvas (#canvas)
  * @param {() => {snapshot: object, fingerprint: string} | null} options.getState
  * @param {() => boolean} options.canStart  false while another drag or dialog is active
  * @param {() => void} options.onStart  called when a land is picked up
@@ -38,7 +37,7 @@ const SIDEWALK_WIDTH = 0.16;
  * @param {(result: object, fingerprint: string) => Promise<boolean>} options.commit
  * @param {(message: string) => void} options.toast
  */
-export function createAreaDrag({ surface, world, canvas, getState, canStart, onStart, preview, onEnd, commit, toast }) {
+export function createAreaDrag({ surface, world, getState, canStart, onStart, preview, onEnd, commit, toast }) {
     let press = null;
     let drag = null;
     let frame = 0;
@@ -46,13 +45,11 @@ export function createAreaDrag({ surface, world, canvas, getState, canStart, onS
     let blockClickUntil = 0;
     const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Map position under a pointer, in world pixels (both the page scale and the map zoom undone).
+    // Map position under a pointer, in world pixels (the map zoom undone).
     function toWorld(clientX, clientY) {
         const origin = world.getBoundingClientRect();
-        const pageScale = new DOMMatrixReadOnly(getComputedStyle(canvas).transform).a || 1;
         const zoom = new DOMMatrixReadOnly(getComputedStyle(world).transform).a || 1;
-        const scale = pageScale * zoom;
-        return { left: (clientX - origin.left) / scale, top: (clientY - origin.top) / scale };
+        return { left: (clientX - origin.left) / zoom, top: (clientY - origin.top) / zoom };
     }
 
     const cellOf = (pointer) => {

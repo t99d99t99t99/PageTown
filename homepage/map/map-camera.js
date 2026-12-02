@@ -17,7 +17,7 @@ export function wheelKind(event) {
 // Pixel-art assets are sharpest when one source pixel covers a whole number of device pixels.
 // Wheel zoom levels (device px per source px) are indexed: 0 → 1, 1 → 1.5, 2 → 2, 3 → 2.5 …;
 // -1 → 1/2, -2 → 1/3 …. Half steps repeat an even 2-to-3 pixel pattern, unlike arbitrary scales.
-// `ratio` is device pixels per design-canvas pixel (page scale × devicePixelRatio).
+// `ratio` is device pixels per CSS pixel (homepage canvas × devicePixelRatio).
 export function levelIndex(zoom, ratio) {
     const k = zoom * ratio;
     return k >= 1 ? Math.round((k - 1) * 2) : 1 - Math.round(1 / k);
@@ -37,7 +37,7 @@ export function zoomAt(view, point, factor, min, max) {
     return { x: point.x - (point.x - view.x) * ratio, y: point.y - (point.y - view.y) * ratio, zoom };
 }
 
-// View coordinates are in the design canvas, independent of the browser's page scale.
+// View coordinates are in homepage CSS pixels.
 // Camera state is intentionally local to this tab; it never changes saved building positions.
 // `canPan(event)`: whether a left-button press there may drag the view (empty ground and roads).
 export function createMapCamera({ surface, canvas, world, canStart, canPan = () => false, onChange }) {

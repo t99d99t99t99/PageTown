@@ -14,7 +14,6 @@ const SVG = "http://www.w3.org/2000/svg";
 /**
  * @param {object} options
  * @param {HTMLElement} options.world   transformed map layer (#world)
- * @param {HTMLElement} options.canvas  scaled page canvas (#canvas)
  * @param {HTMLElement} options.overlay layer for the drop marker, gauge and slots (inside #world)
  * @param {() => {snapshot: object, fingerprint: string} | null} options.getState
  * @param {() => void} options.onStart  called when a building is picked up
@@ -24,18 +23,16 @@ const SVG = "http://www.w3.org/2000/svg";
  * @param {(result: object, fingerprint: string) => Promise<boolean>} options.commit
  * @param {(message: string) => void} options.toast
  */
-export function createBuildingDrag({ world, canvas, overlay, getState, onStart, preview, onEnd, commit, toast }) {
+export function createBuildingDrag({ world, overlay, getState, onStart, preview, onEnd, commit, toast }) {
     let press = null;
     let drag = null;
     let blockClickUntil = 0;
 
-    // Map position under a pointer, in world pixels (both the page scale and the map zoom undone).
+    // Map position under a pointer, in world pixels (the map zoom undone).
     function toWorld(clientX, clientY) {
         const origin = world.getBoundingClientRect();
-        const pageScale = new DOMMatrixReadOnly(getComputedStyle(canvas).transform).a || 1;
         const zoom = new DOMMatrixReadOnly(getComputedStyle(world).transform).a || 1;
-        const scale = pageScale * zoom;
-        return { left: (clientX - origin.left) / scale, top: (clientY - origin.top) / scale };
+        return { left: (clientX - origin.left) / zoom, top: (clientY - origin.top) / zoom };
     }
 
     // The building image is anchored at the bottom corner of its cell.
