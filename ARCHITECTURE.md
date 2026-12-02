@@ -26,10 +26,12 @@
 | `db/` | 저장소 계층. `chrome.storage.local`을 직접 다루는 유일한 곳. 기존 북마크의 아이콘 주소 1회 보정도 담당 |
 | `popup/` | 툴바 아이콘을 누르면 뜨는 팝업. 현재 탭을 카테고리에 저장하거나 URL이 같은 기존 북마크를 수정 |
 | `homepage/` | 새 탭 지도. 카테고리별 자동 도시 배치, 설명 카드, 사이트 방문, 링크 복사, 카테고리 목록 패널(건물명 검색·건물 목록 펼침), Google 서비스 바로가기 패널, 설정 창(크롬 북마크 동기화 포함) |
+| `homepage/dom.js` | 홈페이지 DOM 요소 생성과 안전한 웹 주소 파싱 공용 함수 |
+| `homepage/panels/toast.js` | 홈페이지 알림 메시지와 선택적 실행 버튼 표시 |
 | `homepage/map/` | 지도 배치·배경·렌더링·건물 표현·교통 계산 모듈 |
 | `homepage/interactions/` | 건물·피켓·목록 순서 드래그와 배치 변경 모듈 |
 | `homepage/panels/` | 카테고리·설정·Google 패널 및 검색 보조 모듈 |
-| `homepage/styles/` | 홈페이지와 설정 패널 전용 스타일시트 |
+| `homepage/styles/` | 홈페이지 스타일 진입점과 공통, 지도, 카테고리, 런처, 대화상자, 드래그 영역별 스타일시트. 설정 패널 스타일은 `settings.css` |
 | `homepage/map/layout.js` | 도시 배치 계산(순수 함수). 그리드 위 구역·건물 칸·피켓 칸 결정, 구역 둘레 도로 타일(교차로에 붙은 직선 도로는 횡단보도 타일), 아이소메트릭 좌표 변환 |
 | `homepage/map/decorations.js` | 구역 빈칸의 꽃·풀·바위·나무·거리 소품(가로등·쓰레기통·우체통) 장식과 집 앞마당(울타리·우체통) 계산(순수 함수). 장식 밀도별로 놓는 종류와 양이 다름. 픽셀이 고르지 않게 보이지 않도록 원본 크기로만 그림. 카테고리와 구역 안 칸 위치로 고정해 고름 |
 | `homepage/map/traffic.js` | 장식용 도시 움직임. 매 렌더의 도로 칸을 받아 사람(인도로 걷다 가끔 멈춤, 교차로의 옆길은 횡단보도로 건넘, 막다른 길에서는 같은 인도로 돌아섬)과 차(오른쪽 차선, 같은 차선의 앞차와 간격 유지·교차로에서 서로 막히면 한쪽 우선, 교차로 앞 횡단보도에서 가끔 정지, 일정 시간 뒤 다른 차로 교체, 큰 차일수록 드묾)를 1~2개씩 움직이고, 가끔 헬리콥터가 지도를 가로지름. 횡단보도(planRoads의 pelican 타일) 중 칸 위치로 정한 30% 정도에 길 양쪽 인도로 신호등 한 쌍을 세움(서로 길 건너편을 보도록 방향별 그림 선택). 도시 애니메이션 설정이 꺼져 있거나 OS의 움직임 줄이기가 켜져 있으면 사람·차·헬리콥터의 이동과 프레임을 정지하고 반복 프레임 요청도 중단함. 다시 켜면 현재 위치에서 재개함. 건물 상세가 열리면 지도와 함께 흐려짐(헬리콥터도 z-index 1250으로 막 아래). 위치는 매 프레임 `transform`으로만 바꿔 지도 배치를 다시 계산하지 않게 함. 앞뒤 순서는 바닥 위치(x+y)로 건물 칸 중심과 비교하고, `#traffic`을 `#buildings` 뒤에 두며 매 프레임 자식 순서를 바닥 위치순으로 맞춰 z-index가 같을 때도 어긋나지 않게 함. 저장소·포인터 이벤트 없음 |
@@ -74,11 +76,11 @@
 | `debug/ui-preview/preview.html` | 고정 샘플 컴포넌트와 상태 확인. 저장소에 포함된 `preview.generated.css`를 로드하므로 열 때 별도 빌드가 필요 없음 |
 | `demo/seed-data.js` | 화면 로직과 분리된 시연용 카테고리 4개·북마크 8개 |
 | `style.css` | 두 페이지가 공유하는 디자인 토큰(CSS 변수)과 기본 스타일 |
-| `assets/ui/`의 Gmail·레이어·위젯·Google 런처·지도 보기 아이콘 | 홈페이지 메뉴와 지도 보기 전환의 Figma SVG. 출처는 README.md |
-| `assets/ui/bookmark-tooltip-divider.svg` | 건물 호버 카드 헤더 아래 Figma 구분선 원본 |
-| `assets/ui/popup-arrow-left.svg`, `assets/ui/popup-arrow-right.svg` | 건물 선택 화살표 SVG. 표시 크기는 왼쪽 14×15, 오른쪽 14×14이며 출처는 README.md |
+| `assets/ui/navigation/`, `categories/`, `settings/`, `tooltip/`, `emoji/`, `popup/` | 용도별 홈페이지·팝업 UI SVG 아이콘. `google/`에는 Google 서비스 PNG 아이콘. 출처는 README.md |
+| `assets/ui/tooltip/bookmark-tooltip-divider.svg` | 건물 호버 카드 헤더 아래 Figma 구분선 원본 |
+| `assets/ui/popup/popup-arrow-left.svg`, `assets/ui/popup/popup-arrow-right.svg` | 건물 선택 화살표 SVG. 표시 크기는 왼쪽 14×15, 오른쪽 14×14이며 출처는 README.md |
 | `daisyui.generated.css` | `homepage/`와 `popup/`이 사용하는 daisyUI 정적 번들. `debug/ui-preview/src/app.css`에서 자동 생성하며 직접 수정하지 않음 |
-| `assets/` | 아이콘과 건물 이미지. `assets/Isometric City/`는 에셋 팩 원본으로, 지도에는 도로·바닥 타일, 건물, `Characters/`(사람)·`Vehicles/`(차·헬리콥터), `Props/`의 신호등(traffic.js)과 나무·꽃·풀·바위·가로등·쓰레기통·우체통·울타리(구역 빈칸 장식)를 쓰고 나머지 소품은 아직 쓰지 않음. `wall-mask-buildings/`는 건물 에셋별 벽면 마스크. `ui/`는 화면 버튼 SVG(추가·수정·펼치기·NEW 말풍선 등)와 `google/`의 Google 서비스 아이콘. 출처는 README.md |
+| `assets/` | 아이콘과 건물 이미지. `assets/Isometric City/`는 에셋 팩 원본으로, 지도에는 도로·바닥 타일, 건물, `Characters/`(사람)·`Vehicles/`(차·헬리콥터), `Props/`의 신호등(traffic.js)과 나무·꽃·풀·바위·가로등·쓰레기통·우체통·울타리(구역 빈칸 장식)를 쓰고 나머지 소품은 아직 쓰지 않음. `wall-mask-buildings/`는 건물 에셋별 벽면 마스크. `ui/`는 `navigation/`, `categories/`, `settings/`, `tooltip/`, `emoji/`, `popup/`의 용도별 화면 아이콘과 `google/`의 Google 서비스 아이콘. 출처는 README.md |
 | `biome.json` | 포맷·린트 설정 |
 | `package.json`, `package-lock.json` | 개발 도구 의존성(Biome, Chrome 타입 정의). 서비스 실행에는 필요 없음 |
 | `.claude/skills/sync-project/` | 노션 기획 문서로 `PROJECT.md`를 다시 쓰는 Claude Code 스킬 |

@@ -212,7 +212,7 @@ export function categoryManager({
             // Figma "Main / Drag Handle": three rows of two dots, stacked 2px apart.
             for (let i = 0; i < 3; i++) {
                 const dots = node("img", "");
-                dots.src = "../assets/ui/drag-handle-row.svg";
+                dots.src = "../assets/ui/categories/drag-handle-row.svg";
                 dots.alt = "";
                 handle.append(dots);
             }
@@ -476,10 +476,10 @@ export function categoryManager({
                 row.append(filter);
                 // The general category cannot be edited or deleted, so it has no buttons.
                 if (!isGeneralCategory(category)) {
-                    const edit = iconButton("../assets/ui/edit.svg", `${category.name} 수정`, () =>
+                    const edit = iconButton("../assets/ui/categories/edit.svg", `${category.name} 수정`, () =>
                         startEdit(category, groups),
                     );
-                    const remove = iconButton("../assets/ui/delete.svg", `${category.name} 삭제`, () =>
+                    const remove = iconButton("../assets/ui/categories/delete.svg", `${category.name} 삭제`, () =>
                         askDelete(category, groups),
                     );
                     remove.classList.add("category-delete-button");

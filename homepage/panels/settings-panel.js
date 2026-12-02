@@ -127,7 +127,8 @@ export function createSettingsPanel({
         for (const [id, field] of TOGGLES) {
             const button = $(id);
             button.setAttribute("aria-checked", String(draft[field]));
-            button.querySelector("img").src = `../assets/ui/settings-switch-${draft[field] ? "on" : "off"}.svg`;
+            button.querySelector("img").src =
+                `../assets/ui/settings/settings-switch-${draft[field] ? "on" : "off"}.svg`;
         }
         renderFill();
     }
