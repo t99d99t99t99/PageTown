@@ -1469,12 +1469,7 @@ subscribe((changes) => {
     render();
 });
 fitCanvas();
-backfillMissingBookmarkIcons(true)
-    .then(() => render())
-    .catch((error) => {
-        console.error(error);
-        render();
-    });
+render();
 
 let memoQueue = Promise.resolve();
 $("tooltip-memo").addEventListener("input", (event) => {

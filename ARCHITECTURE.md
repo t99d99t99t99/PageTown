@@ -182,14 +182,19 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 
 ## 데이터 구조
 
-`chrome.storage.local`에 북마크·카테고리 배열, 아이콘 보정 완료 표시, 지도 설정을 저장합니다.
+`chrome.storage.local`에 북마크·카테고리 배열, 데이터 마이그레이션 버전, 기존 아이콘 보정 완료 표시, 지도 설정을 저장합니다.
 
 | 키 | 값 |
 |---|---|
 | `webprg-bookmarkmap-bookmarks` | 북마크 객체 배열 |
 | `webprg-bookmarkmap-categories` | 카테고리 객체 배열 |
-| `webprg-bookmarkmap-icon-backfill-v1` | 기존 북마크의 아이콘 주소를 홈페이지 첫 실행에서 한 번 보정했는지 여부 |
+| `webprg-bookmarkmap-data-version` | 마지막으로 성공한 데이터 마이그레이션 번호. 없으면 `0`으로 읽음 |
+| `webprg-bookmarkmap-icon-backfill-v1` | 기존 파비콘 보정 완료 표시. 마이그레이션 `1`과 호환하기 위해 유지 |
 | `webprg-bookmarkmap-settings` | 지도 설정 객체 |
+
+DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마이그레이션을 번호순으로 적용합니다. 각 단계의 변경값과 버전을 함께 저장하므로 실패한 단계는 다음 초기화 때 다시 실행됩니다.
+
+마이그레이션 `1`은 초기화 시 데이터 버전 키가 없고 크롬 북마크 자동 동기화가 꺼져 있으면 저장된 북마크 전체의 중복을 정리합니다. URL 문자열이 완전히 같은 북마크끼리 `savedAt`이 가장 작은 항목 하나를 남깁니다. 저장 시각이 같으면 문자열 비교로 `id`가 가장 작은 항목을 남깁니다. Chrome 확장에서는 기존 파비콘 보정 표시를 확인해, 완료 표시가 없으면 남은 북마크의 누락된 아이콘 주소도 채웁니다.
 
 **북마크:** `{ id, url, name, category, savedAt, clickCount, cell, lastVisitedAt?, memo?, isNew?, preview?, iconUrl?, savedColorMode?, useEmoji?, emoji?, buildingDesign? }`
 - `id`: `crypto.randomUUID()` 문자열
@@ -205,7 +210,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 - `emoji`: 선택한 이모지 문자열. 새 북마크의 기본값은 `😊`이며 `useEmoji`가 false여도 선택값을 보존합니다. 팝업의 아이콘 선택은 최종 저장 시 두 필드와 기존 `iconUrl`을 함께 저장하며, `BookmarkDB.add`와 `edit`는 타입 및 허용 이모지 목록을 검증합니다. `useEmoji`가 true이고 이모지가 유효하면 홈페이지 지도 라벨·호버 카드·카테고리 건물 목록에 해당 이모지를 텍스트로 표시합니다. 그 외에는 기존 사이트 아이콘 경로를 사용합니다.
 - `buildingDesign`: 선택적 디자인 ID (`blue-homes:a` 등). `shared/buildings/building-designs.js`의 ID를 `add`/`edit`에서 검증합니다. 선택한 계열과 방향을 성장·파손 단계에서도 유지하며, 필드가 없으면 ID 기반 규칙을 사용합니다. 데이터 호환을 위해 `cafe:a`·`pizza:a`도 허용하며 각각 카페·피자 가게의 외형 단계부터 표시합니다.
 - `savedColorMode`: 저장 당시 시스템(`prefers-color-scheme`) 모드인 `"light"` 또는 `"dark"`. 신규 저장·Chrome 가져오기에서 기록합니다. 누락·빈 값·잘못된 값은 `BookmarkDB` 조회·변경 시 공통 쓰기 잠금 안에서 발견 당시 모드로 보정합니다. 모드를 읽을 수 없는 서비스 워커에서는 보정을 미룹니다. `updateCity`도 같은 잠금 안에서 보정된 북마크를 읽어 최초 지도 렌더부터 적용합니다. 정상 값은 보존합니다. 지도·상세 카드·카테고리 및 검색 목록·수정창의 파비콘 배경은 이 값이 dark이면 공용 어두운 배경 토큰을 사용하며 이모지는 제외합니다. 저장 팝업의 현재 탭 미리보기도 현재 모드를 사용합니다.
-- `iconUrl`: 선택 사항인 웹사이트 아이콘 URL. 저장 팝업은 현재 탭 파비콘 URL을 저장하고, 없으면 Chrome Favicon API 주소를 생성합니다. 기존 북마크는 `webprg-bookmarkmap-icon-backfill-v1` 표시를 두고 홈페이지 최초 실행에서 한 번 보정합니다. Chrome 북마크 API는 파비콘을 제공하지 않으므로 동기화한 URL을 Favicon API로 연결합니다. 탭에서 파비콘이 갱신되거나 페이지가 활성화되면 서비스 워커가 같은 URL의 저장된 북마크를 찾아 실제 파비콘 URL을 저장합니다. 아이콘 정보가 없거나 로딩이 실패하면 홈페이지 지도는 지구본 이모지를 표시합니다. 호버 카드는 사이트명 앞에 지도와 같은 아이콘 주소(`shared/site-icons.js`의 `bookmarkIconUrl`)를 표시하며, 불러온 뒤에 바꿔 깨진 이미지를 보이지 않고, 불러오지 못하면 확장 프로그램 아이콘(`assets/icons/icon32.png`)을 표시합니다.
+- `iconUrl`: 선택 사항인 웹사이트 아이콘 URL. 저장 팝업은 현재 탭 파비콘 URL을 저장하고, 없으면 Chrome Favicon API 주소를 생성합니다. 기존 북마크의 누락된 아이콘 주소는 데이터 마이그레이션 `1`에서 보정합니다. Chrome 북마크 API는 파비콘을 제공하지 않으므로 동기화한 URL을 Favicon API로 연결합니다. 탭에서 파비콘이 갱신되거나 페이지가 활성화되면 서비스 워커가 같은 URL의 저장된 북마크를 찾아 실제 파비콘 URL을 저장합니다. 아이콘 정보가 없거나 로딩이 실패하면 홈페이지 지도는 지구본 이모지를 표시합니다. 호버 카드는 사이트명 앞에 지도와 같은 아이콘 주소(`shared/site-icons.js`의 `bookmarkIconUrl`)를 표시하며, 불러온 뒤에 바꿔 깨진 이미지를 보이지 않고, 불러오지 못하면 확장 프로그램 아이콘(`assets/icons/icon32.png`)을 표시합니다.
 - `isNew`: 새로 저장한 건물의 NEW 표시. 건물을 호버·포커스하면 false로 저장합니다. 새 탭을 떠날 때(다른 탭으로 전환), 그 화면을 보기 시작한 시각보다 먼저 저장된 북마크도 false로 저장합니다. 따라서 새로 연 탭에서는 NEW가 보이고, 한 번 본 뒤 다시 들어오면 사라집니다. 기존 데이터에는 표시하지 않습니다.
 - `preview`: 예전 페이지 미리보기용 로컬 JPEG data URL. 미리보기 기능을 없애 현재 화면은 이 필드를 표시하거나 수집하지 않으며, 기존 데이터에 남아 있어도 그대로 둡니다.
 
@@ -231,7 +236,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 - `googleLauncher`: Google 앱 런처의 **내 즐겨찾기**에 표시할 앱 ID 9개의 배열(순서대로, 중복 없음). ID 목록은 `db/settings.js`의 `GOOGLE_LAUNCHER_APPS`(27개)이고 기본값은 그 앞 9개(계정·검색·지도·Play·뉴스·Gmail·드라이브·Meet·주소록)입니다. 값이 없거나 올바르지 않으면 기본값을 씁니다.
 - `emptySpaceFill`: `{ mode, colorMode, solidColor, gradientStart, gradientEnd, angle, photoDataUrl, tileKind }`. `tileKind`는 타일 종류로 `dirt`(흙, 기본값)·`grass`(잔디)·`water`(물)·`mixed`(섞기)이며, 이 필드가 없는 예전 저장값은 다른 필드를 그대로 두고 `dirt`로 읽습니다. `mode`는 `none`·`color`·`photo`·`tile`이고 기본값은 `tile`, `colorMode`는 `solid`·`gradient`이고 기본값은 `solid`입니다. 설정 창의 네 칸은 단색(`color`+`solid`)·그라데이션(`color`+`gradient`)·타일(`tile`)·사진(`photo`)이며, `none`은 설정 창에서 더 고를 수 없고 이미 저장된 값은 그대로 읽습니다. 색상은 6자리 HEX(기본 단색·시작색 `#d7e9c8`, 끝색 `#b7d6f2`), 방향은 0~360 정수(기본 90), 사진은 JPG/PNG/WEBP의 base64 data URL(기본 빈 문자열)입니다. 업로드 원본의 용량 제한 없이 긴 변 2560px·인코딩 결과 1MiB 이내로 자동 최적화한 뒤 저장합니다(base64 변환 시 약 4/3배). 기존 저장 사진에는 새 용량 제한을 적용하지 않습니다. `homepage/map/background-renderer.js`가 이 설정으로 지도 배경을 그립니다.
 
-`db/db.js`의 `resetAllData`는 공통 쓰기 잠금 안에서 북마크를 빈 배열, 카테고리를 새 기본 카테고리 하나, 설정을 기본값, 아이콘 보정 표시를 false로 한 번에 저장합니다. 저장 키는 남겨 다음 실행에서 시연 데이터가 다시 생성되지 않게 합니다. 크롬 원본 북마크나 다른 서비스의 저장소는 삭제하지 않습니다. 설정 창의 초기화 확인 버튼을 눌렀을 때만 호출하며 설정 취소로 되돌릴 수 없는 별도 즉시 실행 동작입니다. 크롬 북마크 동기화도 설정 저장과 별도로 즉시 실행합니다.
+`db/db.js`의 `resetAllData`는 공통 쓰기 잠금 안에서 북마크를 빈 배열, 카테고리를 새 기본 카테고리 하나, 설정을 기본값, 데이터 버전을 `0`, 아이콘 보정 표시를 `false`로 한 번에 저장합니다. 저장 키는 남겨 다음 실행에서 시연 데이터가 다시 생성되지 않게 합니다. 크롬 원본 북마크나 다른 서비스의 저장소는 삭제하지 않습니다. 설정 창의 초기화 확인 버튼을 눌렀을 때만 호출하며 설정 취소로 되돌릴 수 없는 별도 즉시 실행 동작입니다. 크롬 북마크 동기화도 설정 저장과 별도로 즉시 실행합니다.
 
 키 이름이나 필드를 바꾸면 이미 저장된 데이터를 읽지 못하게 됩니다. 바꾸기 전에 팀에 묻습니다.
 
