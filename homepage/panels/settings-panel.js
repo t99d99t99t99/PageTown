@@ -30,7 +30,7 @@ export function createSettingsPanel({
     ];
     let initial;
     let draft;
-    let opening = false;
+    let opening = null;
     let saving = false;
     let syncing = false;
     let uploading = false;
@@ -173,14 +173,19 @@ export function createSettingsPanel({
                 cancel ? "설정을 복원하지 못했습니다. 다시 시도해 주세요." : undefined,
             );
             saving = false;
-            if (success) close(true);
+            if (success) close({ restoreFocus: true });
         } finally {
             saving = false;
             busy();
         }
     }
-    function close(restoreFocus = false) {
+    function close({ restoreFocus = false, afterClose = onClose } = {}) {
         if (saving || resetting) return;
+        opening = null;
+        if (panel.hidden) {
+            afterClose();
+            return;
+        }
         uploadController?.abort();
         picker.close();
         panel.hidden = true;
@@ -188,15 +193,18 @@ export function createSettingsPanel({
         trigger.setAttribute("aria-expanded", "false");
         generation++;
         draft = null;
-        onClose();
+        afterClose();
         if (restoreFocus) trigger.focus();
     }
     async function open() {
         if (opening || !panel.hidden || confirmation.open) return;
-        opening = true;
+        const request = Symbol();
+        opening = request;
         try {
             await writeQueue;
-            initial = await settings.get();
+            const saved = await settings.get();
+            if (opening !== request) return;
+            initial = saved;
             draft = structuredClone(initial);
             changedFields = new Set();
             generation++;
@@ -210,15 +218,14 @@ export function createSettingsPanel({
             busy();
             $("settings-density").querySelector('[aria-pressed="true"]').focus();
         } catch (error) {
+            if (opening !== request) return;
             console.error(error);
             onError("설정을 불러오지 못했습니다.");
         } finally {
-            opening = false;
+            if (opening === request) opening = null;
         }
     }
-    // The X button and a second click on the settings button cancel, like "설정 취소".
-    trigger.addEventListener("click", () => (panel.hidden ? open() : finish(true)));
-    $("settings-close").addEventListener("click", () => finish(true));
+    trigger.addEventListener("click", open);
     $("settings-cancel").addEventListener("click", () => finish(true));
     help.addEventListener("click", () =>
         help.setAttribute("aria-expanded", String(help.getAttribute("aria-expanded") !== "true")),
@@ -372,7 +379,7 @@ export function createSettingsPanel({
             resetCompleted = true;
             confirmation.close();
             resetting = false;
-            close(true);
+            close({ restoreFocus: true });
         } catch (error) {
             console.error(error);
             status("데이터를 초기화하지 못했습니다. 다시 시도해 주세요.", $("settings-reset-status"));
@@ -389,14 +396,14 @@ export function createSettingsPanel({
                 picker.close(true);
                 return;
             }
-            close(true);
+            close({ restoreFocus: true });
         }
     });
     panel.querySelector(".settings-body").addEventListener("scroll", () => picker.close());
     document.addEventListener("pointerdown", (event) => {
-        if (confirmation.open || panel.hidden) return;
+        if (confirmation.open || panel.hidden || $("canvas").classList.contains("map-only")) return;
         if (!help.contains(event.target)) help.setAttribute("aria-expanded", "false");
-        if (!panel.contains(event.target) && !trigger.contains(event.target)) close();
+        if (!panel.contains(event.target) && !event.target.closest("#account-nav, #map-view-toggle")) close();
     });
     return { open, close };
 }
