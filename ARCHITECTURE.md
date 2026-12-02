@@ -47,7 +47,7 @@
 | `homepage/map/category-colors.js` | 카테고리 기본 색 배정, 벽면 명도와 잔디 채도·명도 보정 |
 | `db/storage.js` | Chrome 저장소 및 웹 미리보기 어댑터, 저장 변경 알림, 공통 쓰기 잠금 |
 | `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·도시 애니메이션·새 탭 열기·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
-| `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·취소(설정 취소·X·설정 버튼 다시 누르기) 시 복원, 장식 밀도·칸 여백, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
+| `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·설정 취소 시 복원, 장식 밀도·칸 여백, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
 | `homepage/panels/background-image.js` | 업로드 사진 검증 및 자동 압축. 긴 변 2560px·인코딩 결과 1MiB 이내를 목표로 WebP 화질과 해상도를 조절하고, 이미 목표 이내인 사진은 원본을 유지 |
 | `shared/` | 홈페이지와 팝업, DB가 함께 쓰는 UI·데이터·검증 모듈 |
 | `shared/buildings/` | 건물 디자인 정의와 건물 선택 UI·스타일 |
@@ -60,7 +60,7 @@
 | `shared/emoji/emoji-picker.js`, `shared/emoji/emoji-picker.css` | 저장 팝업·홈페이지 북마크 수정 창의 대표 아이콘 선택창. 한국어·영어 검색, 최근 사용(선택기 인스턴스 동안 유지)과 사람·자연·음식·활동·여행·사물·기호·깃발 분류, 키보드 이동, 사이트 아이콘 복귀. 저장은 호출 화면에서 처리하며 `position` 콜백으로 배율이 적용된 대화상자 안의 위치를 계산할 수 있음 |
 | `shared/emoji/emoji-data.js`, `shared/emoji/emoji-LICENSE.txt` | Unicode Emoji 17.0의 기본 피부색 이모지와 CLDR 48 한국어 이름·영어 검색어, 허용 이모지 검증 및 데이터 라이선스 |
 | `homepage/panels/google-account.js` | 계정 표시 전용 어댑터. 전달받은 이름·HTTPS 사진 URL을 표시하고 사진 부재·실패 시 기본 아바타로 복귀. 인증·권한·저장소 접근 없음 |
-| `homepage/panels/google-launcher.js` | Google 앱 런처(구글 첫 화면 런처와 같은 방식의 떠 있는 패널). `homepage.html`에 있는 앱 링크 27개를 **내 즐겨찾기** 9칸과 그 아래 목록 사이에서 옮김. 아래 목록만 스크롤되고 맨 아래 ⌃ 버튼으로 접고 펼침(저장 안 함). 연필 버튼으로 편집 상태에 들어가면 앱을 다른 앱 위에 끌어다 놓아 두 앱의 자리를 바꾸고(아래 앱끼리는 제외), **완료**로 저장·**취소**로 되돌림. 편집 중에는 앱 링크를 열지 않음. 열고 닫기(앱 버튼·Esc·바깥 클릭)는 `homepage.js`의 `showGoogleServices`, 열린 동안 카테고리 목록 숨김은 CSS. 불러오기·저장은 콜백(`settings`의 `googleLauncher`)으로 받고 저장소에 직접 접근하지 않음 |
+| `homepage/panels/google-launcher.js` | Google 앱 런처(구글 첫 화면 런처와 같은 방식의 떠 있는 패널). `homepage.html`에 있는 앱 링크 27개를 **내 즐겨찾기** 9칸과 그 아래 목록 사이에서 옮김. 아래 목록만 스크롤되고 맨 아래 ⌃ 버튼으로 접고 펼침(저장 안 함). 연필 버튼으로 편집 상태에 들어가면 앱을 다른 앱 위에 끌어다 놓아 두 앱의 자리를 바꾸고(아래 앱끼리는 제외), **완료**로 저장·**취소**로 되돌림. 편집 중에는 앱 링크를 열지 않음. 열기(앱 버튼)와 닫기(Esc·바깥 클릭)는 `homepage.js`의 `showHomepagePanel`이 처리하며, 열린 동안 카테고리 목록 대신 표시합니다. 불러오기·저장은 콜백(`settings`의 `googleLauncher`)으로 받고 저장소에 직접 접근하지 않음 |
 | `homepage/panels/category-manager.js` | 카테고리 목록 패널. 건물명·도메인 검색(다중 단어·초성·공백/문자 정규화, 일치 강조, 50개씩 추가 표시, 키보드 조작), 선택한 카테고리 아래 건물 목록(호버·클릭은 `homepage.js`의 `hoverBuilding`·`selectBuilding`으로 지도 강조·사이트 열기), 생성·이름 수정·드래그 순서 이동·삭제 확인, 색상 칩이나 연필로 이름 수정 칸과 컬러피커를 함께 열기(카테고리 일반의 색상 칩은 컬러피커만), 수정 중 확인·취소, 휴지통 버튼으로 삭제 창 열기, 카테고리 강조 선택 |
 | `homepage/panels/bookmark-search.js` | 홈페이지 검색 전용 순수 모듈. 제목·도메인 색인, NFKC·대소문자·공백 정규화, 한글 초성, 모든 단어 일치 및 제목 우선 순위, 원문 강조 범위, 최근 12개 검색 결과 캐시. 저장소를 수정하지 않음 |
 | `homepage/interactions/category-reorder.js` | 행의 포인터 드래그·자동 스크롤·정착 애니메이션·취소와 저장 콜백 처리. 다른 행의 카테고리 줄 가운데에 놓으면 병합 콜백 |
@@ -74,6 +74,7 @@
 | `debug/ui-preview/preview.html` | 고정 샘플 컴포넌트와 상태 확인. 저장소에 포함된 `preview.generated.css`를 로드하므로 열 때 별도 빌드가 필요 없음 |
 | `demo/seed-data.js` | 화면 로직과 분리된 시연용 카테고리 4개·북마크 8개 |
 | `style.css` | 두 페이지가 공유하는 디자인 토큰(CSS 변수)과 기본 스타일 |
+| `assets/ui/`의 Gmail·레이어·위젯·Google 런처·지도 보기 아이콘 | 홈페이지 메뉴와 지도 보기 전환의 Figma SVG. 출처는 README.md |
 | `assets/ui/bookmark-tooltip-divider.svg` | 건물 호버 카드 헤더 아래 Figma 구분선 원본 |
 | `assets/ui/popup-arrow-left.svg`, `assets/ui/popup-arrow-right.svg` | 건물 선택 화살표 SVG. 표시 크기는 왼쪽 14×15, 오른쪽 14×14이며 출처는 README.md |
 | `daisyui.generated.css` | `homepage/`와 `popup/`이 사용하는 daisyUI 정적 번들. `debug/ui-preview/src/app.css`에서 자동 생성하며 직접 수정하지 않음 |
@@ -227,7 +228,7 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 
 **지도 설정:** `{ decorationDensity?, landSpacing?, cityAnimation?, openInNewTab?, autoSyncBookmarks?, emptySpaceFill?, googleLauncher? }`
 
-- `decorationDensity`: 지도 장식 밀도. `"low"`(적게)·`"normal"`(보통)·`"high"`(많이) 중 하나이고 기본값은 `"normal"`입니다. `settings.get()`은 기본값을 채운 전체 설정을 돌려주고, `settings.edit({ decorationDensity })`는 값을 검사한 뒤 저장합니다(다른 저장 필드는 보존). 설정 창은 열 때 읽은 값을 보관하고 변경한 항목을 즉시 저장·반영합니다. 연속 입력은 쓰기 순서를 보장하면서 대기 중인 이전 입력을 최신 값으로 합칩니다. **설정 취소**·X 버튼·설정 버튼 다시 누르기는 이번에 바꾼 항목을 창을 열기 전 값으로 복원하며, **설정 저장**·Esc·바깥 클릭은 변경을 유지합니다. 취소와 전체 초기화는 진행 중인 설정 쓰기 뒤에 처리해 뒤늦은 쓰기가 복원·초기화 값을 덮지 않도록 합니다. 설정창 항목이 늘면 `db/settings.js`의 기본값과 검사 목록에 필드를 추가합니다.
+- `decorationDensity`: 지도 장식 밀도. `"low"`(적게)·`"normal"`(보통)·`"high"`(많이) 중 하나이고 기본값은 `"normal"`입니다. `settings.get()`은 기본값을 채운 전체 설정을 돌려주고, `settings.edit({ decorationDensity })`는 값을 검사한 뒤 저장합니다(다른 저장 필드는 보존). 설정 창은 열 때 읽은 값을 보관하고 변경한 항목을 즉시 저장·반영합니다. 연속 입력은 쓰기 순서를 보장하면서 대기 중인 이전 입력을 최신 값으로 합칩니다. **설정 취소**는 이번에 바꾼 항목을 창을 열기 전 값으로 복원하며, **설정 저장**·Esc·바깥 클릭은 변경을 유지합니다. 취소와 전체 초기화는 진행 중인 설정 쓰기 뒤에 처리해 뒤늦은 쓰기가 복원·초기화 값을 덮지 않도록 합니다. 설정창 항목이 늘면 `db/settings.js`의 기본값과 검사 목록에 필드를 추가합니다.
 
 - `landSpacing`: 칸 여백. `"tight"`(꽉 차게)·`"normal"`(1.5배)·`"wide"`(2배) 중 하나이고 기본값은 `"normal"`입니다. 구역 크기 계산에 쓰입니다(`homepage/map/layout.js`).
 - `cityAnimation`: boolean, 기본값 true. `homepage.js`가 설정을 읽어 `traffic.setEnabled`에 전달합니다. false이면 교통 요소만 정지하며 호버·대화상자 페이드는 유지합니다. OS 움직임 줄이기는 이 설정보다 우선합니다.

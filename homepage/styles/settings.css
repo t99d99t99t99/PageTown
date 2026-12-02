@@ -1,19 +1,3 @@
-/* Settings button (USER-MAIN-CATEGORY-001): last in the top-right nav, its 24px icon 31px right of the apps button. */
-.settings-button {
-    display: grid;
-    place-items: center;
-    width: var(--icon-button-size-default);
-    height: var(--icon-button-size-default);
-    margin-left: calc(21px - var(--space-8));
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-}
-/* Stays highlighted while the settings panel is open (Figma "설정 버튼 / 선택됨 배경"). */
-.settings-button[aria-expanded="true"] {
-    background: var(--color-base-200);
-}
 /* Opens where the category panel sits, in its place (Figma USER-MAIN-OPTIONS). */
 .settings-panel {
     position: absolute;
@@ -74,7 +58,6 @@
     background: transparent;
 }
 .settings-heading img,
-.settings-button img,
 .settings-toggle img,
 .settings-sync img {
     display: block;

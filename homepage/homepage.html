@@ -16,9 +16,12 @@
 <body class="bg-base-100 text-base-content">
     <div id="viewport">
         <div id="canvas">
-            <nav class="account-nav" aria-label="Google 바로가기">
-                <button id="apps-button" class="apps-button icon-button" type="button" aria-label="Google 서비스 표시" aria-expanded="false" aria-controls="google-services"><span class="apps-dots" aria-hidden="true"></span></button>
-                <button id="settings-button" class="settings-button" type="button" aria-label="설정 열기" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel"><img src="../assets/ui/settings.svg" width="24" height="24" alt=""></button>
+            <nav id="account-nav" data-map-overlay class="account-nav" aria-label="홈페이지 메뉴">
+                <a id="gmail-button" class="top-nav-button" href="https://mail.google.com/" target="_blank" rel="noopener" aria-label="Gmail"><img src="../assets/ui/gmail.svg" alt="Gmail"></a>
+                <button id="layers-button" class="top-nav-button" type="button" aria-label="레이어 표시" aria-pressed="true"><span class="layers-icon" aria-hidden="true"><img src="../assets/ui/layers-top.svg" alt=""><img src="../assets/ui/layers-middle.svg" alt=""><img src="../assets/ui/layers-middle.svg" alt=""></span></button>
+                <button id="widget-button" class="top-nav-button" type="button" aria-label="위젯 표시" aria-pressed="false"><img src="../assets/ui/widget.svg" alt=""></button>
+                <button id="settings-button" class="top-nav-button" type="button" aria-label="설정 열기" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel"><img src="../assets/ui/settings.svg" width="24" height="24" alt=""></button>
+                <button id="apps-button" class="top-nav-button" type="button" aria-label="Google 서비스 표시" aria-expanded="false" aria-controls="google-services"><span class="apps-dots" aria-hidden="true"><img src="../assets/ui/google-apps-row.svg" alt=""><img src="../assets/ui/google-apps-row.svg" alt=""><img src="../assets/ui/google-apps-row.svg" alt=""></span></button>
             </nav>
 
             <main id="city" aria-label="카테고리별 북마크 지도">
@@ -33,7 +36,7 @@
                 <p id="map-status" role="status" aria-live="polite"></p>
             </main>
 
-            <aside class="category-panel" aria-labelledby="category-title">
+            <aside class="category-panel" data-map-overlay aria-labelledby="category-title">
                 <div class="panel-heading"><h1 id="category-title">카테고리 목록</h1><button id="add-category" class="icon-button" type="button" aria-label="카테고리 추가"><img src="../assets/ui/add.svg" alt=""></button></div>
                 <label class="building-search">
                     <img class="building-search-icon" src="../assets/ui/search.svg" width="17" height="17" alt="">
@@ -46,7 +49,9 @@
                 <p id="category-status" class="field-error" role="status"></p>
             </aside>
 
-            <section id="google-services" class="google-launcher fade-popup" aria-label="Google 앱" hidden>
+            <section id="widget-panel" data-map-overlay class="widget-panel" aria-label="위젯" hidden><p>업데이트 예정</p></section>
+
+            <section id="google-services" data-map-overlay class="google-launcher" aria-label="Google 앱" hidden>
                 <header class="google-header">
                     <h2 class="google-title">Google Services</h2>
                     <button id="google-edit" class="google-edit" type="button" aria-label="내 즐겨찾기 편집"><img src="../assets/ui/edit.svg" width="20" height="20" alt=""></button>
@@ -95,9 +100,9 @@
                 </div>
                 <button id="google-fold" class="google-fold" type="button" aria-label="추가 앱 접기" aria-expanded="true" aria-controls="google-extra-grid"><img class="google-fold-icon" src="../assets/ui/chevron-down.svg" width="24" height="24" alt=""></button>
             </section>
-            <section id="settings-panel" class="settings-panel fade-popup" role="dialog" aria-labelledby="settings-title" hidden>
+            <section id="settings-panel" data-map-overlay class="settings-panel" role="dialog" aria-labelledby="settings-title" hidden>
                 <form id="settings-form" novalidate>
-                    <header class="settings-heading"><img src="../assets/ui/settings-panel.svg" width="24" height="24" alt=""><h2 id="settings-title">설정</h2><button id="settings-close" class="settings-close" type="button" aria-label="설정 닫기"><img src="../assets/ui/settings-close.svg" width="20" height="20" alt=""></button></header>
+                    <header class="settings-heading"><img src="../assets/ui/settings-panel.svg" width="24" height="24" alt=""><h2 id="settings-title">설정</h2></header>
                     <hr class="settings-divider">
                     <div class="settings-body">
                         <h3 class="settings-section-title settings-section-title-first">지도 구성</h3>
@@ -141,6 +146,8 @@
 
         </div>
     </div>
+
+    <button id="map-view-toggle" class="map-view-toggle" type="button" aria-label="지도만 보기" aria-pressed="false"><img class="map-view-icon" src="../assets/ui/map-folded.svg" alt=""></button>
 
     <div id="bookmark-hover-bridge" aria-hidden="true" hidden></div>
     <section id="bookmark-tooltip" class="bookmark-tooltip fade-popup" aria-label="북마크 설명" hidden>

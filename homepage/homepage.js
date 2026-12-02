@@ -393,7 +393,9 @@ function showTooltip(bookmark, category, link) {
     const y = Math.max(12, Math.min(visible.top, innerHeight - box.height - 12));
     // The category panel sits at the top right; keep the card clear of it where they share rows.
     const panel = (
-        document.querySelector(".google-launcher:not([hidden]), .category-panel:not([hidden])") ?? $("settings-panel")
+        document.querySelector(
+            ".google-launcher:not([hidden]), .category-panel:not([hidden]), .widget-panel:not([hidden])",
+        ) ?? $("settings-panel")
     ).getBoundingClientRect();
     const besidePanel = panel.width && y < panel.bottom && y + box.height > panel.top;
     const rightEdge = besidePanel ? panel.left : innerWidth;
@@ -1490,22 +1492,51 @@ const googleLauncher = createGoogleLauncher({
     onError: (message) => toast(message),
 });
 googleLauncher.refresh().catch(console.error);
-// The launcher takes the category panel's place while it is open (CSS hides the panel); it closes on
-// its button, Esc, or a click anywhere else, like the launcher on Google's home page.
-function showGoogleServices(shown) {
-    if (shown && !$("settings-panel").hidden) $("settings-close").click();
-    if (!shown) googleLauncher.cancel(); // closing drops an unfinished edit
-    $("google-services").hidden = !shown;
-    $("apps-button").setAttribute("aria-expanded", String(shown));
+const categoryPanel = document.querySelector(".category-panel");
+
+function showHomepagePanel(name) {
+    const launcherShown = name === "launcher";
+    if (!launcherShown && !$("google-services").hidden) googleLauncher.cancel();
+    categoryPanel.hidden = name !== "layers";
+    $("widget-panel").hidden = name !== "widget";
+    $("google-services").hidden = !launcherShown;
+    $("layers-button").setAttribute("aria-pressed", String(name === "layers"));
+    $("widget-button").setAttribute("aria-pressed", String(name === "widget"));
+    $("apps-button").setAttribute("aria-expanded", String(launcherShown));
 }
-$("apps-button").addEventListener("click", () => showGoogleServices($("google-services").hidden));
+
+function switchHomepagePanel(name) {
+    settingsPanel.close({ afterClose: () => showHomepagePanel(name) });
+}
+
+$("apps-button").addEventListener("click", () => {
+    if ($("google-services").hidden) switchHomepagePanel("launcher");
+});
+$("layers-button").addEventListener("click", () => switchHomepagePanel("layers"));
+$("widget-button").addEventListener("click", () => switchHomepagePanel("widget"));
+const mapOverlays = $("canvas").querySelectorAll("[data-map-overlay]");
+$("map-view-toggle").addEventListener("click", () => {
+    const mapOnly = $("canvas").classList.toggle("map-only");
+    for (const overlay of mapOverlays) overlay.inert = mapOnly;
+    $("map-view-toggle").setAttribute("aria-pressed", String(mapOnly));
+    $("map-view-toggle").setAttribute("aria-label", mapOnly ? "패널 다시 보기" : "지도만 보기");
+    $("map-view-toggle").querySelector("img").src = mapOnly
+        ? "../assets/ui/map-window.svg"
+        : "../assets/ui/map-folded.svg";
+    hideTooltip();
+});
 document.addEventListener("click", (event) => {
-    if (!$("google-services").hidden && !event.target.closest("#google-services, #apps-button"))
-        showGoogleServices(false);
+    if (
+        !$("canvas").classList.contains("map-only") &&
+        !$("google-services").hidden &&
+        !event.target.closest("#google-services, #account-nav, #map-view-toggle")
+    ) {
+        showHomepagePanel("layers");
+    }
 });
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !$("google-services").hidden) {
-        showGoogleServices(false);
+    if (event.key === "Escape" && !$("canvas").classList.contains("map-only") && !$("google-services").hidden) {
+        showHomepagePanel("layers");
         $("apps-button").focus();
     }
 });
@@ -1817,16 +1848,15 @@ async function syncChromeBookmarks() {
     return result;
 }
 
-createSettingsPanel({
+const settingsPanel = createSettingsPanel({
     // The settings panel takes the category panel's place while it is open (Figma USER-MAIN-OPTIONS).
     onOpen() {
         hideTooltip();
-        showGoogleServices(false);
+        showHomepagePanel("settings");
         colorPicker.close();
-        document.querySelector(".category-panel").hidden = true;
     },
     onClose() {
-        document.querySelector(".category-panel").hidden = false;
+        showHomepagePanel("layers");
     },
     onSaved: render,
     onError: toast,
