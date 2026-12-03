@@ -417,10 +417,7 @@
     --category-delete-body-track-height: 42px;
     gap: var(--confirmation-dialog-content-gap);
     width: max-content;
-    min-width: min(
-        var(--confirmation-dialog-width),
-        calc(100vw - var(--space-6) - var(--space-6))
-    );
+    min-width: min(var(--confirmation-dialog-width), calc(100vw - var(--space-6) - var(--space-6)));
     height: max-content;
     min-height: var(--confirmation-dialog-height);
 }
@@ -434,9 +431,7 @@
     height: auto;
     min-height: var(--category-delete-body-track-height);
     flex: 0 0 auto;
-    margin-bottom: calc(
-        var(--category-delete-body-track-height) - var(--line-height-md) - var(--line-height-md)
-    );
+    margin-bottom: calc(var(--category-delete-body-track-height) - var(--line-height-md) - var(--line-height-md));
 }
 #category-merge {
     height: max-content;

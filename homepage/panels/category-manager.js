@@ -603,8 +603,7 @@ export function categoryManager({
                 : null;
         list.replaceChildren(fragment);
         if (rebuiltBuildings) rebuiltBuildings.scrollTop = buildingScroll;
-        if (editing !== null && editing !== "new" && draftColorTouched)
-            paintCategory(editing, draftColor);
+        if (editing !== null && editing !== "new" && draftColorTouched) paintCategory(editing, draftColor);
         if (focused) {
             const input = list.querySelector("input");
             input?.focus();
