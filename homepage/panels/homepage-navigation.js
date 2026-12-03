@@ -42,14 +42,7 @@ export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, 
         canvas.classList.add("map-overlay-motion");
         setMapOnly(!isMapOnly());
     });
-    document.addEventListener("click", (event) => {
-        if (
-            !$("canvas").classList.contains("map-only") &&
-            !$("google-services").hidden &&
-            !event.target.closest("#google-services, #account-nav, #map-view-toggle")
-        )
-            showPanel("layers");
-    });
+    // The Google launcher stays open until the user explicitly toggles it or presses Escape.
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !$("canvas").classList.contains("map-only") && !$("google-services").hidden) {
             showPanel("layers");

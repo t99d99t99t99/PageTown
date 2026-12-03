@@ -432,7 +432,6 @@ export function createSettingsPanel({
     document.addEventListener("pointerdown", (event) => {
         if (confirmation.open || panel.hidden || $("canvas").classList.contains("map-only")) return;
         if (!help.contains(event.target)) help.setAttribute("aria-expanded", "false");
-        if (!panel.contains(event.target) && !event.target.closest("#account-nav, #map-view-toggle")) close();
     });
     return {
         open,
