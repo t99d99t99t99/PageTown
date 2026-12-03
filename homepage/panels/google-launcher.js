@@ -3,7 +3,7 @@
 // then 완료 saves and 취소 puts them back. Every app is a link in homepage.html; this only moves the
 // links between the nine favorite slots (saved) and the list below.
 // ponytail: drag and drop only; add a keyboard way to rearrange if that is needed.
-export function createGoogleLauncher({ load, save, onError }) {
+export function createGoogleLauncher({ load, save, onError, onChange }) {
     const $ = (id) => document.getElementById(id);
     const section = $("google-services");
     const grid = section.querySelector(".google-grid");
@@ -53,12 +53,12 @@ export function createGoogleLauncher({ load, save, onError }) {
         if (depth) more.scrollTop += Math.round((depth / EDGE) * MAX_STEP);
     }
 
-    // The chevron folds the list below away and brings it back (not saved: a new tab starts unfolded).
-    $("google-fold").addEventListener("click", (event) => {
-        const folded = section.classList.toggle("folded");
-        event.currentTarget.setAttribute("aria-expanded", String(!folded));
-        event.currentTarget.setAttribute("aria-label", folded ? "추가 앱 펼치기" : "추가 앱 접기");
-    });
+    function setFolded(folded) {
+        section.classList.toggle("folded", folded);
+        $("google-fold").setAttribute("aria-expanded", String(!folded));
+        $("google-fold").setAttribute("aria-label", folded ? "추가 앱 펼치기" : "추가 앱 접기");
+    }
+    $("google-fold").addEventListener("click", () => setFolded(!section.classList.contains("folded")));
     $("google-edit").addEventListener("click", () => setEditing(true));
     $("google-cancel").addEventListener("click", cancel);
     $("google-save").addEventListener("click", async () => {
@@ -67,6 +67,7 @@ export function createGoogleLauncher({ load, save, onError }) {
             await save(next);
             saved = next;
             setEditing(false);
+            onChange();
         } catch (error) {
             console.error(error);
             onError("내 즐겨찾기를 저장하지 못했습니다. 다시 시도해 주세요.");
@@ -137,10 +138,22 @@ export function createGoogleLauncher({ load, save, onError }) {
 
     return {
         cancel,
+        get state() {
+            return {
+                folded: section.classList.contains("folded"),
+                draft: editing() ? [...grid.children].map((app) => app.dataset.app) : null,
+            };
+        },
         // Reads the saved launcher (first load, and after a full reset).
-        async refresh() {
+        async refresh(state) {
             saved = [...(await load())];
             cancel();
+            setFolded(state?.folded === true);
+            const draft = state?.draft;
+            if (draft?.length === saved.length && draft.every((id) => apps.some((app) => app.dataset.app === id))) {
+                show(draft);
+                setEditing(true);
+            }
         },
     };
 }

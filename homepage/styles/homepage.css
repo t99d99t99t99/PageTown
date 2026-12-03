@@ -184,8 +184,9 @@ a:hover {
 }
 .web-search {
     --web-search-width: 560px;
+    --web-search-top: var(--homepage-corner-inset);
     position: absolute;
-    top: var(--homepage-corner-inset);
+    top: var(--web-search-top);
     left: max(var(--homepage-corner-inset), calc((100% - var(--web-search-width)) / 2));
     right: calc(var(--homepage-corner-inset) + var(--category-panel-width) + var(--space-4));
     z-index: 3;
@@ -311,7 +312,7 @@ a:hover {
         --homepage-panels-top: calc(var(--homepage-corner-inset) + 2 * (var(--control-height-md) + var(--space-4)));
     }
     .web-search {
-        top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+        --web-search-top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
         left: var(--homepage-corner-inset);
         right: var(--homepage-corner-inset);
         max-width: none;

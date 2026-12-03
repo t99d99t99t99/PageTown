@@ -7,9 +7,11 @@ import {
     settings,
     updateCity,
 } from "../db/db.js";
+import { openHomepageSession } from "../db/homepage-session.js";
 import { DEFAULT_SETTINGS } from "../db/settings.js";
 import { attachCityDataSync } from "./city-data-sync.js";
 import { element } from "./dom.js";
+import { trackHomepageSession } from "./homepage-session.js";
 import { createCityDragController } from "./interactions/city-drag-controller.js";
 import { createCityMutations } from "./interactions/city-mutations.js";
 import { assignCategoryColors, colors } from "./map/category-colors.js";
@@ -65,6 +67,8 @@ const bookmarkSearch = createBookmarkSearch();
 const webSearch = setupWebSearch({ $, showMessage: toast, bookmarkSearch, searchHistory });
 const hoverBridge = $("bookmark-hover-bridge");
 const traffic = createTraffic($("traffic"));
+let scheduleSessionSave = () => {};
+const sessionChanged = () => scheduleSessionSave();
 
 // A building row in the category panel that opened the detail card, and the bookmark whose card
 // a click on such a row pinned (stays open until unpinned; see selectBuilding).
@@ -88,6 +92,7 @@ const categoryColorEditor = createCategoryColorEditor({
     categories,
     paintCategory: (...args) => cityRenderer.paintCategory(...args),
     toast,
+    onSessionChange: sessionChanged,
 });
 const { openColorPicker } = categoryColorEditor;
 
@@ -131,6 +136,7 @@ camera = createMapCamera({
         !event.target.closest(".building, .category-picket, a, button, input, dialog") &&
         !areaDrag.landAt(event.clientX, event.clientY),
     onChange(view) {
+        sessionChanged();
         cityViewport.backgroundView = view;
         if (bookmarkTooltip.activeLink || !tooltip.hidden) hideTooltip();
         // Keep the cached background during a gesture and rasterise once the camera settles. Repaint
@@ -152,7 +158,7 @@ camera = createMapCamera({
     },
 });
 
-const renderCategories = categoryManager({
+const categoryPanel = categoryManager({
     search: bookmarkSearch,
     openColorPicker,
     highlightCategory: (id) => highlightCategory(id ?? categoryFocus.selectedCategory),
@@ -168,6 +174,7 @@ const renderCategories = categoryManager({
         if (area && cityViewport.backgroundView) showArea(area, cityViewport.backgroundView.zoom, 0.45);
     },
     onSearchChange: hideTooltip,
+    onSessionChange: sessionChanged,
     // Hovering a building row previews it like hovering the building; nothing changes while a card is pinned.
     hoverBuilding(id, row) {
         if (bookmarkTooltip.pinnedBookmark !== null) return;
@@ -290,7 +297,7 @@ const renderCycle = createCityRenderCycle({
     },
     drawCity,
     categoryFocus,
-    renderCategories,
+    renderCategories: categoryPanel.render,
     bookmarkTooltip,
     applyFilter,
     getOpenInNewTab: () => openInNewTab,
@@ -366,8 +373,8 @@ const googleLauncher = createGoogleLauncher({
     load: async () => (await settings.get()).googleLauncher,
     save: (ids) => settings.edit({ googleLauncher: ids }),
     onError: (message) => toast(message),
+    onChange: sessionChanged,
 });
-googleLauncher.refresh().catch(console.error);
 let settingsPanel;
 let homepageNavigation;
 bookmarkEditor = createBookmarkEditor({
@@ -380,6 +387,7 @@ bookmarkEditor = createBookmarkEditor({
     setObstructedBuildings,
     getActiveBookmark: () => bookmarkTooltip.activeBookmark,
     tooltip,
+    onSessionChange: sessionChanged,
 });
 
 attachCityDataSync({
@@ -409,6 +417,7 @@ settingsPanel = createSettingsPanel({
     },
     onSaved: render,
     onError: toast,
+    onSessionChange: sessionChanged,
     async onReset() {
         categoryColorEditor.resetPending();
         categoryFocus.selectedCategory = null;
@@ -416,6 +425,9 @@ settingsPanel = createSettingsPanel({
         cityRenderer.clearCache();
         drawnSignature = null;
         hideTooltip();
+        camera.restore(null);
+        categoryPanel.restore({ query: "", shown: 0, edit: null });
+        webSearch.restoreQuery("");
         await googleLauncher.refresh();
         await render();
         toast("모든 데이터를 초기화했습니다.");
@@ -462,12 +474,68 @@ async function initializeChromeBookmarkSync() {
         : await syncChromeBookmarksOnStartup();
 }
 
-initializeChromeBookmarkSync().catch((error) => {
-    console.error(error);
-    toast("크롬 북마크를 동기화하지 못했습니다. 설정에서 다시 시도해 주세요.");
-});
-
 setGoogleAccount();
 
-fitCanvas();
-render();
+const scrollPanels = [
+    ".category-panel",
+    "#building-results",
+    ".building-list:not([hidden]) .building-items",
+    ".settings-body",
+    "#google-extra-grid",
+    ".editor-content",
+];
+
+async function initializeHomepage() {
+    const session = await openHomepageSession().catch(sessionError);
+    const state = session?.state;
+    homepageNavigation.restoreMapOnly(state?.navigation.mapOnly ?? false);
+    if (state) {
+        camera.restore(state.camera);
+        categoryFocus.selectedCategory = state.selectedCategory;
+        categoryPanel.restore(state.categories);
+        webSearch.restoreQuery(state.webSearch);
+        if (["launcher", "widget"].includes(state.navigation.panel))
+            homepageNavigation.showPanel(state.navigation.panel);
+        if (state.navigation.panel === "settings") await settingsPanel.open(state.settings);
+        if (state.bookmark) await bookmarkEditor.open(state.bookmark.id, state.bookmark);
+    }
+    fitCanvas();
+    await Promise.all([render(), googleLauncher.refresh(state?.launcher).catch(console.error)]);
+    if (state) {
+        for (const selector of scrollPanels) {
+            const element = document.querySelector(selector);
+            if (element) element.scrollTop = state.scroll[selector] ?? 0;
+        }
+        if (state.categoryColor && !state.bookmark) categoryPanel.restoreColorPicker(state.categoryColor);
+    }
+    scheduleSessionSave = trackHomepageSession(
+        session,
+        () => ({
+            navigation: homepageNavigation.state,
+            camera: camera.sessionView,
+            selectedCategory: categoryFocus.selectedCategory,
+            categories: categoryPanel.state,
+            categoryColor: categoryColorEditor.state,
+            webSearch: webSearch.query,
+            settings: settingsPanel.state,
+            bookmark: bookmarkEditor.state,
+            launcher: googleLauncher.state,
+            scroll: Object.fromEntries(
+                scrollPanels.map((selector) => [selector, document.querySelector(selector)?.scrollTop ?? 0]),
+            ),
+        }),
+        sessionError,
+    );
+
+    await initializeChromeBookmarkSync();
+}
+
+function sessionError(error) {
+    console.error(error);
+    toast("새 탭의 작업 상태를 저장하거나 불러오지 못했습니다.");
+}
+
+initializeHomepage().catch((error) => {
+    console.error(error);
+    toast("홈페이지를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
+});

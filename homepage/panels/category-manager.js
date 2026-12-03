@@ -56,6 +56,7 @@ export function categoryManager({
     hoverBuilding,
     selectBuilding,
     onSearchChange = () => {},
+    onSessionChange,
 }) {
     let saved = [],
         editing = null,
@@ -231,10 +232,11 @@ export function categoryManager({
     let searchFrame = 0;
     let currentResult = null;
     let shown = 0;
+    let restoredCount = 0;
     let moreButton;
-    function appendResults() {
+    function appendResults(count = PAGE_SIZE) {
         moreButton?.remove();
-        const page = currentResult.matches.slice(shown, shown + PAGE_SIZE);
+        const page = currentResult.matches.slice(shown, shown + count);
         const fragment = document.createDocumentFragment();
         for (const match of page) {
             const { bookmark, category } = match.entry;
@@ -257,6 +259,10 @@ export function categoryManager({
     function renderResults(force = false) {
         const next = search.find(query);
         if (!force && currentResult === next) return;
+        const sameQuery = currentResult?.query === next.query;
+        const count = Math.max(PAGE_SIZE, restoredCount, sameQuery ? shown : 0);
+        const scroll = sameQuery ? results.scrollTop : 0;
+        restoredCount = 0;
         currentResult = next;
         const searching = Boolean(next.query);
         results.hidden = !searching;
@@ -270,12 +276,12 @@ export function categoryManager({
             searchStatus.textContent = "";
             return;
         }
-        results.scrollTop = 0;
-        if (next.matches.length) appendResults();
+        if (next.matches.length) appendResults(count);
         else {
             searchStatus.textContent = "검색 결과 0개";
             results.append(node("p", "building-results-empty", "일치하는 건물이 없습니다."));
         }
+        results.scrollTop = scroll;
     }
     function flushSearch() {
         cancelAnimationFrame(searchFrame);
@@ -355,15 +361,36 @@ export function categoryManager({
         if (chip) openColorPicker(category.id, chip, category.color, null);
         list.querySelector("input")?.focus();
     }
+    function pickColor(category, button, state) {
+        const isNew = category.id === "new";
+        openColorPicker(
+            category.id,
+            button,
+            isNew ? draftColor : category.color,
+            isNew
+                ? (value) => {
+                      draftColor = value;
+                      draftColorTouched = true;
+                      button.closest(".category-row").style.setProperty("--zone-color", value);
+                  }
+                : null,
+            state,
+        );
+    }
     function render(groups) {
         if (sorter.active || buildingSorter.active) {
             deferredRender = true;
             return;
         }
         saved = groups.map((group) => group.category);
+        if (editing !== "new" && !saved.some((category) => category.id === editing)) editing = null;
         if (query.trim() && !editing) return;
         const list = $("category-list"),
             fragment = document.createDocumentFragment();
+        const currentBuildings = list.querySelector(".building-list:not([hidden]) .building-items");
+        const currentCategory = currentBuildings?.closest(".category-row")?.dataset.category;
+        const buildingScroll = currentBuildings?.scrollTop ?? 0;
+        let rebuiltBuildings;
         const rows = [...groups.map((group) => group.category)];
         if (editing === "new") rows.unshift({ id: "new", name: "", color: draftColor });
         for (const category of rows) {
@@ -379,18 +406,7 @@ export function categoryManager({
                     startEdit(category, groups);
                     return;
                 }
-                openColorPicker(
-                    category.id,
-                    color,
-                    category.id === "new" ? draftColor : category.color,
-                    category.id === "new"
-                        ? (value) => {
-                              draftColor = value;
-                              draftColorTouched = true;
-                              row.style.setProperty("--zone-color", value);
-                          }
-                        : null,
-                );
+                pickColor(category, color);
             });
             row.append(color);
             if (editing === category.id) {
@@ -447,6 +463,7 @@ export function categoryManager({
                             await categories.reorder([id, ...latest.map((item) => item.id)]);
                         } else await categories.edit(category.id, { name: draft.trim() });
                         editing = null;
+                        onSessionChange();
                         render(
                             groups
                                 .filter((group) => group.category.id !== "new")
@@ -497,6 +514,10 @@ export function categoryManager({
                     list.append(...items.map((bookmark) => buildingRow(bookmark, category, true)));
                     buildings.append(list);
                     row.append(buildings);
+                    if (String(category.id) === currentCategory) {
+                        buildings.hidden = false;
+                        rebuiltBuildings = list;
+                    }
                 }
                 if (!isGeneralCategory(category)) row.dataset.sortable = "true";
                 async function move(id, target) {
@@ -532,6 +553,7 @@ export function categoryManager({
                 ? { start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd }
                 : null;
         list.replaceChildren(fragment);
+        if (rebuiltBuildings) rebuiltBuildings.scrollTop = buildingScroll;
         if (focused) {
             const input = list.querySelector("input");
             input?.focus();
@@ -565,10 +587,37 @@ export function categoryManager({
             $("confirm-delete").disabled = false;
         }
     });
-    return (groups) => {
-        lastGroups = groups;
-        search.update(groups);
-        render(groups);
-        renderResults(true);
+    return {
+        render(groups) {
+            lastGroups = groups;
+            search.update(groups);
+            render(groups);
+            renderResults(true);
+        },
+        get state() {
+            return {
+                query: searchInput.value,
+                shown,
+                edit: editing === null ? null : { id: editing, name: draft, color: draftColor, draftColorTouched },
+            };
+        },
+        restore(state) {
+            searchInput.value = state.query;
+            query = state.query;
+            restoredCount = state.shown;
+            editing = null;
+            if (!state.edit) return;
+            editing = state.edit.id;
+            draft = state.edit.name;
+            draftColor = state.edit.color;
+            draftColorTouched = state.edit.draftColorTouched;
+        },
+        restoreColorPicker(state) {
+            const category = state.id === "new" ? { id: "new" } : saved.find((item) => item.id === state.id);
+            const button = $("category-list").querySelector(
+                `[data-category="${CSS.escape(state.id)}"] .category-color`,
+            );
+            if (button && category) pickColor(category, button, state);
+        },
     };
 }

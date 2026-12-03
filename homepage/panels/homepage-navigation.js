@@ -1,7 +1,9 @@
 export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, hideTooltip }) {
     const categoryPanel = document.querySelector(".category-panel");
+    let currentPanel = "layers";
 
     function showPanel(name) {
+        currentPanel = name;
         const launcherShown = name === "launcher";
         if (!launcherShown && !$("google-services").hidden) googleLauncher.cancel();
         categoryPanel.hidden = name !== "layers";
@@ -22,16 +24,23 @@ export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, 
     $("layers-button").addEventListener("click", () => switchPanel("layers"));
     $("widget-button").addEventListener("click", () => switchPanel("widget"));
 
-    const mapOverlays = $("canvas").querySelectorAll("[data-map-overlay]");
-    $("map-view-toggle").addEventListener("click", () => {
-        const mapOnly = $("canvas").classList.toggle("map-only");
+    const canvas = $("canvas");
+    const mapToggle = $("map-view-toggle");
+    const mapOverlays = canvas.querySelectorAll("[data-map-overlay]");
+    const isMapOnly = () => canvas.classList.contains("map-only");
+    function setMapOnly(mapOnly) {
+        canvas.classList.toggle("map-only", mapOnly);
         for (const overlay of mapOverlays) overlay.inert = mapOnly;
-        $("map-view-toggle").setAttribute("aria-pressed", String(mapOnly));
-        $("map-view-toggle").setAttribute("aria-label", mapOnly ? "패널 다시 보기" : "지도만 보기");
-        $("map-view-toggle").querySelector("img").src = mapOnly
+        mapToggle.setAttribute("aria-pressed", String(mapOnly));
+        mapToggle.setAttribute("aria-label", mapOnly ? "패널 다시 보기" : "지도만 보기");
+        mapToggle.querySelector("img").src = mapOnly
             ? "../assets/ui/navigation/map-window.svg"
             : "../assets/ui/navigation/map-folded.svg";
         hideTooltip();
+    }
+    mapToggle.addEventListener("click", () => {
+        canvas.classList.add("map-overlay-motion");
+        setMapOnly(!isMapOnly());
     });
     document.addEventListener("click", (event) => {
         if (
@@ -48,5 +57,15 @@ export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, 
         }
     });
 
-    return { showPanel };
+    return {
+        showPanel,
+        restoreMapOnly(mapOnly) {
+            setMapOnly(mapOnly);
+            canvas.removeAttribute("data-map-overlays-pending");
+            mapToggle.disabled = false;
+        },
+        get state() {
+            return { panel: currentPanel, mapOnly: isMapOnly() };
+        },
+    };
 }

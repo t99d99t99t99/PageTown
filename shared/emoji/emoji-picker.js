@@ -206,11 +206,15 @@ export function createEmojiPicker(host, { onChange = () => {}, onUseSiteIcon = (
         get isOpen() {
             return !host.hidden;
         },
-        open(trigger, emoji = "") {
+        get state() {
+            return host.hidden ? null : { category: category.value, query: search.value };
+        },
+        open(trigger, emoji = "", state) {
             if (anchor && anchor !== trigger) anchor.setAttribute("aria-expanded", "false");
             anchor = trigger;
             selected = emoji;
-            search.value = "";
+            if (state) category.value = state.category;
+            search.value = state?.query ?? "";
             render();
             host.hidden = false;
             anchor.setAttribute("aria-expanded", "true");

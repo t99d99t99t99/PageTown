@@ -161,10 +161,14 @@ export function createColorPicker(
         get isOpen() {
             return !host.hidden;
         },
-        open(next, trigger) {
+        get state() {
+            return host.hidden ? null : { hex: hex.value, editingHex: document.activeElement === hex };
+        },
+        open(next, trigger, state) {
             if (anchor && anchor !== trigger) anchor.setAttribute("aria-expanded", "false");
             anchor = trigger;
             setColor(next);
+            if (state) hex.value = state.hex;
             host.hidden = false;
             anchor.setAttribute("aria-expanded", "true");
             if (position) position(host, anchor);
@@ -174,7 +178,7 @@ export function createColorPicker(
                 host.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - host.offsetWidth - 8))}px`;
                 host.style.top = `${Math.max(8, Math.min(rect.bottom + gap, innerHeight - host.offsetHeight - 8))}px`;
             }
-            field.focus();
+            (state?.editingHex ? hex : field).focus({ preventScroll: true });
         },
     };
 }

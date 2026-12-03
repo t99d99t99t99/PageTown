@@ -20,7 +20,7 @@
 </head>
 <body class="bg-base-100 text-base-content">
     <div id="viewport">
-        <div id="canvas">
+        <div id="canvas" data-map-overlays-pending>
             <nav id="account-nav" data-map-overlay class="account-nav" aria-label="홈페이지 메뉴">
                 <a id="gmail-button" class="top-nav-button" href="https://mail.google.com/" target="_blank" rel="noopener" aria-label="Gmail"><img src="../assets/ui/navigation/gmail.svg" alt="Gmail"></a>
                 <button id="layers-button" class="top-nav-button" type="button" aria-label="레이어 표시" aria-pressed="true"><span class="layers-icon" aria-hidden="true"><img src="../assets/ui/navigation/layers-top.svg" alt=""><img src="../assets/ui/navigation/layers-middle.svg" alt=""><img src="../assets/ui/navigation/layers-middle.svg" alt=""></span></button>
@@ -170,7 +170,7 @@
         </div>
     </div>
 
-    <button id="map-view-toggle" class="map-view-toggle" type="button" aria-label="지도만 보기" aria-pressed="false"><img class="map-view-icon" src="../assets/ui/navigation/map-folded.svg" alt=""></button>
+    <button id="map-view-toggle" class="map-view-toggle" type="button" aria-label="지도만 보기" aria-pressed="false" disabled><img class="map-view-icon" src="../assets/ui/navigation/map-folded.svg" alt=""></button>
 
     <div id="bookmark-hover-bridge" aria-hidden="true" hidden></div>
     <section id="bookmark-tooltip" class="bookmark-tooltip fade-popup" aria-label="북마크 설명" hidden>
