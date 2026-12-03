@@ -2,12 +2,12 @@
 .settings-panel {
     position: absolute;
     right: var(--homepage-corner-inset);
-    top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+    top: var(--homepage-panels-top);
     z-index: 2800;
     display: flex;
     flex-direction: column;
     width: 360px;
-    max-height: calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4));
+    max-height: calc(100% - var(--homepage-panels-top) - var(--homepage-corner-inset));
     padding: var(--space-4);
     border: var(--border) solid var(--color-neutral-500);
     border-radius: var(--radius-box);

@@ -23,5 +23,6 @@
     "chrome_url_overrides": {
         "newtab": "homepage/homepage.html"
     },
-    "permissions": ["storage", "activeTab", "bookmarks", "favicon", "tabs"]
+    "permissions": ["storage", "activeTab", "bookmarks", "favicon", "tabs", "search"],
+    "host_permissions": ["https://suggestqueries.google.com/*"]
 }

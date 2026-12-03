@@ -48,6 +48,7 @@ function highlightText(host, field, tokens) {
     host.append(document.createTextNode(field.raw.slice(offset)));
 }
 export function categoryManager({
+    search = createBookmarkSearch(),
     openColorPicker,
     highlightCategory,
     toggleCategory,
@@ -220,7 +221,6 @@ export function categoryManager({
         }
         return row;
     }
-    const search = createBookmarkSearch();
     const searchInput = $("building-search");
     const clearButton = $("building-search-clear");
     const results = $("building-results");

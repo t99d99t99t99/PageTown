@@ -3,6 +3,7 @@ import {
     bookmarks,
     categories,
     importChromeBookmarks,
+    searchHistory,
     settings,
     updateCity,
 } from "../db/db.js";
@@ -20,6 +21,7 @@ import { createMapCamera } from "./map/map-camera.js";
 import { createTraffic } from "./map/traffic.js";
 import { attachBookmarkActions } from "./panels/bookmark-actions.js";
 import { createBookmarkEditor } from "./panels/bookmark-editor.js";
+import { createBookmarkSearch } from "./panels/bookmark-search.js";
 import { createBookmarkTooltip } from "./panels/bookmark-tooltip.js";
 import { createCategoryColorEditor } from "./panels/category-color-editor.js";
 import { createCategoryFocus } from "./panels/category-focus.js";
@@ -29,6 +31,7 @@ import { createGoogleLauncher } from "./panels/google-launcher.js";
 import { createHomepageNavigation } from "./panels/homepage-navigation.js";
 import { createSettingsPanel } from "./panels/settings-panel.js";
 import { createToast } from "./panels/toast.js";
+import { setupWebSearch } from "./panels/web-search.js";
 
 const $ = (id) => document.getElementById(id);
 const cityMutations = createCityMutations($);
@@ -57,6 +60,8 @@ const hideTooltip = (...args) => bookmarkTooltip.hideTooltip(...args);
 const scheduleHide = (...args) => bookmarkTooltip.scheduleHide(...args);
 const inHoverCorridor = (...args) => bookmarkTooltip.inHoverCorridor(...args);
 const toast = createToast($);
+const bookmarkSearch = createBookmarkSearch();
+const webSearch = setupWebSearch({ $, showMessage: toast, bookmarkSearch, searchHistory });
 const hoverBridge = $("bookmark-hover-bridge");
 const traffic = createTraffic($("traffic"));
 
@@ -147,6 +152,7 @@ camera = createMapCamera({
 });
 
 const renderCategories = categoryManager({
+    search: bookmarkSearch,
     openColorPicker,
     highlightCategory: (id) => highlightCategory(id ?? categoryFocus.selectedCategory),
     toast,
@@ -255,6 +261,7 @@ const renderCycle = createCityRenderCycle({
     setOpenInNewTab: (value) => {
         openInNewTab = value;
     },
+    setWebSearchEnabled: webSearch.setEnabled,
     setPicketSize: (value) => {
         $("world").style.setProperty("--picket-scale", value / 100);
     },

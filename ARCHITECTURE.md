@@ -20,12 +20,12 @@
 | 경로 | 책임 |
 |---|---|
 | `BUILDING_FAMILIES.md` | 사용 중인 5개 건물 계열, 성장 단계별 에셋, 통합·미사용 목록, 이미지·마스크 파일명 규칙 |
-| `manifest.json` | 확장 설정(Manifest V3). 새 탭·팝업·모듈 서비스 워커를 연결하고 권한(`storage`, `activeTab`, `bookmarks`, `favicon`, `tabs`)을 선언 |
+| `manifest.json` | 확장 설정(Manifest V3). 새 탭·팝업·모듈 서비스 워커를 연결하고 권한(`storage`, `activeTab`, `bookmarks`, `favicon`, `tabs`, `search`)과 Google 추천 전용 호스트 권한을 선언 |
 | `background.js` | 저장된 페이지와 일치하는 탭의 파비콘 변경·활성화를 감지해 북마크 아이콘 URL을 갱신 |
 | `assets/icons/` | 확장 프로그램 아이콘 PNG 4종(16·32px 단독 집, 48·128px 건물 모음)과 `source/`의 수정 가능한 SVG 원본. `manifest.json`에서 크기별로 연결하며 새 탭 파비콘은 16px 아이콘을 사용 |
 | `db/` | 저장소 계층. `chrome.storage.local`을 직접 다루는 유일한 곳. 기존 북마크의 아이콘 주소 1회 보정도 담당 |
 | `popup/` | 툴바 아이콘을 누르면 뜨는 팝업. 현재 탭을 카테고리에 저장하거나 URL이 같은 기존 북마크를 수정 |
-| `homepage/` | 새 탭 지도. 카테고리별 자동 도시 배치, 설명 카드, 사이트 방문, 링크 복사, 카테고리 목록 패널(건물명 검색·건물 목록 펼침), Google 서비스 바로가기 패널, 설정 창(크롬 북마크 동기화 포함) |
+| `homepage/` | 새 탭 지도. 카테고리별 자동 도시 배치, 설명 카드, 사이트 방문, 링크 복사, 카테고리 목록 패널(건물명 검색·건물 목록 펼침), Google 서비스 바로가기 패널, 설정 창(크롬 북마크 동기화 포함), 상단 웹 검색창 |
 | `homepage/homepage.js` | 홈페이지 앱 조립 지점. 화면 기능은 지도·상호작용·패널 모듈에 위임하고 이 파일은 초기화와 모듈 연결을 수행 |
 | `homepage/city-data-sync.js` | 새 탭 표시 시 NEW 북마크 확인, 저장소 변경 구독, 파비콘·메모의 열린 카드 갱신과 도시 다시 그리기 |
 | `homepage/dom.js` | 홈페이지 DOM 요소 생성과 안전한 웹 주소 파싱 공용 함수 |
@@ -61,8 +61,11 @@
 | `homepage/map/building-appearance.js` | 그림자를 제외한 호버 윤곽, 건물별 사전 제작 벽면 마스크 연결 |
 | `homepage/map/category-colors.js` | 카테고리 기본 색 배정, 벽면 명도와 잔디 채도·명도 보정 |
 | `db/storage.js` | Chrome 저장소 및 웹 미리보기 어댑터, 저장 변경 알림, 공통 쓰기 잠금 |
-| `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·표지판 크기·도시 애니메이션·새 탭 열기·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
+| `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·표지판 크기·도시 애니메이션·새 탭 열기·검색창 사용·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
+| `db/search-history.js` | 새 탭 검색창에서 제출한 검색어를 로컬에 최신순으로 저장하고 조회·삭제합니다. 대소문자·공백·전각 차이를 정규화해 중복을 제거하고 200자 이하 최근 20개를 유지합니다. |
 | `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·설정 취소 시 복원, 장식 밀도·칸 여백·표지판 크기, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage/homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
+| `homepage/panels/google-search-suggestions.js` | Google 추천어 요청. 입력 묶음의 첫 요청은 즉시, 후속 입력은 마지막 입력 300ms 뒤 한 번만 실행하고, 권한 확인 후 `suggestqueries.google.com/complete/search`에 `client=firefox`로 JSON을 요청합니다. 입력 변경·닫힘·시간 초과 시 취소합니다. |
+| `homepage/panels/web-search.js` | 상단 웹 검색창의 입력·지우기·주소 이동을 처리합니다. 검색창에 포커스가 오면 최근 검색어를 읽고, 입력하면 최근 검색어와 카테고리 목록과 공유하는 북마크 색인에서 후보와 인라인 완성을 표시합니다. Google 추천어는 중복을 제거해 아래에 덧붙이고, 입력이 바뀌면 다음 요청이 끝날 때 직전 후보를 교체합니다. 일반 검색어는 `chrome.search.query`로 전달해 Chrome 기본 검색엔진의 결과를 현재 탭에 엽니다. |
 | `homepage/panels/background-image.js` | 업로드 사진 검증 및 자동 압축. 긴 변 2560px·인코딩 결과 1MiB 이내를 목표로 WebP 화질과 해상도를 조절하고, 이미 목표 이내인 사진은 원본을 유지 |
 | `shared/` | 홈페이지와 팝업, DB가 함께 쓰는 UI·데이터·검증 모듈 |
 | `shared/buildings/` | 건물 디자인 정의와 건물 선택 UI·스타일 |
@@ -121,6 +124,10 @@ homepage/map/city-viewport.js ──> homepage/map/background-renderer.js ──
 homepage/homepage.js ──> homepage/map/city-render-cycle.js (데이터·설정 렌더 생명주기) ──> homepage/interactions/building-move.js / homepage/map/building-rules.js
 homepage/homepage.js ──> homepage/panels/category-focus.js / homepage/panels/category-color-editor.js / homepage/panels/bookmark-tooltip.js / homepage/panels/bookmark-editor.js
 homepage/homepage.js ──> homepage/panels/bookmark-actions.js / homepage/panels/homepage-navigation.js
+homepage/homepage.js ──> homepage/panels/web-search.js ──> homepage/dom.js (웹 주소 검증) / db/search-history.js (검색어 정규화) / shared/site-icons.js (북마크 아이콘) / chrome.search
+homepage/panels/web-search.js ──> homepage/panels/google-search-suggestions.js ──> suggestqueries.google.com
+homepage/homepage.js ──> db/db.js (searchHistory) ──> db/search-history.js ──> db/storage.js
+homepage/homepage.js ──> homepage/panels/bookmark-search.js (카테고리 목록과 웹 검색창이 같은 색인 사용)
 homepage/homepage.js ──> homepage/interactions/city-drag-controller.js ──> building-drag.js / picket-drag.js / area-drag.js
 homepage/interactions/city-drag-controller.js ──> homepage/interactions/city-mutations.js ──> db/db.js (건물·피켓·구역 배치 저장·되돌리기)
 homepage/interactions/building-drag.js ──> homepage/interactions/building-move.js ──> homepage/map/layout.js (planCity)
@@ -166,7 +173,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 
 `mask-editor.js`는 선택한 정적 PNG를 읽어 픽셀과 불투명도를 편집하고 변경된 마스크를 카드에 미리 보여 줍니다. 원본 보기와 선택 픽셀의 불투명도 복사, 확대·축소를 버튼과 단축키로 제공합니다. 변경된 PNG는 디버그 페이지의 `sessionStorage`에 임시 보관해 같은 탭의 새로고침 후에도 복원하며, 탭 세션이 끝나면 사라집니다. 개별 PNG나 변경된 마스크·전체 마스크 ZIP을 다운로드하고 파일을 직접 교체해야 실제 에셋에 반영됩니다. 앱 데이터 저장 키와 Chrome 저장소는 사용하지 않습니다.
 
-- `db/db.js`가 저장 키와 `bookmarks`, `categories`, `settings` 싱글턴, 초기화 Promise인 `ready`, 변경 알림 `subscribe`(북마크·카테고리·지도 설정 키가 바뀔 때)를 제공합니다.
+- `db/db.js`가 저장 키와 `bookmarks`, `categories`, `settings`, `searchHistory` 싱글턴, 초기화 Promise인 `ready`, 변경 알림 `subscribe`(북마크·카테고리·지도 설정 키가 바뀔 때)를 제공합니다.
 - 홈페이지 설정 창 안의 "지금 동기화" 버튼은 클릭할 때, "크롬 북마크 자동 동기화"(`settings`의 `autoSyncBookmarks`)가 켜져 있으면 새 탭을 열 때마다 `homepage/homepage.js`가 `chrome.bookmarks.getTree`로 읽은 트리를 `importChromeBookmarks`에 전달합니다. 북마크바·기타·모바일 등 Chrome 기본 컨테이너 안의 사용자 폴더를 카테고리로 만들고(폴더 이름은 앞 10자까지만 써서 앱의 카테고리 이름 규칙에 맞춥니다), 하위 폴더의 북마크는 해당 상위 카테고리로 합칩니다. 폴더 밖의 북마크는 "카테고리 일반"으로 가져옵니다. 같은 이름의 카테고리는 재사용하고(앞 10자가 같은 폴더는 한 카테고리로 합쳐집니다), 정규화한 URL이 이미 있으면 건너뜁니다. HTTP/HTTPS 주소만 가져오며 이름은 Chrome 원본을 보존합니다. 공통 쓰기 잠금 안에서 최신 데이터와 합쳐 두 배열을 함께 저장합니다. 가져온 북마크에는 Chrome 북마크 ID를 `chromeId`로 저장하고, 예전에 가져와 `chromeId`가 없는 북마크는 같은 주소의 Chrome 북마크가 있으면 그때 연결합니다. `chromeId`가 있는 북마크는 그 Chrome 북마크가 삭제되어 트리에 없으면 동기화할 때 앱에서도 삭제합니다(메모·방문 횟수 포함). 팝업으로 저장해 `chromeId`가 없는 북마크는 지우지 않습니다. Chrome 원본을 수정하지 않으며, 이름·주소·폴더 변경은 반영하지 않고 실시간 동기화도 하지 않습니다(동기화 시점에만 반영).
 - 팝업은 `Bookmark`, `Category` 클래스와 `add` API로 현재 페이지를 저장합니다. 현재 탭과 URL 문자열이 같은 북마크가 있으면 저장 목록의 첫 일치 항목으로 폼을 채우고 `BookmarkDB.edit`로 변경한 필드를 저장합니다. 팝업은 374×600 크기의 각진 컨테이너이며 입력 영역만 세로 스크롤하고 하단 74px 영역의 작업 버튼은 고정합니다. 새 북마크의 초기 페이지 이름은 현재 탭 제목이며, 이름은 빈 값만 거부하고 이름·메모 모두 언어·기호·글자 수 제한 없이 저장합니다. 홈페이지 이름 수정과 메모도 같은 제한을 적용합니다. 긴 이름은 입력란·지도 라벨에서 말줄임하고 상세 카드에서 줄바꿈합니다.
 - 새 카테고리 입력은 “일반”으로 시작하며 모든 언어·특수기호·이모지를 허용합니다. 10자 이내, 빈 값·이름 중복 금지 규칙을 UI와 DB에서 검사합니다. 기존 카테고리 목록은 `shared/category-select.js`로 색상 칩과 이름을 함께 표시하고 4개 항목 높이에서 스크롤합니다. 새 카테고리는 임의의 팔레트 색상으로 시작하며 색상 선택기·HEX 입력으로 바꿉니다. 불투명도는 100%로 표시합니다. 선택한 색상은 기존 `color` 필드에 저장합니다.
@@ -202,7 +209,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 
 ## 데이터 구조
 
-`chrome.storage.local`에 북마크·카테고리 배열, 데이터 마이그레이션 버전, 기존 아이콘 보정 완료 표시, 지도 설정을 저장합니다.
+`chrome.storage.local`에 북마크·카테고리 배열, 데이터 마이그레이션 버전, 기존 아이콘 보정 완료 표시, 지도 설정, 최근 검색어를 저장합니다.
 
 | 키 | 값 |
 |---|---|
@@ -211,6 +218,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 | `webprg-bookmarkmap-data-version` | 마지막으로 성공한 데이터 마이그레이션 번호. 없으면 `0`으로 읽음 |
 | `webprg-bookmarkmap-icon-backfill-v1` | 기존 파비콘 보정 완료 표시. 마이그레이션 `1`과 호환하기 위해 유지 |
 | `webprg-bookmarkmap-settings` | 지도 설정 객체 |
+| `webprg-bookmarkmap-search-history` | 최근 제출한 검색어 문자열 배열. 최신순, 없으면 빈 배열 |
 
 DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마이그레이션을 번호순으로 적용합니다. 각 단계의 변경값과 버전을 함께 저장하므로 실패한 단계는 다음 초기화 때 다시 실행됩니다.
 
@@ -245,7 +253,7 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `customColor`: 이전 화면의 사용자 색상 지정 여부. 저장 값은 보존하지만 홈페이지 건물 색상에는 사용하지 않습니다.
 - `buildingFamily`: 이전 버전이 저장한 선택적 계열 ID. 현재 화면의 계열 선택에는 사용하지 않으며, 기존 필드는 데이터 호환을 위해 보존합니다.
 
-**지도 설정:** `{ decorationDensity?, landSpacing?, picketSize?, cityAnimation?, openInNewTab?, autoSyncBookmarks?, emptySpaceFill?, googleLauncher? }`
+**지도 설정:** `{ decorationDensity?, landSpacing?, picketSize?, cityAnimation?, openInNewTab?, webSearchEnabled?, autoSyncBookmarks?, emptySpaceFill?, googleLauncher? }`
 
 - `decorationDensity`: 지도 장식 밀도. `"low"`(적게)·`"normal"`(보통)·`"high"`(많이) 중 하나이고 기본값은 `"normal"`입니다. `settings.get()`은 기본값을 채운 전체 설정을 돌려주고, `settings.edit({ decorationDensity })`는 값을 검사한 뒤 저장합니다(다른 저장 필드는 보존). 설정 창은 열 때 읽은 값을 보관하고 변경한 항목을 즉시 저장·반영합니다. 연속 입력은 쓰기 순서를 보장하면서 대기 중인 이전 입력을 최신 값으로 합칩니다. **설정 취소**는 이번에 바꾼 항목을 창을 열기 전 값으로 복원하며, **설정 저장**·Esc·바깥 클릭은 변경을 유지합니다. 취소와 전체 초기화는 진행 중인 설정 쓰기 뒤에 처리해 뒤늦은 쓰기가 복원·초기화 값을 덮지 않도록 합니다. 설정창 항목이 늘면 `db/settings.js`의 기본값과 검사 목록에 필드를 추가합니다.
 
@@ -253,11 +261,12 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `picketSize`: 50~150% 사이의 10% 단위 정수. 기본값 100은 기존 크기이며 `#world`의 CSS 변수로 팻말 받침점 기준 배율을 적용합니다. 구역이나 팻말의 칸 배치는 그대로 유지합니다.
 - `cityAnimation`: boolean, 기본값 true. `homepage/homepage.js`가 설정을 읽어 `traffic.setEnabled`에 전달합니다. false이면 교통 요소만 정지하며 호버·대화상자 페이드는 유지합니다. OS 움직임 줄이기는 이 설정보다 우선합니다.
 - `openInNewTab`: boolean, 기본값 true. 일반 건물 클릭을 새 탭으로 열고 false이면 현재 탭으로 엽니다. Ctrl/⌘·Shift·가운데 클릭 등 브라우저 기본 동작과 방문 횟수 기록은 유지합니다.
+- `webSearchEnabled`: boolean, 기본값 true. false이면 새 탭 상단의 웹 검색창을 숨깁니다.
 - `autoSyncBookmarks`: boolean, 기본값 false. true이면 `homepage/homepage.js`가 새 탭을 열 때마다 크롬 북마크를 가져오고 크롬에서 지운 북마크를 삭제합니다(지금 동기화와 같은 동작).
 - `googleLauncher`: Google 앱 런처의 **내 즐겨찾기**에 표시할 앱 ID 9개의 배열(순서대로, 중복 없음). ID 목록은 `db/settings.js`의 `GOOGLE_LAUNCHER_APPS`(27개)이고 기본값은 그 앞 9개(계정·검색·지도·Play·뉴스·Gmail·드라이브·Meet·주소록)입니다. 값이 없거나 올바르지 않으면 기본값을 씁니다.
 - `emptySpaceFill`: `{ mode, colorMode, solidColor, gradientStart, gradientEnd, angle, photoDataUrl, tileKind }`. `tileKind`는 타일 종류로 `dirt`(흙, 기본값)·`grass`(잔디)·`water`(물)·`mixed`(섞기)이며, 이 필드가 없는 예전 저장값은 다른 필드를 그대로 두고 `dirt`로 읽습니다. `mode`는 `none`·`color`·`photo`·`tile`이고 기본값은 `tile`, `colorMode`는 `solid`·`gradient`이고 기본값은 `solid`입니다. 설정 창의 네 칸은 단색(`color`+`solid`)·그라데이션(`color`+`gradient`)·타일(`tile`)·사진(`photo`)이며, `none`은 설정 창에서 더 고를 수 없고 이미 저장된 값은 그대로 읽습니다. 색상은 6자리 HEX(기본 단색·시작색 `#d7e9c8`, 끝색 `#b7d6f2`), 방향은 0~360 정수(기본 90), 사진은 JPG/PNG/WEBP의 base64 data URL(기본 빈 문자열)입니다. 업로드 원본의 용량 제한 없이 긴 변 2560px·인코딩 결과 1MiB 이내로 자동 최적화한 뒤 저장합니다(base64 변환 시 약 4/3배). 기존 저장 사진에는 새 용량 제한을 적용하지 않습니다. `homepage/map/background-renderer.js`가 이 설정으로 지도 배경을 그립니다.
 
-`db/db.js`의 `resetAllData`는 공통 쓰기 잠금 안에서 북마크를 빈 배열, 카테고리를 새 기본 카테고리 하나, 설정을 기본값, 데이터 버전을 `0`, 아이콘 보정 표시를 `false`로 한 번에 저장합니다. 저장 키는 남겨 다음 실행에서 시연 데이터가 다시 생성되지 않게 합니다. 크롬 원본 북마크나 다른 서비스의 저장소는 삭제하지 않습니다. 설정 창의 초기화 확인 버튼을 눌렀을 때만 호출하며 설정 취소로 되돌릴 수 없는 별도 즉시 실행 동작입니다. 크롬 북마크 동기화도 설정 저장과 별도로 즉시 실행합니다.
+`db/db.js`의 `resetAllData`는 공통 쓰기 잠금 안에서 북마크를 빈 배열, 카테고리를 새 기본 카테고리 하나, 설정을 기본값, 최근 검색어를 빈 배열, 데이터 버전을 `0`, 아이콘 보정 표시를 `false`로 한 번에 저장합니다. 저장 키는 남겨 다음 실행에서 시연 데이터가 다시 생성되지 않게 합니다. 크롬 원본 북마크나 다른 서비스의 저장소는 삭제하지 않습니다. 설정 창의 초기화 확인 버튼을 눌렀을 때만 호출하며 설정 취소로 되돌릴 수 없는 별도 즉시 실행 동작입니다. 크롬 북마크 동기화도 설정 저장과 별도로 즉시 실행합니다.
 
 키 이름이나 필드를 바꾸면 이미 저장된 데이터를 읽지 못하게 됩니다. 바꾸기 전에 팀에 묻습니다.
 
