@@ -5,14 +5,13 @@ import { bookmarkNameError, webUrl } from "../shared/validation.js";
 import { storage, withWriteLock } from "./storage.js";
 
 export class Bookmark {
-    constructor(_id, _url, _name, _category, _memo = "", _iconUrl = "", _useEmoji = false, _emoji = "😊") {
+    constructor(_id, _url, _name, _category, _iconUrl = "", _useEmoji = false, _emoji = "😊") {
         this.id = _id;
         this.url = _url;
         this.name = _name;
         this.category = _category;
         this.savedAt = Date.now();
         this.clickCount = 0;
-        this.memo = _memo;
         this.iconUrl = _iconUrl;
         this.savedColorMode = currentColorMode();
         this.useEmoji = _useEmoji;
@@ -97,9 +96,6 @@ export class BookmarkDB {
                         ? newBookmark.clickCount
                         : 0,
             };
-            if (newBookmark.memo !== undefined && typeof newBookmark.memo !== "string")
-                throw new Error("메모는 문자열로 입력해 주세요.");
-            if (newBookmark.memo) bookmark.memo = newBookmark.memo;
             if (newBookmark.buildingDesign !== undefined) {
                 if (!buildingDesignById(newBookmark.buildingDesign))
                     throw new Error("건물 디자인을 다시 선택해 주세요.");
@@ -149,8 +145,6 @@ export class BookmarkDB {
                 throw new Error("http 또는 https 주소를 입력해 주세요.");
             if (changes.iconUrl !== undefined && !isSiteIconUrl(changes.iconUrl))
                 throw new Error("아이콘 주소를 확인해 주세요.");
-            if (changes.memo !== undefined && typeof changes.memo !== "string")
-                throw new Error("메모는 문자열로 입력해 주세요.");
             if (changes.buildingDesign !== undefined && !buildingDesignById(changes.buildingDesign))
                 throw new Error("건물 디자인을 다시 선택해 주세요.");
             if (changes.category !== undefined && this.categoryKey) {
@@ -164,7 +158,6 @@ export class BookmarkDB {
                 "url",
                 "name",
                 "category",
-                "memo",
                 "isNew",
                 "iconUrl",
                 "buildingDesign",

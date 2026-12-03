@@ -96,37 +96,6 @@
     display: block;
     transform: rotate(0.215deg);
 }
-.tooltip-memo-field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-}
-.memo-heading {
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--line-height-sm);
-}
-#tooltip-memo {
-    display: block;
-    width: 100%;
-    min-height: var(--popup-textarea-height);
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border: var(--border-width) solid var(--color-neutral-500);
-    border-radius: var(--radius-box);
-    background: var(--color-base-100);
-    color: var(--color-base-content);
-    font-size: var(--font-size-base);
-    line-height: var(--line-height-sm);
-    resize: none;
-}
-#tooltip-memo:focus-visible {
-    outline: none;
-    border-color: var(--color-primary);
-}
-#tooltip-memo::placeholder {
-    color: var(--color-text-muted);
-}
 .tooltip-bottom {
     display: flex;
     align-items: center;
