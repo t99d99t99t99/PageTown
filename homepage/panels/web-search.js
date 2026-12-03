@@ -43,6 +43,7 @@ export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }
     let typed = input.value;
     let suggestions = [];
     let active = -1;
+    let selectedByArrow = false;
     let completion = null;
     let composing = false;
     let pending = false;
@@ -53,9 +54,10 @@ export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }
     let googleTerms = [];
     const googleSuggestions = createGoogleSuggestions(replaceGoogleOptions);
 
-    function select(index) {
+    function select(index, byArrow = false) {
         list.children[active]?.setAttribute("aria-selected", "false");
         active = index;
+        selectedByArrow = byArrow && index !== -1;
         const option = list.children[active];
         if (option) {
             option.setAttribute("aria-selected", "true");
@@ -141,7 +143,10 @@ export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }
         googleTerms = suggestions.slice(localCount).map(({ text }) => text);
         if (selected?.google) {
             const key = searchTermKey(selected.text);
-            select(suggestions.findIndex(({ google, text }) => google && searchTermKey(text) === key));
+            select(
+                suggestions.findIndex(({ google, text }) => google && searchTermKey(text) === key),
+                true,
+            );
         }
     }
 
@@ -311,6 +316,7 @@ export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }
                     ? 0
                     : suggestions.length - 1
                 : (active + delta + suggestions.length) % suggestions.length,
+            true,
         );
     });
     list.addEventListener("mousedown", (event) => event.preventDefault());
@@ -335,7 +341,7 @@ export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }
     });
     form.addEventListener("submit", (event) => {
         event.preventDefault();
-        open(popup.hidden ? null : suggestions[active]);
+        open(selectedByArrow && !popup.hidden ? suggestions[active] : null);
     });
 
     return {
