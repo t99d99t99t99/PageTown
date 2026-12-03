@@ -283,7 +283,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    transform: translate(-50%, -100%);
+    transform: translate(-50%, -100%) scale(var(--picket-scale, 1));
+    transform-origin: center bottom;
     cursor: grab; /* dragged to another empty cell of its land (picket-drag.js) */
     touch-action: none;
     user-select: none;

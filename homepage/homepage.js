@@ -255,6 +255,9 @@ const renderCycle = createCityRenderCycle({
     setOpenInNewTab: (value) => {
         openInNewTab = value;
     },
+    setPicketSize: (value) => {
+        $("world").style.setProperty("--picket-scale", value / 100);
+    },
     setEmptySpaceFill: (value) => {
         emptySpaceFill = value;
     },
