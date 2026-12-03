@@ -16,17 +16,17 @@ function node(tag, cls, text) {
 const FALLBACK_ICON = "../assets/icons/icon32.png";
 const SVG = "http://www.w3.org/2000/svg";
 // Category icon (Figma ".Building Blocks/Category Color"): three stacked tiles in the category color,
-// back 45%, middle 70%, front 100%. The color comes from the row's --zone-color (CSS color).
+// bottom 45%, middle 70%, top 100%. The color comes from the row's --zone-color (CSS color).
 function categoryTiles() {
     const svg = document.createElementNS(SVG, "svg");
-    svg.setAttribute("viewBox", "0 0 24 32");
+    svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("width", "24");
-    svg.setAttribute("height", "32");
+    svg.setAttribute("height", "24");
     svg.setAttribute("aria-hidden", "true");
     for (const [d, opacity] of [
-        ["M2 13L12 8L22 13L12 18L2 13Z", "0.45"],
-        ["M2 17L12 12L22 17L12 22L2 17Z", "0.7"],
-        ["M2 21L12 16L22 21L12 26L2 21Z", "1"],
+        ["M2 15L12 20L22 15L12 10L2 15Z", "0.45"],
+        ["M2 11L12 16L22 11L12 6L2 11Z", "0.7"],
+        ["M2 7L12 12L22 7L12 2L2 7Z", "1"],
     ]) {
         const path = document.createElementNS(SVG, "path");
         path.setAttribute("d", d);
@@ -35,6 +35,12 @@ function categoryTiles() {
         svg.append(path);
     }
     return svg;
+}
+function defaultCategoryName(items) {
+    const names = new Set(items.map((item) => item.name.trim()));
+    let number = 1;
+    while (names.has(`새 마을 ${number}`)) number++;
+    return `새 마을 ${number}`;
 }
 function highlightText(host, field, tokens) {
     let offset = 0;
@@ -50,6 +56,8 @@ function highlightText(host, field, tokens) {
 export function categoryManager({
     search = createBookmarkSearch(),
     openColorPicker,
+    closeColorPicker,
+    paintCategory,
     highlightCategory,
     toggleCategory,
     toast,
@@ -353,21 +361,26 @@ export function categoryManager({
     results.addEventListener("keydown", searchKey);
     // Editing a category opens its name field and its color picker together.
     function startEdit(category, groups) {
+        if (editing !== null) cancelCategoryEdit();
         editing = category.id;
         draft = category.name;
+        draftColor = category.color;
+        draftColorTouched = false;
         render(groups);
         const list = $("category-list");
         const chip = list.querySelector(`[data-category="${category.id}"] .category-color`);
-        if (chip) openColorPicker(category.id, chip, category.color, null);
+        if (chip) pickColor(category, chip);
         list.querySelector("input")?.focus();
+        onSessionChange();
     }
     function pickColor(category, button, state) {
         const isNew = category.id === "new";
+        const isEditing = isNew || editing === category.id;
         openColorPicker(
             category.id,
             button,
-            isNew ? draftColor : category.color,
-            isNew
+            isEditing ? draftColor : category.color,
+            isEditing
                 ? (value) => {
                       draftColor = value;
                       draftColorTouched = true;
@@ -376,6 +389,20 @@ export function categoryManager({
                 : null,
             state,
         );
+    }
+    function cancelNewCategory() {
+        if (editing !== "new") return false;
+        return cancelCategoryEdit();
+    }
+    function cancelCategoryEdit() {
+        if (editing === null) return false;
+        const original = saved.find((category) => category.id === editing);
+        editing = null;
+        closeColorPicker();
+        if (original) paintCategory(original.id, original.color);
+        render(lastGroups);
+        onSessionChange();
+        return true;
     }
     function render(groups) {
         if (sorter.active || buildingSorter.active) {
@@ -392,7 +419,10 @@ export function categoryManager({
         const buildingScroll = currentBuildings?.scrollTop ?? 0;
         let rebuiltBuildings;
         const rows = [...groups.map((group) => group.category)];
-        if (editing === "new") rows.unshift({ id: "new", name: "", color: draftColor });
+        if (editing === "new") {
+            const generalIndex = rows.findIndex(isGeneralCategory);
+            rows.splice(generalIndex + 1, 0, { id: "new", name: "", color: draftColor });
+        }
         for (const category of rows) {
             const row = node("div", "category-row");
             row.dataset.category = category.id;
@@ -414,6 +444,7 @@ export function categoryManager({
                     wrap = node("div", "category-edit-input"),
                     input = node("input", "field");
                 input.value = draft;
+                if (category.id === "new") input.placeholder = defaultCategoryName(saved);
                 input.setAttribute("aria-label", "카테고리 이름");
                 input.autocomplete = "off";
                 input.spellcheck = false;
@@ -422,7 +453,9 @@ export function categoryManager({
                 message.setAttribute("role", "status");
                 input.setAttribute("aria-describedby", message.id);
                 function validate() {
-                    const error = categoryError(input.value, saved, category.id);
+                    const value =
+                        category.id === "new" && !input.value.trim() ? defaultCategoryName(saved) : input.value;
+                    const error = categoryError(value, saved, category.id);
                     message.textContent = error;
                     input.setAttribute("aria-invalid", String(Boolean(error)));
                     return !error;
@@ -437,11 +470,14 @@ export function categoryManager({
                 const cancel = node("button", "", "취소");
                 cancel.type = "button";
                 cancel.addEventListener("click", () => {
-                    editing = null;
-                    render(groups);
+                    cancelCategoryEdit();
                 });
                 form.addEventListener("submit", async (event) => {
                     event.preventDefault();
+                    if (category.id !== "new" && !input.value.trim()) {
+                        cancelCategoryEdit();
+                        return;
+                    }
                     if (!validate()) {
                         input.focus();
                         return;
@@ -449,27 +485,40 @@ export function categoryManager({
                     confirm.disabled = true;
                     await attempt(async () => {
                         const latest = await categories.get();
-                        const error = categoryError(draft, latest, category.id);
+                        const value = category.id === "new" && !draft.trim() ? defaultCategoryName(latest) : draft;
+                        const error = categoryError(value, latest, category.id);
                         if (error) throw new Error(error);
                         if (category.id === "new") {
                             const id = crypto.randomUUID();
                             await categories.add({
                                 id,
-                                name: draft.trim(),
+                                name: value.trim(),
                                 color: draftColor,
                                 customColor: draftColorTouched,
                             });
                             // New categories go to the top of the list, where the input row was.
                             await categories.reorder([id, ...latest.map((item) => item.id)]);
-                        } else await categories.edit(category.id, { name: draft.trim() });
+                        } else {
+                            const changes = { name: value.trim() };
+                            if (draftColorTouched && draftColor !== category.color) changes.color = draftColor;
+                            await categories.edit(category.id, changes);
+                        }
                         editing = null;
+                        closeColorPicker();
                         onSessionChange();
                         render(
                             groups
                                 .filter((group) => group.category.id !== "new")
                                 .map((group) =>
                                     group.category.id === category.id
-                                        ? { ...group, category: { ...group.category, name: draft.trim() } }
+                                        ? {
+                                              ...group,
+                                              category: {
+                                                  ...group.category,
+                                                  name: value.trim(),
+                                                  color: draftColorTouched ? draftColor : group.category.color,
+                                              },
+                                          }
                                         : group,
                                 ),
                         );
@@ -554,6 +603,7 @@ export function categoryManager({
                 : null;
         list.replaceChildren(fragment);
         if (rebuiltBuildings) rebuiltBuildings.scrollTop = buildingScroll;
+        if (editing !== null && editing !== "new" && draftColorTouched) paintCategory(editing, draftColor);
         if (focused) {
             const input = list.querySelector("input");
             input?.focus();
@@ -562,6 +612,13 @@ export function categoryManager({
     }
     let lastGroups = [];
     $("add-category").addEventListener("click", () => {
+        if (editing === "new") {
+            const row = $("category-list").querySelector('[data-category="new"]');
+            if ($("category-color-picker").hidden) pickColor({ id: "new" }, row.querySelector(".category-color"));
+            row.querySelector("input")?.focus();
+            return;
+        }
+        if (editing !== null) cancelCategoryEdit();
         editing = "new";
         draft = "";
         draftColor = "#485b78";
@@ -570,7 +627,9 @@ export function categoryManager({
         searchInput.value = "";
         flushSearch();
         render(lastGroups);
-        $("category-list").querySelector("input")?.focus();
+        const row = $("category-list").querySelector('[data-category="new"]');
+        pickColor({ id: "new" }, row.querySelector(".category-color"));
+        row.querySelector("input")?.focus();
     });
     $("cancel-delete").addEventListener("click", () => $("category-delete").close());
     $("confirm-delete").addEventListener("click", async () => {
@@ -588,6 +647,8 @@ export function categoryManager({
         }
     });
     return {
+        cancelNewCategory,
+        cancelCategoryEdit,
         render(groups) {
             lastGroups = groups;
             search.update(groups);

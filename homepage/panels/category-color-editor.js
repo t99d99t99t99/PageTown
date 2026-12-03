@@ -29,15 +29,16 @@ export function createCategoryColorEditor({ $, categories, paintCategory, toast,
     }
 
     function updatePickerColor(color) {
-        onSessionChange();
         paintCategory(pickerCategory, color);
         if (draftColorChange) {
             draftColorChange(color);
+            onSessionChange();
             return;
         }
         pendingColorChange = { categoryId: pickerCategory, color };
         clearTimeout(colorSaveTimer);
         colorSaveTimer = setTimeout(persistPendingColor, 180);
+        onSessionChange();
     }
 
     const picker = createColorPicker($("category-color-picker"), {

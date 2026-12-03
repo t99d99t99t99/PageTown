@@ -15,12 +15,11 @@ export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, 
     }
 
     function switchPanel(name) {
-        getSettingsPanel().close({ afterClose: () => showPanel(name) });
+        const next = currentPanel === name ? "none" : name;
+        getSettingsPanel().close({ afterClose: () => showPanel(next) });
     }
 
-    $("apps-button").addEventListener("click", () => {
-        if ($("google-services").hidden) switchPanel("launcher");
-    });
+    $("apps-button").addEventListener("click", () => switchPanel("launcher"));
     $("layers-button").addEventListener("click", () => switchPanel("layers"));
     $("widget-button").addEventListener("click", () => switchPanel("widget"));
 
@@ -42,7 +41,7 @@ export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, 
         canvas.classList.add("map-overlay-motion");
         setMapOnly(!isMapOnly());
     });
-    // The Google launcher stays open until the user explicitly toggles it or presses Escape.
+    // Escape also closes the Google launcher and returns to the category list.
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !$("canvas").classList.contains("map-only") && !$("google-services").hidden) {
             showPanel("layers");

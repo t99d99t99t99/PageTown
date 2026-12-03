@@ -38,6 +38,7 @@
     --font-size-lg: 17px;
     --font-size-heading: 18px;
     --font-size-xl: 20px;
+    --font-size-confirmation-body: 16px;
     --font-size-title: 22px;
     --font-size-display: 23px;
     --font-size-section-title: 24px;
@@ -84,6 +85,7 @@
     --select-options-max-height: 160px;
     --confirmation-dialog-width: 469px;
     --confirmation-dialog-height: 229px;
+    --confirmation-dialog-content-gap: 29px;
     --confirmation-dialog-padding-inline: 30px;
     --confirmation-dialog-padding-block-start: 36px;
     --confirmation-dialog-padding-block-end: 24px;

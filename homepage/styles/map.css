@@ -154,16 +154,12 @@
     opacity: var(--category-building-opacity);
 }
 .category-focus #ground > .tile,
-.category-focus #ground > .category-grass-tile,
+.category-focus #ground > .category-grass-tile:not(.emphasized-grass),
 :where(.category-focus) .decoration,
 :where(.category-focus) .category-picket,
 .category-focus #traffic {
     opacity: var(--category-map-opacity);
 }
-.category-focus .zone svg {
-    opacity: 0;
-}
-
 /* City life on the roads (homepage/traffic.js). Drawn at native pixel size; never takes the pointer. */
 .traffic-pedestrian,
 .traffic-car,

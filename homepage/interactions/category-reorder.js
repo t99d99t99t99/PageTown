@@ -17,9 +17,9 @@ export function categoryReorder(list, { commit, merge, error, finish }) {
         const center = d.rects[d.from].top + d.header / 2 + delta;
         d.delta = delta;
         // Over the middle half of another row's category line (where it is drawn now): merge target.
-        const target = d.rows.find((row, i) => {
-            if (i === d.from) return false;
-            const top = d.rects[i].top + (d.shift.get(row) ?? 0);
+        const target = d.mergeRows.find((row, i) => {
+            if (row === d.row) return false;
+            const top = d.mergeRects[i].top + (d.shift.get(row) ?? 0);
             return center > top + d.header / 4 && center < top + (d.header * 3) / 4;
         });
         if (target !== d.merge) {
@@ -54,6 +54,7 @@ export function categoryReorder(list, { commit, merge, error, finish }) {
     }
     function clean(d) {
         cancelAnimationFrame(frame);
+        d.merge?.classList.remove("category-merge-target");
         for (const row of d.rows) {
             row.style.transform = "";
             row.classList.remove("category-sorting", "category-lifted", "category-merge-target");
@@ -116,11 +117,15 @@ export function categoryReorder(list, { commit, merge, error, finish }) {
         if (!row || event.target.closest("button:not(.category-filter), input, form, .building-list")) return;
         const rows = [...list.querySelectorAll(".category-row[data-sortable]")];
         const rects = rows.map((item) => item.getBoundingClientRect());
+        // The general category stays fixed for sorting, but accepts a dropped category for merging.
+        const mergeRows = [...list.querySelectorAll(".category-row")];
         drag = {
             row,
             scale: row.getBoundingClientRect().height / row.offsetHeight,
             rows,
             rects,
+            mergeRows,
+            mergeRects: mergeRows.map((item) => item.getBoundingClientRect()),
             from: rows.indexOf(row),
             to: rows.indexOf(row),
             startY: event.clientY,

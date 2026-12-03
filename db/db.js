@@ -409,7 +409,7 @@ export async function mergeCategory(fromId, toId) {
         const from = data[CATEGORY_DB_KEY].find((category) => category.id === fromId);
         const to = data[CATEGORY_DB_KEY].find((category) => category.id === toId);
         if (!from || !to || fromId === toId) throw new Error("카테고리가 바뀌었습니다. 다시 시도해 주세요.");
-        if (isGeneralCategory(from) || isGeneralCategory(to)) throw new Error("카테고리 일반은 병합할 수 없습니다.");
+        if (isGeneralCategory(from)) throw new Error("카테고리 일반은 다른 카테고리로 병합할 수 없습니다.");
         const bookmarks = data[BOOKMARK_DB_KEY].map((item) => {
             if (item.category !== fromId) return item;
             const { cell: _cell, ...rest } = item;
