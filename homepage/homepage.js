@@ -382,7 +382,6 @@ bookmarkEditor = createBookmarkEditor({
 });
 
 attachCityDataSync({
-    $,
     render,
     bookmarkTooltip,
     tooltip,

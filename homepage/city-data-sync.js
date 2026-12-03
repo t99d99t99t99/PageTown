@@ -1,6 +1,6 @@
 import { dismissNewBefore, subscribe } from "../db/db.js";
 
-export function attachCityDataSync({ $, render, bookmarkTooltip, tooltip, showTooltipIcon }) {
+export function attachCityDataSync({ render, bookmarkTooltip, tooltip, showTooltipIcon }) {
     let visibleSince = document.hidden ? null : Date.now();
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
@@ -19,22 +19,17 @@ export function attachCityDataSync({ $, render, bookmarkTooltip, tooltip, showTo
         const bookmarkChange = changes["webprg-bookmarkmap-bookmarks"];
         if (keys.length === 1 && bookmarkChange?.oldValue && bookmarkChange.newValue) {
             const mapFields = (items) =>
-                items.map(({ memo: _memo, isNew: _new, preview: _preview, iconUrl: _iconUrl, ...item }) => item);
+                items.map(({ isNew: _new, preview: _preview, iconUrl: _iconUrl, ...item }) => item);
             if (
                 JSON.stringify(mapFields(bookmarkChange.oldValue)) ===
                 JSON.stringify(mapFields(bookmarkChange.newValue))
             ) {
-                if (bookmarkTooltip.activeBookmark) {
-                    const updated = bookmarkChange.newValue.find(
-                        (item) => item.id === bookmarkTooltip.activeBookmark.id,
-                    );
-                    if (updated && updated.iconUrl !== bookmarkTooltip.activeBookmark.iconUrl && !tooltip.hidden) {
-                        bookmarkTooltip.activeBookmark.iconUrl = updated.iconUrl;
-                        showTooltipIcon(bookmarkTooltip.activeBookmark);
-                    }
-                    if (updated && document.activeElement !== $("tooltip-memo")) {
+                const active = bookmarkTooltip.activeBookmark;
+                if (active) {
+                    const updated = bookmarkChange.newValue.find((item) => item.id === active.id);
+                    if (updated) {
                         bookmarkTooltip.activeBookmark = updated;
-                        $("tooltip-memo").value = updated.memo ?? "";
+                        if (!tooltip.hidden && updated.iconUrl !== active.iconUrl) showTooltipIcon(updated);
                     }
                 }
                 return;

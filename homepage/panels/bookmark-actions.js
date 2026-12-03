@@ -33,18 +33,4 @@ export function attachBookmarkActions({ $, bookmarks, bookmarkTooltip, hideToolt
             $("confirm-bookmark-delete").disabled = false;
         }
     });
-
-    let memoQueue = Promise.resolve();
-    $("tooltip-memo").addEventListener("input", (event) => {
-        if (!bookmarkTooltip.activeBookmark) return;
-        const id = bookmarkTooltip.activeBookmark.id;
-        const memo = event.currentTarget.value;
-        bookmarkTooltip.activeBookmark.memo = memo;
-        memoQueue = memoQueue
-            .then(() => bookmarks.edit(id, { memo }))
-            .catch((error) => {
-                console.error(error);
-                toast("메모를 저장하지 못했습니다.");
-            });
-    });
 }

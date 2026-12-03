@@ -228,7 +228,6 @@ export function createBookmarkTooltip({
         $("preview-domain").textContent = url?.href ?? "주소를 확인해 주세요";
         $("preview-domain").title = url?.href ?? "";
 
-        $("tooltip-memo").value = bookmark.memo || "";
         if (bookmark.isNew) {
             bookmark.isNew = false;
             link.closest(".building").classList.remove("is-new");

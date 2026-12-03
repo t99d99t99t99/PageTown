@@ -27,7 +27,6 @@ const newCategoryFields = $("newCategoryFields");
 const newCategoryName = $("newCategoryName");
 const existingCategoryButton = $("existingCategoryButton");
 const bookmarkName = $("bookmarkName");
-const bookmarkMemo = $("bookmarkMemo");
 const status = $("status");
 const saveButton = $("saveButton");
 
@@ -256,7 +255,6 @@ function setCategoryMode(createNew) {
 
 function loadSavedBookmark(bookmark) {
     form.querySelector("h1").textContent = "저장된 북마크를 수정합니다";
-    bookmarkMemo.value = bookmark.memo ?? "";
     useEmoji = Boolean(bookmarkEmoji(bookmark));
     if (isBookmarkEmoji(bookmark.emoji)) selectedEmoji = bookmark.emoji;
 
@@ -301,9 +299,6 @@ bookmarkName.addEventListener("input", () => {
 });
 newCategoryName.addEventListener("input", () => {
     if (newCategoryName.hasAttribute("aria-invalid")) validateNewCategory();
-    showStatus("");
-});
-bookmarkMemo.addEventListener("input", () => {
     showStatus("");
 });
 for (const [id, direction] of [
@@ -374,12 +369,10 @@ form.addEventListener("submit", async (event) => {
         }
 
         const name = bookmarkName.value.trim();
-        const memo = bookmarkMemo.value;
         const buildingDesign = availableDesigns[selectedDesign].id;
         if (editingBookmark) {
             const changes = {};
             if (bookmarkName.value !== editingBookmark.name) changes.name = name;
-            if (memo !== (editingBookmark.memo ?? "")) changes.memo = memo;
             if (selectedCategory.id !== editingBookmark.category) changes.category = selectedCategory.id;
             if (selectedDesign !== initialDesign) changes.buildingDesign = buildingDesign;
             if (useEmoji !== Boolean(bookmarkEmoji(editingBookmark))) changes.useEmoji = useEmoji;
@@ -391,7 +384,6 @@ form.addEventListener("submit", async (event) => {
                 currentTab.url,
                 name,
                 selectedCategory.id,
-                memo,
                 updatedTabIcon ?? webUrl(currentTab.favIconUrl)?.href ?? siteIconUrlForPage(currentTab.url),
                 useEmoji,
                 selectedEmoji,
