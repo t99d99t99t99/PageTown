@@ -364,6 +364,10 @@
     font-weight: var(--font-weight-bold);
 }
 .category-delete {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--confirmation-dialog-gap);
     width: var(--confirmation-dialog-width);
     height: var(--confirmation-dialog-height);
     padding: var(--confirmation-dialog-padding-block-start) var(--confirmation-dialog-padding-inline)
@@ -372,11 +376,8 @@
     text-align: center;
     box-shadow: var(--shadow-dialog);
 }
-.category-delete[open] {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--confirmation-dialog-gap);
+.category-delete:not([open]) {
+    display: none;
 }
 .category-delete h2 {
     display: flex;
@@ -411,6 +412,50 @@
     min-height: var(--popup-control-height);
     flex: 0 0 var(--popup-action-width);
     font-size: var(--font-size-base);
+}
+#category-delete {
+    --category-delete-body-track-height: 42px;
+    gap: var(--confirmation-dialog-content-gap);
+    width: max-content;
+    min-width: min(
+        var(--confirmation-dialog-width),
+        calc(100vw - var(--space-6) - var(--space-6))
+    );
+    height: max-content;
+    min-height: var(--confirmation-dialog-height);
+}
+#category-delete h2 {
+    height: var(--line-height-md);
+    flex: 0 0 var(--line-height-md);
+    font-size: var(--font-size-xl);
+}
+#category-delete > p:not(.field-error) {
+    font-size: var(--font-size-confirmation-body);
+    height: auto;
+    min-height: var(--category-delete-body-track-height);
+    flex: 0 0 auto;
+    margin-bottom: calc(
+        var(--category-delete-body-track-height) - var(--line-height-md) - var(--line-height-md)
+    );
+}
+#category-merge {
+    height: max-content;
+    min-height: 257px;
+    gap: var(--confirmation-dialog-content-gap);
+}
+#category-merge h2 {
+    height: var(--line-height-md);
+    flex: 0 0 var(--line-height-md);
+    font-size: var(--font-size-xl);
+}
+#category-merge > p:not(.field-error) {
+    height: auto;
+    min-height: calc(var(--line-height-md) * 3);
+    flex: 0 0 auto;
+    font-size: var(--font-size-confirmation-body);
+}
+#category-merge .action-primary {
+    font-weight: var(--font-weight-semibold);
 }
 .bookmark-sync-prompt {
     height: fit-content;

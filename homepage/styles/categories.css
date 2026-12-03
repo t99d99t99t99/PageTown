@@ -217,8 +217,8 @@
 .category-row:has(.category-filter):not(:has(> .category-filter[aria-pressed="true"])):hover:not(
     :has(.building-list:hover)
 )::before {
-    background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 24%, transparent);
+    background-color: color-mix(in srgb, var(--zone-color) 15%, transparent);
+    box-shadow: none;
 }
 /* Selected category: its color at 15% (USER-MAIN-CATEGORY-007); not while one of its buildings is selected (EMP). */
 .category-row:has(> .category-filter[aria-pressed="true"])::before {
@@ -303,7 +303,6 @@ body.building-sorting-active * {
 .category-filter.building-hovered:not([aria-pressed="true"]),
 .category-row:hover:not(:has(.building-list:hover)) .category-filter:not([aria-pressed="true"]) {
     font-weight: var(--font-weight-bold);
-    color: var(--color-primary);
 }
 .category-name {
     display: block;
@@ -314,10 +313,14 @@ body.building-sorting-active * {
 .category-row .icon-button {
     flex-shrink: 0;
 }
-/* Edit and delete show only on the row the pointer (or keyboard focus) is on. */
+/* Pointer hover applies to the category line, while keyboard focus can still reveal its actions. */
 @media (hover: hover) {
-    .category-row:not(:hover, :focus-within) > .icon-button {
+    .category-row > .icon-button {
         opacity: 0;
+    }
+    .category-row:has(> .category-filter:focus-visible, > .icon-button:focus-visible) > .icon-button,
+    .category-row:hover:not(:has(.building-list:hover)) > .icon-button {
+        opacity: 1;
     }
 }
 .category-row .icon-button img {
@@ -325,14 +328,14 @@ body.building-sorting-active * {
     height: var(--icon-size-default);
 }
 /* The selected category's buildings (Figma USER-MAIN-BUILD): rows 280×44 from x 28, a 2px line in the category
-   color at 45% just left of them (always in front), up to 10 rows before the list scrolls. */
+   color at 45% just left of them (always in front). The parent category list handles scrolling. */
 .building-list {
     position: relative;
-    /* No indent: the site icons stand right under the category's icon (same 24px box, same centre). */
-    flex: 0 0 100%;
+    /* The expanded rows start 28px inside the category line, with their icons inset another 16px. */
+    flex: 0 0 calc(100% - var(--space-3));
     /* A long site name shortens with "…" instead of widening the list past the panel. */
     min-width: 0;
-    margin: var(--space-2) 0 -6px;
+    margin: 0 0 -6px var(--space-3);
 }
 .building-list[hidden] {
     display: none;
@@ -340,18 +343,13 @@ body.building-sorting-active * {
 .building-list::before {
     content: "";
     position: absolute;
-    left: calc(-1 * var(--space-2));
+    left: calc(-1 * var(--border-width));
     top: 0;
     bottom: 0;
     z-index: 2;
     width: var(--border-width-emphasis);
     background: color-mix(in srgb, var(--zone-color) 45%, transparent);
     pointer-events: none;
-}
-.building-items {
-    max-height: calc(44px * 10);
-    overflow-y: auto;
-    scrollbar-width: thin;
 }
 .building-row {
     position: relative;
@@ -367,6 +365,10 @@ body.building-sorting-active * {
     color: var(--color-base-content);
     touch-action: none;
     transition: background-color var(--duration-hover) ease-out;
+}
+.building-list .building-row {
+    padding-left: var(--space-4);
+    padding-right: var(--space-1);
 }
 .building-row:hover,
 .building-row:has(.building-row-select:focus-visible),

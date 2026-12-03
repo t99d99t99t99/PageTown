@@ -161,9 +161,12 @@ camera = createMapCamera({
 const categoryPanel = categoryManager({
     search: bookmarkSearch,
     openColorPicker,
+    closeColorPicker: () => categoryColorEditor.picker.close(),
+    paintCategory: (...args) => cityRenderer.paintCategory(...args),
     highlightCategory: (id) => highlightCategory(id ?? categoryFocus.selectedCategory),
     toast,
     toggleCategory(id) {
+        categoryPanel.cancelCategoryEdit();
         if (bookmarkTooltip.pinnedBookmark !== null) hideTooltip();
         categoryFocus.selectedCategory = categoryFocus.selectedCategory === id ? null : id;
         applyFilter();
@@ -325,14 +328,24 @@ const render = renderCycle.render;
 
 tooltip.addEventListener("mouseleave", scheduleHide);
 document.addEventListener("click", (event) => {
+    const clickPath = event.composedPath();
+    const inCategoryPanel = clickPath.some((node) => node instanceof Element && node.matches(".category-panel"));
+    const inColorPicker = clickPath.some((node) => node instanceof Element && node.matches("#category-color-picker"));
+    const outsideCategoryEditor = !inCategoryPanel && !inColorPicker;
+    if (outsideCategoryEditor) categoryPanel.cancelNewCategory();
     if (
         bookmarkTooltip.pinnedBookmark !== null &&
         !event.target.closest("#bookmark-tooltip, #bookmark-editor, .building-row, .category-filter")
     )
         hideTooltip();
-    if (categoryFocus.selectedCategory === null || event.defaultPrevented) return;
+    if (event.defaultPrevented) return;
+    if (categoryFocus.selectedCategory === null) {
+        if (outsideCategoryEditor) categoryPanel.cancelCategoryEdit();
+        return;
+    }
     const target = event.target;
-    if (target.closest(".category-row")) return;
+    if (inColorPicker) return;
+    if (clickPath.some((node) => node instanceof Element && node.matches(".category-row"))) return;
     const building = target.closest(".building");
     if (building?.dataset.category === categoryFocus.selectedCategory) return;
     if (
@@ -341,6 +354,7 @@ document.addEventListener("click", (event) => {
     )
         return;
     categoryFocus.selectedCategory = null;
+    categoryPanel.cancelCategoryEdit();
     applyFilter();
 });
 document.addEventListener("mousemove", (event) => {
@@ -414,6 +428,9 @@ settingsPanel = createSettingsPanel({
     },
     onClose() {
         homepageNavigation.showPanel("layers");
+    },
+    onToggleClose() {
+        homepageNavigation.showPanel("none");
     },
     onSaved: render,
     onError: toast,
@@ -494,7 +511,7 @@ async function initializeHomepage() {
         categoryFocus.selectedCategory = state.selectedCategory;
         categoryPanel.restore(state.categories);
         webSearch.restoreQuery(state.webSearch);
-        if (["launcher", "widget"].includes(state.navigation.panel))
+        if (["launcher", "widget", "none"].includes(state.navigation.panel))
             homepageNavigation.showPanel(state.navigation.panel);
         if (state.navigation.panel === "settings") await settingsPanel.open(state.settings);
         if (state.bookmark) await bookmarkEditor.open(state.bookmark.id, state.bookmark);

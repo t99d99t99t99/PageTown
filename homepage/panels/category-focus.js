@@ -2,6 +2,7 @@ export function createCategoryFocus({ $, getActiveLink, getPinnedBookmark }) {
     let selectedCategory = null;
     let emphasizedBuildings = new Set();
     let emphasizedIcons = new Set();
+    let emphasizedGrass = new Set();
 
     function highlightCategory(id) {
         for (const zone of $("zones").querySelectorAll(":scope > .zone"))
@@ -13,6 +14,16 @@ export function createCategoryFocus({ $, getActiveLink, getPinnedBookmark }) {
         const categoryFocus = !activeLink && selectedCategory !== null;
         $("world").classList.toggle("detail-focus", Boolean(activeLink) || selectedCategory !== null);
         $("world").classList.toggle("category-focus", categoryFocus);
+        const grass = new Set(
+            categoryFocus
+                ? [...$("ground").querySelectorAll(".category-grass-tile")].filter(
+                      (tile) => tile.dataset.category === selectedCategory,
+                  )
+                : [],
+        );
+        for (const tile of emphasizedGrass) if (!grass.has(tile)) tile.classList.remove("emphasized-grass");
+        for (const tile of grass) if (!emphasizedGrass.has(tile)) tile.classList.add("emphasized-grass");
+        emphasizedGrass = grass;
         const icons = new Set(
             categoryFocus
                 ? [...$("building-labels").querySelectorAll(".building-icon")].filter(

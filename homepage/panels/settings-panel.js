@@ -14,6 +14,7 @@ const TOGGLES = [
 export function createSettingsPanel({
     onOpen = () => {},
     onClose = () => {},
+    onToggleClose = onClose,
     onSaved = () => {},
     onReset = () => {},
     onSync,
@@ -249,7 +250,10 @@ export function createSettingsPanel({
             if (opening === request) opening = null;
         }
     }
-    trigger.addEventListener("click", () => open());
+    trigger.addEventListener("click", () => {
+        if (panel.hidden && !opening) open();
+        else close({ afterClose: onToggleClose });
+    });
     $("settings-cancel").addEventListener("click", () => finish(true));
     help.addEventListener("click", () =>
         help.setAttribute("aria-expanded", String(help.getAttribute("aria-expanded") !== "true")),
