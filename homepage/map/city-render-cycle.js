@@ -10,6 +10,7 @@ export function createCityRenderCycle({
     setLandSpacingInLayout,
     setDecorationDensity,
     setOpenInNewTab,
+    setWebSearchEnabled,
     setPicketSize,
     setEmptySpaceFill,
     traffic,
@@ -47,6 +48,7 @@ export function createCityRenderCycle({
             if (version !== renderVersion) return;
             setDecorationDensity(mapSettings.decorationDensity);
             setOpenInNewTab(mapSettings.openInNewTab);
+            setWebSearchEnabled(mapSettings.webSearchEnabled);
             setPicketSize(mapSettings.picketSize);
             setEmptySpaceFill(mapSettings.emptySpaceFill);
             traffic.setEnabled(mapSettings.cityAnimation);

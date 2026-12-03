@@ -7,12 +7,12 @@
     --panel-inset-inline: calc(var(--space-6) - var(--window-border-width));
     position: absolute;
     right: var(--homepage-corner-inset);
-    top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+    top: var(--homepage-panels-top);
     width: var(--category-panel-width);
     height: auto;
     max-height: min(
         var(--category-panel-height),
-        calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4))
+        calc(100% - var(--homepage-panels-top) - var(--homepage-corner-inset))
     );
     min-height: 0;
     padding: var(--panel-inset-block) var(--panel-inset-inline);

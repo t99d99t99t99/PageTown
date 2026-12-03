@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     picketSize: 100,
     cityAnimation: true,
     openInNewTab: true,
+    webSearchEnabled: true,
     autoSyncBookmarks: false,
     emptySpaceFill: DEFAULT_EMPTY_SPACE_FILL,
     googleLauncher: Object.freeze(GOOGLE_LAUNCHER_APPS.slice(0, GOOGLE_LAUNCHER_SIZE)),
@@ -90,6 +91,7 @@ const validators = {
         (value - PICKET_SIZE_RANGE.min) % PICKET_SIZE_RANGE.step === 0,
     cityAnimation: (value) => typeof value === "boolean",
     openInNewTab: (value) => typeof value === "boolean",
+    webSearchEnabled: (value) => typeof value === "boolean",
     autoSyncBookmarks: (value) => typeof value === "boolean",
     emptySpaceFill: (value) =>
         value &&

@@ -3,6 +3,7 @@ import { currentColorMode, siteIconUrlForPage } from "../shared/site-icons.js";
 import { webUrl } from "../shared/validation.js";
 import { BookmarkDB } from "./bookmark.js";
 import { CategoryDB, GENERAL_CATEGORY_NAME, generalCategoryFirst, isGeneralCategory } from "./category.js";
+import { SearchHistoryDB } from "./search-history.js";
 import { DEFAULT_SETTINGS, SettingsDB } from "./settings.js";
 import { storage, subscribeStorage, withWriteLock } from "./storage.js";
 
@@ -11,6 +12,7 @@ const CATEGORY_DB_KEY = "webprg-bookmarkmap-categories";
 const DATA_VERSION_KEY = "webprg-bookmarkmap-data-version";
 const ICON_BACKFILL_KEY = "webprg-bookmarkmap-icon-backfill-v1";
 const SETTINGS_DB_KEY = "webprg-bookmarkmap-settings";
+const SEARCH_HISTORY_DB_KEY = "webprg-bookmarkmap-search-history";
 
 function fillMissingBookmarkIcons(savedBookmarks) {
     let updatedCount = 0;
@@ -150,6 +152,7 @@ export const ready = globalThis.navigator?.locks
 export const bookmarks = new BookmarkDB(BOOKMARK_DB_KEY, ready, CATEGORY_DB_KEY);
 export const categories = new CategoryDB(CATEGORY_DB_KEY, ready);
 export const settings = new SettingsDB(SETTINGS_DB_KEY, ready);
+export const searchHistory = new SearchHistoryDB(SEARCH_HISTORY_DB_KEY, ready);
 Promise.all([bookmarks.ready, categories.ready]).catch(console.error);
 
 // Reset only this extension's data. Keep explicit empty bookmarks so demo data is not seeded again.
@@ -162,6 +165,7 @@ export async function resetAllData() {
                 { id: crypto.randomUUID(), name: GENERAL_CATEGORY_NAME, createdAt: Date.now(), isGeneral: true },
             ],
             [SETTINGS_DB_KEY]: structuredClone(DEFAULT_SETTINGS),
+            [SEARCH_HISTORY_DB_KEY]: [],
             [DATA_VERSION_KEY]: 0,
             [ICON_BACKFILL_KEY]: false,
         });

@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 const TOGGLES = [
     ["settings-animation", "cityAnimation"],
     ["settings-new-tab", "openInNewTab"],
+    ["settings-search", "webSearchEnabled"],
     ["settings-auto-sync", "autoSyncBookmarks"],
 ];
 

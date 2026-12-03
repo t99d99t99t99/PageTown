@@ -5,12 +5,12 @@
 .google-launcher {
     position: absolute;
     right: var(--homepage-corner-inset);
-    top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+    top: var(--homepage-panels-top);
     z-index: 2900;
     display: flex;
     flex-direction: column;
     width: var(--category-panel-width);
-    height: calc(100% - 2 * var(--homepage-corner-inset) - var(--control-height-md) - var(--space-4));
+    height: calc(100% - var(--homepage-panels-top) - var(--homepage-corner-inset));
     /* The favorites box and the dividers are 302px wide, centred in the 332px panel. */
     padding: calc(26px - var(--window-border-width)) calc(15px - var(--window-border-width)) 0;
     overflow: hidden;
@@ -27,7 +27,7 @@
 }
 .widget-panel {
     position: absolute;
-    top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
+    top: var(--homepage-panels-top);
     right: var(--homepage-corner-inset);
     z-index: 2900;
     display: grid;
