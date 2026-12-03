@@ -8,6 +8,16 @@
 * [BUILDING_FAMILIES.md](BUILDING_FAMILIES.md): 사용 중인 건물 계열, 성장 단계별 에셋, 마스크 경로
 * [AGENTS.md](AGENTS.md): 협업·Git 규칙, AI 에이전트 지침 (`CLAUDE.md`는 이 파일을 불러옴)
 
+## Chrome에 설치하기
+
+1. [최신 릴리스 페이지](https://github.com/t99d99t99t99/WebPrg-GroupG-Final/releases/latest)를 열고 **Assets**에서 `WebPrg-GroupG-Final-<버전>.zip` 파일을 다운로드합니다.
+2. 다운로드한 ZIP 파일을 압축 해제합니다.
+3. Chrome 주소창에 `chrome://extensions`를 입력해 엽니다.
+4. 우측 상단의 **개발자 모드**를 켭니다.
+5. **압축해제된 확장 프로그램을 로드합니다**를 누르고 압축을 푼 `WebPrg-GroupG-Final` 폴더를 선택합니다. 폴더 바로 안에 `manifest.json`이 있어야 합니다.
+
+새 버전이 나오면 같은 `WebPrg-GroupG-Final` 폴더에 새 ZIP을 압축 해제해 파일을 덮어쓰고, `chrome://extensions`에서 확장 프로그램의 새로고침 버튼을 누릅니다. 기존 확장 프로그램을 제거하면 확장 프로그램에만 저장한 데이터가 사라질 수 있으므로 제거하지 않습니다.
+
 ## 개발에 필요한 패키지 설치하기
 ### Windows
 ```powershell
