@@ -43,6 +43,7 @@
 }
 #add-category {
     border: 0;
+    margin-right: calc(-1 * var(--space-2));
     transform: none;
     padding: 0;
     color: var(--color-base-content);
@@ -55,9 +56,7 @@
     width: calc(var(--category-list-item-width) + var(--panel-inset-inline) - var(--space-4));
     margin-left: calc(var(--space-2) - var(--panel-inset-inline) - var(--window-border-width));
     margin-right: 0;
-    /* The first row's content starts 8px inside its box, so the space under the search box looks the
-       same as the space between the title and the search box (22px each). */
-    margin-top: 14px;
+    margin-top: var(--space-5);
     padding: 0;
     overflow-x: hidden;
     overflow-y: auto;
@@ -67,11 +66,13 @@
     min-height: 0;
     font-family: var(--font-family-category);
 }
-/* Building name search (Figma "Main / Search Bar"): 284×32, fixed above the scrolling list. */
+/* Building name search (Figma "Main / Search Bar"): 292×32, fixed above the scrolling list. */
 .building-search {
     position: relative;
     display: block;
     flex-shrink: 0;
+    align-self: center;
+    width: calc(var(--category-panel-width) - var(--space-10));
     margin-top: calc(57px - var(--space-10) - var(--border-width-emphasis));
 }
 .building-search-icon {
@@ -85,10 +86,10 @@
 .building-search input {
     display: block;
     width: 100%;
-    height: calc(var(--compact-input-height) + var(--space-1));
+    height: var(--compact-input-height);
     padding: 0 32px 0 36px;
     border: var(--border-width) solid var(--color-neutral-500);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-field);
     background: var(--color-base-100);
     color: var(--color-base-content);
     font-family: var(--font-family-category);
@@ -110,8 +111,7 @@
 /* Clear button (Figma "Icon / Clear Search"): always shown, 17px, 10px from the right edge. */
 .building-search-clear {
     position: absolute;
-    /* Centred under the + button above (its centre is 16px from the panel's inner edge). */
-    right: calc(var(--icon-button-size-compact) / 2 - 8.5px);
+    right: 10px;
     top: calc(50% - 0.5px);
     display: block;
     padding: 0;
@@ -272,7 +272,8 @@ body.building-sorting-active * {
 }
 /* Category icon: three stacked tiles in the category color (Figma ".Building Blocks/Category Color"). */
 .category-color {
-    display: block;
+    display: grid;
+    place-items: center;
     flex-shrink: 0;
     width: 24px;
     height: 32px;
@@ -291,9 +292,6 @@ body.building-sorting-active * {
     flex: 1;
     min-width: 0;
     min-height: var(--compact-input-height);
-    /* A little more room after the colour icon, so the name's edit box (which starts left of the name)
-       does not touch the icon. */
-    margin-left: var(--space-1);
     padding: 0;
     border: 0;
     background: transparent;

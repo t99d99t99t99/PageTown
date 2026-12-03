@@ -16,17 +16,17 @@ function node(tag, cls, text) {
 const FALLBACK_ICON = "../assets/icons/icon32.png";
 const SVG = "http://www.w3.org/2000/svg";
 // Category icon (Figma ".Building Blocks/Category Color"): three stacked tiles in the category color,
-// back 45%, middle 70%, front 100%. The color comes from the row's --zone-color (CSS color).
+// bottom 45%, middle 70%, top 100%. The color comes from the row's --zone-color (CSS color).
 function categoryTiles() {
     const svg = document.createElementNS(SVG, "svg");
-    svg.setAttribute("viewBox", "0 0 24 32");
+    svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("width", "24");
-    svg.setAttribute("height", "32");
+    svg.setAttribute("height", "24");
     svg.setAttribute("aria-hidden", "true");
     for (const [d, opacity] of [
-        ["M2 13L12 8L22 13L12 18L2 13Z", "0.45"],
-        ["M2 17L12 12L22 17L12 22L2 17Z", "0.7"],
-        ["M2 21L12 16L22 21L12 26L2 21Z", "1"],
+        ["M2 15L12 20L22 15L12 10L2 15Z", "0.45"],
+        ["M2 11L12 16L22 11L12 6L2 11Z", "0.7"],
+        ["M2 7L12 12L22 7L12 2L2 7Z", "1"],
     ]) {
         const path = document.createElementNS(SVG, "path");
         path.setAttribute("d", d);
