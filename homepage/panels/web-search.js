@@ -339,6 +339,15 @@ export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }
     });
 
     return {
+        get query() {
+            return typed;
+        },
+        restoreQuery(query) {
+            closeSuggestions();
+            typed = query;
+            input.value = query;
+            clear.hidden = !query;
+        },
         setEnabled(enabled) {
             searchBox.hidden = !enabled;
             if (!enabled) closeSuggestions();

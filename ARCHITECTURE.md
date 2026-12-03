@@ -21,12 +21,13 @@
 |---|---|
 | `BUILDING_FAMILIES.md` | 사용 중인 5개 건물 계열, 성장 단계별 에셋, 통합·미사용 목록, 이미지·마스크 파일명 규칙 |
 | `manifest.json` | 확장 설정(Manifest V3). 새 탭·팝업·모듈 서비스 워커를 연결하고 권한(`storage`, `activeTab`, `bookmarks`, `favicon`, `tabs`, `search`)과 Google 추천 전용 호스트 권한을 선언 |
-| `background.js` | 탭의 파비콘 변경·활성화를 감지해 북마크 아이콘 URL을 갱신하고 Chrome 북마크 이벤트를 모아 자동 동기화를 실행 |
+| `background.js` | 탭의 파비콘 변경·활성화를 감지해 북마크 아이콘 URL을 갱신하고 Chrome 북마크 이벤트를 모아 자동 동기화를 실행. 닫힌 탭의 홈페이지 세션을 정리 |
 | `assets/icons/` | 확장 프로그램 아이콘 PNG 4종(16·32px 단독 집, 48·128px 건물 모음)과 `source/`의 수정 가능한 SVG 원본. `manifest.json`에서 크기별로 연결하며 새 탭 파비콘은 16px 아이콘을 사용 |
-| `db/` | 저장소 계층. `chrome.storage.local`을 직접 다루는 유일한 곳. 기존 북마크의 아이콘 주소 1회 보정도 담당 |
+| `db/` | 저장소 계층. `chrome.storage.local`과 `chrome.storage.session`을 직접 다루는 유일한 곳. 기존 북마크의 아이콘 주소 1회 보정도 담당 |
 | `popup/` | 툴바 아이콘을 누르면 뜨는 팝업. 현재 탭을 카테고리에 저장하거나 URL이 같은 기존 북마크를 수정 |
 | `homepage/` | 새 탭 지도. 카테고리별 자동 도시 배치, 설명 카드, 사이트 방문, 링크 복사, 카테고리 목록 패널(건물명 검색·건물 목록 펼침), Google 서비스 바로가기 패널, 설정 창(크롬 북마크 동기화 포함), 상단 웹 검색창 |
 | `homepage/homepage.js` | 홈페이지 앱 조립 지점. 화면 기능은 지도·상호작용·패널 모듈에 위임하고 이 파일은 초기화와 모듈 연결을 수행 |
+| `homepage/homepage-session.js` | 사용자 조작과 탭을 떠나는 시점에 홈페이지 상태를 수집해 탭 세션에 저장 |
 | `homepage/city-data-sync.js` | 새 탭 표시 시 NEW 북마크 확인, 저장소 변경 구독, 열린 카드의 파비콘 갱신과 도시 다시 그리기 |
 | `homepage/dom.js` | 홈페이지 DOM 요소 생성과 안전한 웹 주소 파싱 공용 함수 |
 | `homepage/panels/toast.js` | 홈페이지 알림 메시지와 선택적 실행 버튼 표시 |
@@ -61,6 +62,7 @@
 | `homepage/map/building-rules.js` | 5개 계열의 3단계 에셋 목록, 북마크 ID 기반 계열·a/b·형태 선택, 7일 미방문 파손 판정 |
 | `homepage/map/building-appearance.js` | 그림자를 제외한 호버 윤곽, 건물별 사전 제작 벽면 마스크 연결 |
 | `homepage/map/category-colors.js` | 카테고리 기본 색 배정, 벽면 명도와 잔디 채도·명도 보정 |
+| `db/homepage-session.js` | Chrome 탭 ID를 키로 홈페이지 상태를 `chrome.storage.session`에 읽고 씀. 탭이 닫히면 해당 키를 제거 |
 | `db/storage.js` | Chrome 저장소 및 웹 미리보기 어댑터, 저장 변경 알림, 공통 쓰기 잠금 |
 | `db/chrome-bookmarks.js` | 자동 동기화 중 북마크 추가·이름·URL·카테고리 변경과 카테고리 이름 변경을 Chrome에 반영합니다. ID 또는 정규화한 URL로 기존 항목을 연결하고, Chrome 폴더 ID를 기준으로 가져온 카테고리를 갱신합니다. |
 | `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·표지판 크기·도시 애니메이션·새 탭 열기·검색창 사용·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
@@ -117,6 +119,9 @@
 
 ```
 homepage/homepage.js ──> homepage/map/layout.js (planCity, planRoads, setLandSpacing)
+homepage/homepage.js ──> db/homepage-session.js (탭 상태 읽기)
+homepage/homepage.js ──> homepage/homepage-session.js ──> db/homepage-session.js (탭 상태 저장)
+background.js ──> db/homepage-session.js (닫힌 탭의 상태 제거)
 homepage/homepage.js ──> homepage/city-data-sync.js ──> db/db.js (저장소 구독, 새 북마크 확인)
 homepage/homepage.js ──> db/db.js (설정·도시 배치 잠금) ──> db/settings.js ──> db/storage.js
 homepage/homepage.js ──> homepage/map/map-camera.js (카메라 변환, 변경 시 팝업 닫기·배경 갱신)
@@ -213,6 +218,7 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
   - 건물을 0.4초 길게 누르거나 누른 채 움직이면 집어 들고, 땅의 칸에 놓습니다(`homepage/interactions/building-drag.js`, `homepage/interactions/building-move.js`). 건물은 항상 놓은 칸에 들어갑니다. 같은 땅: 빈칸은 이동, 다른 건물 칸은 자리 교환. 다른 땅: 빈칸은 그 칸, 건물 칸은 그 건물을 가장 가까운 빈칸으로 밀고 그 칸. 다른 땅에서는 피켓 칸도 찬 칸으로 칩니다(건물과 피켓으로 다 찬 땅은 꽉 찬 땅). 도로에는 놓을 수 없습니다. 꽉 찬 다른 땅 위에 머물면 그 땅 테두리를 따라 게이지가 1초 동안 차오르고, 다 차면 네 면의 넓힐 칸(가장자리 바로 밖 도로 칸, 모서리 제외)이 나타납니다. 넓힐 칸에 놓으면 그 땅이 그 방향으로 한 줄 넓어지며 건물이 그 칸에 들어가고, 넓힌 줄 너머의 다른 땅은 건물과 함께 한 칸 밀린 뒤 빈 자리가 있으면 중앙 쪽으로 다시 당겨집니다. 넓힐 칸은 포인터가 그 땅이나 둘레 도로를 벗어나면 사라집니다. 끄는 동안 지도는 그대로 두고, 넓힐 칸 위에 있을 때만 땅·도로·배경·건물을 놓은 뒤 모습으로 다시 그려 보여 줍니다(확대 비율 유지, 다른 넓힐 칸과 게이지는 숨김). 놓을 수 없는 곳에서 놓으면 안내 없이 원래 자리로 돌아갑니다. 저장된 데이터의 변경은 끄는 동안 반영하지 않고 끝난 뒤 다시 그리며, 놓은 경우에는 저장이 끝날 때까지 화면을 유지합니다. 놓을 때 저장소가 시작 때와 다르거나 결과가 미리보기와 다르면 저장하지 않습니다.
   - 피켓(이름 팻말)은 누른 채 움직이면 바로 집어 들고, 같은 땅의 칸에 놓으면 그 칸으로 옮깁니다(`homepage/interactions/picket-drag.js`). 빈칸(장식은 상관없음)이면 피켓만 옮기고, 건물 칸이면 그 건물이 피켓이 있던 칸으로 가며 자리를 바꿉니다. 다른 땅으로는 옮길 수 없습니다. 놓을 칸에는 카테고리 색 마름모를 표시하고, 땅 밖에서는 팻말이 회색으로 바뀌며 놓으면 원래 자리로 돌아갑니다. Esc로 취소합니다. 저장은 빈칸이면 `saveCategoryPicket(id, { x, y })`, 자리 교환이면 `moveBookmark`로 피켓 위치와 건물 칸을 한 번에 저장합니다(그 사이 건물이 다른 곳으로 옮겨졌으면 저장하지 않음). 끄는 동안 들어온 저장 변경은 끝난 뒤 다시 그립니다. 장식은 새 피켓 칸을 비우고 다시 배치됩니다.
   - 홈페이지 캔버스는 창 너비·높이(CSS 픽셀)에 맞추며 UI 전체를 전역 축소하지 않습니다. 카테고리 땅의 빈 잔디 칸(건물·피켓이 아닌 곳)을 0.25초 길게 누르면 땅 전체를 집어 듭니다(`homepage/interactions/area-drag.js`, `homepage/interactions/area-move.js`). 빈 잔디 위에서는 손 커서(`land-movable`)와 그 땅의 카테고리 색 테두리(`land-hover`, 놓을 자리 윤곽선과 같은 모양이며 건물·장식·표지판 아래에 깔림)를 보이고, 누르는 즉시 땅이 조금 떠오르기 시작합니다(`land-arming`). 옮긴 뒤에는 "되돌리기" 버튼이 있는 알림을 7초 동안 띄우고, 누르면 집어 들기 전의 모든 땅·건물 위치를 다시 저장합니다(그 사이 배치가 또 바뀌었으면 되돌리지 않음). 카테고리 목록에서 카테고리를 고르면 지금 배율 그대로 그 땅을 화면 가운데로 0.45초 동안 옮깁니다(`showArea`, 새 카테고리로 갈 때는 1.2초). 땅은 칸 단위로 따라오고, 다른 땅 위를 포함해 놓은 칸에 그대로 놓입니다. 가로막는 땅만 비키고(절반 이상 덮인 땅은 떠난 자리로 가서 자리를 바꿈) 나머지 땅은 그대로 있으며, 떠난 자리는 빈 땅으로 남습니다. 도로망은 항상 하나로 이어지게 하되 그 때문에 옮기는 땅은 최소로 합니다. 어느 땅과도 도로를 공유하지 않는 외딴 자리는 가장 가까운 이어지는 자리로 스냅합니다. 건물과 피켓은 땅 안의 자리를 그대로 유지한 채 함께 옮겨집니다. 한 자리에 0.45초 머물면 놓은 뒤의 도시를 애니메이션으로 미리 보여 주고, 놓으면 그 결과를 그대로 저장합니다(다른 곳에서 지도가 바뀌었으면 취소). 저장 형식은 바뀌지 않습니다(카테고리 `area`, 북마크 `cell`).
+- `chrome.storage.session`의 `webprg-bookmarkmap-homepage-session:<탭 ID>`는 탭에서 다시 돌아왔을 때 쓸 화면 상태입니다. 열린 패널과 지도만 보기 여부, 지도 중앙의 월드 좌표·배율, 선택한 카테고리, 검색어와 목록 스크롤, 카테고리·북마크·설정·Google 즐겨찾기의 편집 초안을 보관합니다. 설정 초안은 수정한 필드와 취소 시 복원할 값을 쌍으로 보관합니다.
 - Chrome 확장프로그램에서는 `chrome.storage.local`, 웹 미리보기에서는 별도의 `localStorage`를 사용합니다.
 
 ## 데이터 구조

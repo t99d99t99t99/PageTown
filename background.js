@@ -1,4 +1,5 @@
 import { bookmarks, importChromeBookmarks } from "./db/db.js";
+import { removeHomepageSession } from "./db/homepage-session.js";
 import { webUrl } from "./shared/validation.js";
 
 async function updateSavedPageIcon(tabUrl, tabIconUrl) {
@@ -29,6 +30,7 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
         handleTabIcon(tab.url, tab.favIconUrl);
     });
 });
+chrome.tabs.onRemoved.addListener((tabId) => removeHomepageSession(tabId).catch(console.error));
 
 let changedBookmarks = new Map();
 let movedBookmarks = new Set();

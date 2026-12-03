@@ -18,6 +18,7 @@ export function createBookmarkEditor({
     setObstructedBuildings,
     getActiveBookmark,
     tooltip,
+    onSessionChange,
 }) {
     let editingBookmark;
     let draftEditCategory = null;
@@ -176,12 +177,12 @@ export function createBookmarkEditor({
         editorBackdropPressed = false;
         if (dismiss && !$("save-editor").disabled) closeEditor();
     });
-    $("edit-bookmark").addEventListener("click", async () => {
-        const id = getActiveBookmark()?.id;
+    async function open(id, draft) {
+        if (!id) return;
         try {
             editingBookmark = await bookmarks.get(id);
             if (!editingBookmark) {
-                toast("삭제된 북마크입니다.");
+                if (!draft) toast("삭제된 북마크입니다.");
                 hideTooltip();
                 return;
             }
@@ -193,30 +194,45 @@ export function createBookmarkEditor({
             editDesign.select(editingBookmark.buildingDesign, { family, variant });
             initialDesign = editDesign.value;
             paintEditDesign(editingBookmark.category);
-            $("edit-name").value = editingBookmark.name;
-            $("edit-url").value = editingBookmark.url;
+            $("edit-name").value = draft?.name ?? editingBookmark.name;
+            $("edit-url").value = draft?.url ?? editingBookmark.url;
             editUseEmoji = Boolean(bookmarkEmoji(editingBookmark));
             editEmoji = isBookmarkEmoji(editingBookmark.emoji) ? editingBookmark.emoji : "😊";
             renderEditIcon();
             for (const field of ["edit-name", "edit-url"]) $(field).removeAttribute("aria-invalid");
             for (const field of ["edit-name-error", "edit-url-error", "edit-status"]) $(field).textContent = "";
-            const left = tooltip.style.left,
-                top = tooltip.style.top;
+            const left = draft?.left ?? Number.parseFloat(tooltip.style.left),
+                top = draft?.top ?? Number.parseFloat(tooltip.style.top);
             tooltip.hidden = true;
             setObstructedBuildings();
-            $("bookmark-editor").style.left = left;
-            $("bookmark-editor").style.top = top;
+            const dialog = $("bookmark-editor");
             // The rest of the map fades further than for the detail card; the building stays sharp.
             $("world").classList.add("editor-focus");
-            $("bookmark-editor").showModal();
-            const editorHeight = $("bookmark-editor").getBoundingClientRect().height;
-            $("bookmark-editor").style.top =
-                `${Math.max(12, Math.min(Number.parseFloat(top), innerHeight - editorHeight - 12))}px`;
+            dialog.showModal();
+            if (draft) {
+                if (draft.category !== undefined) editSelect.value = draft.category;
+                setEditCategoryMode(draft.newCategory !== undefined);
+                if (draftEditCategory) $("edit-new-category-name").value = draft.newCategory;
+                if (draft.design) editDesign.select(draft.design);
+                if (editDesign.value !== initialDesign) editDesignPreview = { id, buildingDesign: editDesign.value };
+                editUseEmoji = draft.icon?.useEmoji ?? editUseEmoji;
+                editEmoji = draft.icon?.emoji ?? editEmoji;
+                const changes = editIconChanges();
+                if (Object.keys(changes).length) editIconPreview = { id, changes };
+                renderEditIcon();
+                if (draft.emojiPicker)
+                    editEmojiPicker.open($("edit-icon"), editUseEmoji ? editEmoji : "", draft.emojiPicker);
+            }
+            const { width, height } = dialog.getBoundingClientRect();
+            dialog.style.left = `${Math.max(12, Math.min(left || 12, innerWidth - width - 12))}px`;
+            dialog.style.top = `${Math.max(12, Math.min(top || 12, innerHeight - height - 12))}px`;
+            onSessionChange();
         } catch (error) {
             toast("북마크를 불러오지 못했습니다.");
             console.error(error);
         }
-    });
+    }
+    $("edit-bookmark").addEventListener("click", () => open(getActiveBookmark()?.id));
     // Validate changed fields; preserve untouched names and URLs from stored data.
     const nameChanged = () => $("edit-name").value.trim() !== editingBookmark?.name;
     const urlChanged = () => $("edit-url").value.trim() !== editingBookmark?.url;
@@ -326,6 +342,25 @@ export function createBookmarkEditor({
         }
     });
     return {
+        open,
+        get state() {
+            const editor = $("bookmark-editor");
+            if (!editor.open || !editingBookmark) return null;
+            const name = $("edit-name").value;
+            const url = $("edit-url").value;
+            return {
+                id: editingBookmark.id,
+                left: Number.parseFloat(editor.style.left),
+                top: Number.parseFloat(editor.style.top),
+                ...(name !== editingBookmark.name ? { name } : {}),
+                ...(url !== editingBookmark.url ? { url } : {}),
+                ...(draftEditCategory ? { newCategory: $("edit-new-category-name").value } : {}),
+                ...(editSelect.value !== editingBookmark.category ? { category: editSelect.value } : {}),
+                ...(editDesignPreview ? { design: editDesignPreview.buildingDesign } : {}),
+                ...(editIconPreview ? { icon: editIconPreview.changes } : {}),
+                emojiPicker: editEmojiPicker.state,
+            };
+        },
         get editingBookmark() {
             return editingBookmark;
         },

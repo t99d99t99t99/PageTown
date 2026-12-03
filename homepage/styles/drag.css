@@ -286,7 +286,11 @@ body.land-dragging #traffic {
     position: absolute;
 }
 
-[data-map-overlay] {
+#canvas[data-map-overlays-pending] > [data-map-overlay] {
+    visibility: hidden;
+}
+
+#canvas.map-overlay-motion > [data-map-overlay] {
     transition:
         translate var(--map-overlay-slide-duration) ease-in-out,
         visibility 0s;
@@ -296,6 +300,10 @@ body.land-dragging #traffic {
     translate: calc(100% + var(--homepage-corner-inset) + var(--space-4)) 0;
     visibility: hidden;
     transition-delay: 0s, var(--map-overlay-slide-duration);
+}
+
+#canvas.map-only > .web-search {
+    translate: 0 calc(-100% - var(--web-search-top) - var(--space-4));
 }
 
 #canvas.map-only > .category-color-picker {

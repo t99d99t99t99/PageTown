@@ -1,6 +1,6 @@
 import { createColorPicker } from "../../shared/colors/color-picker.js";
 
-export function createCategoryColorEditor({ $, categories, paintCategory, toast }) {
+export function createCategoryColorEditor({ $, categories, paintCategory, toast, onSessionChange }) {
     let pickerCategory = null;
     let colorSaveTimer;
     let pendingColorChange = null;
@@ -29,6 +29,7 @@ export function createCategoryColorEditor({ $, categories, paintCategory, toast 
     }
 
     function updatePickerColor(color) {
+        onSessionChange();
         paintCategory(pickerCategory, color);
         if (draftColorChange) {
             draftColorChange(color);
@@ -50,7 +51,7 @@ export function createCategoryColorEditor({ $, categories, paintCategory, toast 
         ignoreOutside: (target) => Boolean(target.closest(".category-color, .category-edit-input")),
     });
 
-    function openColorPicker(categoryId, trigger, color, onDraftChange = null) {
+    function openColorPicker(categoryId, trigger, color, onDraftChange = null, state) {
         if (pendingColorChange && pendingColorChange.categoryId !== categoryId) {
             clearTimeout(colorSaveTimer);
             persistPendingColor();
@@ -61,7 +62,8 @@ export function createCategoryColorEditor({ $, categories, paintCategory, toast 
         }
         pickerCategory = categoryId;
         draftColorChange = onDraftChange;
-        picker.open(color, trigger);
+        picker.open(state?.pendingColor ?? color, trigger, state?.picker);
+        if (state?.pendingColor && state.pendingColor !== color) updatePickerColor(state.pendingColor);
     }
 
     function resetPending() {
@@ -69,5 +71,14 @@ export function createCategoryColorEditor({ $, categories, paintCategory, toast 
         pendingColorChange = null;
     }
 
-    return { openColorPicker, picker, resetPending };
+    return {
+        openColorPicker,
+        picker,
+        resetPending,
+        get state() {
+            return picker.isOpen
+                ? { id: pickerCategory, picker: picker.state, pendingColor: pendingColorChange?.color }
+                : null;
+        },
+    };
 }

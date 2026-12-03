@@ -46,6 +46,7 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
     let fitZoom = 1;
     let city = null;
     let manual = false;
+    let restored = null;
     let drag = null;
     let frame = 0;
     let settleTimer;
@@ -266,6 +267,21 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
         true,
     );
     return {
+        get sessionView() {
+            if (!manual || !view) return null;
+            return {
+                centerX: (canvas.offsetWidth / 2 - view.x) / view.zoom,
+                centerY: (canvas.offsetHeight / 2 - view.y) / view.zoom,
+                zoom: view.zoom,
+            };
+        },
+        restore(saved) {
+            restored = saved;
+            manual = false;
+            cancelAnimationFrame(glide);
+            glide = 0;
+            world.classList.remove("camera-controlled", "camera-zooming");
+        },
         // `next` shows the whole city; `bounds` is the city's box in world coordinates.
         fit(next, bounds) {
             fitZoom = next.zoom;
@@ -273,6 +289,17 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
             // A manual view is kept, but brought back inside the limits (the city may have changed) and
             // re-snapped because a resize can change the pixel ratio.
             const lowest = levelZoom(minimumLevel(), ratio());
+            if (restored) {
+                const zoom = snap({ x: 0, y: 0, zoom: clamp(restored.zoom, lowest, 4) }).zoom;
+                view = {
+                    x: canvas.offsetWidth / 2 - restored.centerX * zoom,
+                    y: canvas.offsetHeight / 2 - restored.centerY * zoom,
+                    zoom,
+                };
+                manual = true;
+                world.classList.add("camera-controlled");
+                restored = null;
+            }
             view = snap(manual ? contain({ ...view, zoom: Math.max(view.zoom, lowest) }) : next);
             apply();
             return { ...view };

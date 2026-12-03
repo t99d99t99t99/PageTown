@@ -18,6 +18,7 @@ export function createSettingsPanel({
     onReset = () => {},
     onSync,
     onError = () => {},
+    onSessionChange,
 } = {}) {
     const panel = $("settings-panel");
     const trigger = $("settings-button");
@@ -171,6 +172,7 @@ export function createSettingsPanel({
     }
     function applyDraft(field) {
         changedFields.add(field);
+        onSessionChange();
         status("");
         return queueWrite(changedValues(draft));
     }
@@ -208,9 +210,10 @@ export function createSettingsPanel({
         generation++;
         draft = null;
         afterClose();
+        onSessionChange();
         if (restoreFocus) trigger.focus();
     }
-    async function open() {
+    async function open(state) {
         if (opening || !panel.hidden || confirmation.open) return;
         const request = Symbol();
         opening = request;
@@ -218,9 +221,9 @@ export function createSettingsPanel({
             await writeQueue;
             const saved = await settings.get();
             if (opening !== request) return;
-            initial = saved;
-            draft = structuredClone(initial);
-            changedFields = new Set();
+            initial = { ...saved, ...state?.initial };
+            draft = structuredClone({ ...saved, ...state?.draft });
+            changedFields = new Set(Object.keys(state?.draft ?? {}));
             generation++;
             colorField = null;
             status("");
@@ -229,8 +232,15 @@ export function createSettingsPanel({
             onOpen();
             panel.hidden = false;
             trigger.setAttribute("aria-expanded", "true");
+            help.setAttribute("aria-expanded", String(state?.help === true));
             busy();
-            $("settings-density").querySelector('[aria-pressed="true"]').focus();
+            if (state?.color) {
+                colorField = state.color.field;
+                const anchor = panel.querySelector(`[data-fill-color="${CSS.escape(colorField)}"]`);
+                if (anchor) picker.open(draft.emptySpaceFill[colorField], anchor, state.color.picker);
+            }
+            if (!state) $("settings-density").querySelector('[aria-pressed="true"]').focus();
+            onSessionChange();
         } catch (error) {
             if (opening !== request) return;
             console.error(error);
@@ -239,7 +249,7 @@ export function createSettingsPanel({
             if (opening === request) opening = null;
         }
     }
-    trigger.addEventListener("click", open);
+    trigger.addEventListener("click", () => open());
     $("settings-cancel").addEventListener("click", () => finish(true));
     help.addEventListener("click", () =>
         help.setAttribute("aria-expanded", String(help.getAttribute("aria-expanded") !== "true")),
@@ -424,5 +434,18 @@ export function createSettingsPanel({
         if (!help.contains(event.target)) help.setAttribute("aria-expanded", "false");
         if (!panel.contains(event.target) && !event.target.closest("#account-nav, #map-view-toggle")) close();
     });
-    return { open, close };
+    return {
+        open,
+        close,
+        get state() {
+            return draft
+                ? {
+                      initial: changedValues(initial),
+                      draft: changedValues(draft),
+                      help: help.getAttribute("aria-expanded") === "true",
+                      color: picker.isOpen ? { field: colorField, picker: picker.state } : null,
+                  }
+                : null;
+        },
+    };
 }
