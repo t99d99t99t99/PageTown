@@ -20,8 +20,9 @@ export class Category {
 }
 
 export class CategoryDB {
-    constructor(_key, initialized = Promise.resolve()) {
+    constructor(_key, initialized = Promise.resolve(), renameChromeFolder) {
         this.key = _key;
+        this.renameChromeFolder = renameChromeFolder;
         this.categories = [];
         // chrome.storage.local.get is asynchronous; wait for it before any
         // mutation so an early add/remove cannot overwrite saved categories.
@@ -92,19 +93,21 @@ export class CategoryDB {
     async edit(id, changes) {
         await this.ready;
         return withWriteLock(async () => {
-            const category = await this.get(id);
+            const categories = await this.get();
+            const category = categories.find((item) => item.id === id);
             if (!category) return false;
             if (!changes || typeof changes !== "object") {
                 throw new TypeError("카테고리 변경 내용이 올바르지 않습니다.");
             }
 
+            const next = { ...category };
             if (changes.name !== undefined) {
                 if (isGeneralCategory(category)) throw new Error("카테고리 일반은 이름을 변경할 수 없습니다.");
                 if (typeof changes.name === "string" && changes.name.trim() === GENERAL_CATEGORY_NAME)
                     throw new Error("카테고리 일반은 이미 존재하는 기본 카테고리입니다.");
-                const error = categoryError(changes.name, this.categories, id);
+                const error = categoryError(changes.name, categories, id);
                 if (error) throw new Error(error);
-                category.name = changes.name.trim();
+                next.name = changes.name.trim();
             }
             if (changes.color !== undefined) {
                 if (typeof changes.color !== "string" || !/^#[\da-f]{6}$/i.test(changes.color)) {
@@ -112,11 +115,14 @@ export class CategoryDB {
                 }
                 if (changes.customColor !== undefined && typeof changes.customColor !== "boolean")
                     throw new TypeError("색상 지정 여부는 참 또는 거짓이어야 합니다.");
-                category.color = changes.color;
-                category.customColor = changes.customColor ?? true;
+                next.color = changes.color;
+                next.customColor = changes.customColor ?? true;
             }
-            await storage.set({ [this.key]: this.categories });
-            return category;
+            if (next.name !== category.name) await this.renameChromeFolder?.(category, next.name);
+            const updated = categories.map((item) => (item === category ? next : item));
+            await storage.set({ [this.key]: updated });
+            this.categories = updated;
+            return next;
         });
     }
     async reorder(ids) {

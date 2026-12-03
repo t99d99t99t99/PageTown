@@ -131,6 +131,13 @@ export class SettingsDB {
         return withDefaults(data[this.key]);
     }
 
+    async getChromeBookmarkSyncChoice() {
+        await this.ready;
+        const data = await storage.get({ [this.key]: null });
+        const value = data[this.key]?.autoSyncBookmarks;
+        return typeof value === "boolean" ? value : null;
+    }
+
     // Saves the given fields (other saved fields stay) and returns the full settings.
     async edit(changes) {
         await this.ready;

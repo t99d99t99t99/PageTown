@@ -412,6 +412,24 @@
     flex: 0 0 var(--popup-action-width);
     font-size: var(--font-size-base);
 }
+.bookmark-sync-prompt {
+    height: fit-content;
+    overflow: auto;
+}
+.bookmark-sync-prompt h2,
+.bookmark-sync-prompt > p:not(.field-error) {
+    height: auto;
+    min-height: 42px;
+    flex: 0 0 auto;
+    word-break: keep-all;
+}
+.bookmark-sync-prompt h2 {
+    min-height: 36px;
+}
+.bookmark-sync-prompt .action {
+    min-width: 0;
+    flex: 0 1 var(--popup-action-width);
+}
 
 .category-panel::-webkit-scrollbar-thumb,
 .category-list::-webkit-scrollbar-thumb,

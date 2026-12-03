@@ -22,6 +22,7 @@ import { createTraffic } from "./map/traffic.js";
 import { attachBookmarkActions } from "./panels/bookmark-actions.js";
 import { createBookmarkEditor } from "./panels/bookmark-editor.js";
 import { createBookmarkSearch } from "./panels/bookmark-search.js";
+import { showBookmarkSyncPrompt } from "./panels/bookmark-sync-prompt.js";
 import { createBookmarkTooltip } from "./panels/bookmark-tooltip.js";
 import { createCategoryColorEditor } from "./panels/category-color-editor.js";
 import { createCategoryFocus } from "./panels/category-focus.js";
@@ -390,7 +391,7 @@ attachCityDataSync({
 
 // Imports Chrome's bookmarks ("지금 동기화" and "크롬 북마크 자동 동기화") and redraws the map.
 async function syncChromeBookmarks() {
-    const result = await importChromeBookmarks(await globalThis.chrome.bookmarks.getTree());
+    const result = await importChromeBookmarks();
     await backfillMissingBookmarkIcons();
     await render();
     return result;
@@ -440,14 +441,31 @@ homepageNavigation = createHomepageNavigation({
     hideTooltip,
 });
 
-// "크롬 북마크 자동 동기화": bring in newly added Chrome bookmarks, and drop the ones deleted in
-// Chrome, each time a new tab opens.
-settings
-    .get()
-    .then((saved) => {
-        if (saved.autoSyncBookmarks && globalThis.chrome?.bookmarks?.getTree) return syncChromeBookmarks();
-    })
-    .catch(console.error);
+async function syncChromeBookmarksOnStartup() {
+    const choice = await settings.getChromeBookmarkSyncChoice();
+    if (choice === null) {
+        await showBookmarkSyncPrompt($("bookmark-sync-prompt"), (enabled) =>
+            enabled ? importChromeBookmarks({ onboarding: true }) : settings.edit({ autoSyncBookmarks: false }),
+        );
+    } else if (choice) await syncChromeBookmarks();
+}
+
+async function initializeChromeBookmarkSync() {
+    if (!globalThis.chrome?.bookmarks?.getTree) return;
+    // Only one new tab asks at a time. Other tabs are still free to draw the map.
+    return navigator.locks
+        ? await navigator.locks.request(
+              "webprg-bookmarkmap-sync-choice",
+              { ifAvailable: true },
+              (lock) => lock && syncChromeBookmarksOnStartup(),
+          )
+        : await syncChromeBookmarksOnStartup();
+}
+
+initializeChromeBookmarkSync().catch((error) => {
+    console.error(error);
+    toast("크롬 북마크를 동기화하지 못했습니다. 설정에서 다시 시도해 주세요.");
+});
 
 setGoogleAccount();
 

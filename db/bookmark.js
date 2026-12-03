@@ -20,9 +20,10 @@ export class Bookmark {
 }
 
 export class BookmarkDB {
-    constructor(_key, initialized = Promise.resolve(), categoryKey) {
+    constructor(_key, initialized = Promise.resolve(), categoryKey, writeChromeBookmark) {
         this.categoryKey = categoryKey;
         this.key = _key;
+        this.writeChromeBookmark = writeChromeBookmark;
         this.bookmarks = [];
         // Wait for the initial read so an early mutation cannot overwrite
         // bookmarks already saved in chrome.storage.local.
@@ -75,10 +76,11 @@ export class BookmarkDB {
             const error = bookmarkNameError(newBookmark.name);
             if (error) throw new Error(error);
             if (!webUrl(newBookmark.url)) throw new Error("http 또는 https 주소를 입력해 주세요.");
+            let category;
             if (this.categoryKey) {
                 const data = await storage.get({ [this.categoryKey]: [] });
-                if (!data[this.categoryKey].some((category) => category.id === newBookmark.category))
-                    throw new Error("카테고리가 삭제되었습니다. 다시 선택해 주세요.");
+                category = data[this.categoryKey].find((item) => item.id === newBookmark.category);
+                if (!category) throw new Error("카테고리가 삭제되었습니다. 다시 선택해 주세요.");
             }
 
             const bookmark = {
@@ -109,6 +111,8 @@ export class BookmarkDB {
             bookmark.useEmoji = newBookmark.useEmoji ?? false;
             bookmark.emoji = newBookmark.emoji ?? "😊";
             bookmark.isNew = newBookmark.isNew ?? true;
+            const chromeId = await this.writeChromeBookmark?.(bookmark, null, category, bookmarks);
+            if (chromeId) bookmark.chromeId = chromeId;
             bookmarks.push(bookmark);
             await storage.set({ [this.key]: bookmarks });
             return bookmark;
@@ -147,13 +151,22 @@ export class BookmarkDB {
                 throw new Error("아이콘 주소를 확인해 주세요.");
             if (changes.buildingDesign !== undefined && !buildingDesignById(changes.buildingDesign))
                 throw new Error("건물 디자인을 다시 선택해 주세요.");
-            if (changes.category !== undefined && this.categoryKey) {
+            const syncToChrome =
+                this.writeChromeBookmark &&
+                ["name", "url", "category"].some(
+                    (field) => changes[field] !== undefined && changes[field] !== bookmark[field],
+                );
+            let category;
+            if (this.categoryKey && (changes.category !== undefined || syncToChrome)) {
                 const data = await storage.get({ [this.categoryKey]: [] });
-                if (!data[this.categoryKey].some((item) => item.id === changes.category))
+                const categoryId = changes.category === undefined ? bookmark.category : changes.category;
+                category = data[this.categoryKey].find((item) => item.id === categoryId);
+                if (changes.category !== undefined && !category)
                     throw new Error("카테고리가 삭제되었습니다. 다시 선택해 주세요.");
             }
+            const next = { ...bookmark };
             // A building's cell belongs to its old category's area; the map assigns a new one.
-            if (changes.category !== undefined && changes.category !== bookmark.category) delete bookmark.cell;
+            if (changes.category !== undefined && changes.category !== bookmark.category) delete next.cell;
             for (const field of [
                 "url",
                 "name",
@@ -164,10 +177,16 @@ export class BookmarkDB {
                 "useEmoji",
                 "emoji",
             ]) {
-                if (changes[field] !== undefined) bookmark[field] = changes[field];
+                if (changes[field] !== undefined) next[field] = changes[field];
             }
-            await storage.set({ [this.key]: this.bookmarks });
-            return bookmark;
+            if (syncToChrome) {
+                const chromeId = await this.writeChromeBookmark(next, bookmark, category, this.bookmarks);
+                if (chromeId) next.chromeId = chromeId;
+            }
+            const updated = this.bookmarks.map((item) => (item === bookmark ? next : item));
+            await storage.set({ [this.key]: updated });
+            this.bookmarks = updated;
+            return next;
         });
     }
 
