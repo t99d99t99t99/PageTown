@@ -1,4 +1,4 @@
-import { bookmarks } from "./db/db.js";
+import { bookmarks, importChromeBookmarks } from "./db/db.js";
 import { webUrl } from "./shared/validation.js";
 
 async function updateSavedPageIcon(tabUrl, tabIconUrl) {
@@ -28,4 +28,40 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
         if (chrome.runtime.lastError) return;
         handleTabIcon(tab.url, tab.favIconUrl);
     });
+});
+
+let changedBookmarks = new Map();
+let movedBookmarks = new Set();
+let bookmarkSyncTimer;
+let importingBookmarks = false;
+
+function scheduleBookmarkSync() {
+    clearTimeout(bookmarkSyncTimer);
+    bookmarkSyncTimer = setTimeout(() => {
+        const liveChanges = { changed: changedBookmarks, moved: movedBookmarks };
+        changedBookmarks = new Map();
+        movedBookmarks = new Set();
+        importChromeBookmarks({ liveChanges }).catch(console.error);
+    }, 100);
+}
+
+chrome.bookmarks.onChanged.addListener((id, changes) => {
+    changedBookmarks.set(id, { ...changedBookmarks.get(id), ...changes });
+    scheduleBookmarkSync();
+});
+chrome.bookmarks.onMoved.addListener((id, move) => {
+    if (move.oldParentId === move.parentId) return;
+    movedBookmarks.add(id);
+    scheduleBookmarkSync();
+});
+chrome.bookmarks.onCreated.addListener(() => {
+    if (!importingBookmarks) scheduleBookmarkSync();
+});
+chrome.bookmarks.onRemoved.addListener(scheduleBookmarkSync);
+chrome.bookmarks.onImportBegan.addListener(() => {
+    importingBookmarks = true;
+});
+chrome.bookmarks.onImportEnded.addListener(() => {
+    importingBookmarks = false;
+    scheduleBookmarkSync();
 });

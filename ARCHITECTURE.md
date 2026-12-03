@@ -21,7 +21,7 @@
 |---|---|
 | `BUILDING_FAMILIES.md` | 사용 중인 5개 건물 계열, 성장 단계별 에셋, 통합·미사용 목록, 이미지·마스크 파일명 규칙 |
 | `manifest.json` | 확장 설정(Manifest V3). 새 탭·팝업·모듈 서비스 워커를 연결하고 권한(`storage`, `activeTab`, `bookmarks`, `favicon`, `tabs`, `search`)과 Google 추천 전용 호스트 권한을 선언 |
-| `background.js` | 저장된 페이지와 일치하는 탭의 파비콘 변경·활성화를 감지해 북마크 아이콘 URL을 갱신 |
+| `background.js` | 탭의 파비콘 변경·활성화를 감지해 북마크 아이콘 URL을 갱신하고 Chrome 북마크 이벤트를 모아 자동 동기화를 실행 |
 | `assets/icons/` | 확장 프로그램 아이콘 PNG 4종(16·32px 단독 집, 48·128px 건물 모음)과 `source/`의 수정 가능한 SVG 원본. `manifest.json`에서 크기별로 연결하며 새 탭 파비콘은 16px 아이콘을 사용 |
 | `db/` | 저장소 계층. `chrome.storage.local`을 직접 다루는 유일한 곳. 기존 북마크의 아이콘 주소 1회 보정도 담당 |
 | `popup/` | 툴바 아이콘을 누르면 뜨는 팝업. 현재 탭을 카테고리에 저장하거나 URL이 같은 기존 북마크를 수정 |
@@ -40,6 +40,7 @@
 | `homepage/panels/` | 카테고리·설정·Google 패널 및 검색 보조 모듈 |
 | `homepage/panels/homepage-navigation.js` | 카테고리·위젯·Google 패널 전환, 지도만 보기 모드와 런처 바깥 클릭·Esc 동작 |
 | `homepage/panels/bookmark-editor.js` | 북마크 편집 대화상자. 이름·주소·카테고리 생성/선택·건물 디자인·이모지 수정과 미리보기, 검증·저장·취소 처리 |
+| `homepage/panels/bookmark-sync-prompt.js` | Chrome 동기화 설정이 저장된 적 없는 프로필의 새 탭에 예·아니요 안내창을 엽니다. 예는 첫 가져오기, 아니요는 자동 동기화 끄기로 연결합니다. |
 | `homepage/panels/bookmark-actions.js` | 상세 카드에서 링크 복사, 북마크 삭제 확인·저장 |
 | `homepage/panels/bookmark-tooltip.js` | 건물 상세 카드. 지도와 목록 행의 호버 연결, 파비콘·카테고리 표시, 화면 위치, 포인터 이동 연결 영역과 카드 열림 상태 관리 |
 | `homepage/panels/category-focus.js` | 카테고리 선택 강조, 지도·목록의 강조 상태와 검색 필터 관리 |
@@ -61,6 +62,7 @@
 | `homepage/map/building-appearance.js` | 그림자를 제외한 호버 윤곽, 건물별 사전 제작 벽면 마스크 연결 |
 | `homepage/map/category-colors.js` | 카테고리 기본 색 배정, 벽면 명도와 잔디 채도·명도 보정 |
 | `db/storage.js` | Chrome 저장소 및 웹 미리보기 어댑터, 저장 변경 알림, 공통 쓰기 잠금 |
+| `db/chrome-bookmarks.js` | 자동 동기화 중 북마크 추가·이름·URL·카테고리 변경과 카테고리 이름 변경을 Chrome에 반영합니다. ID 또는 정규화한 URL로 기존 항목을 연결하고, Chrome 폴더 ID를 기준으로 가져온 카테고리를 갱신합니다. |
 | `db/settings.js` | 지도 설정 저장소(`SettingsDB`). 지도 장식 밀도·칸 여백·표지판 크기·도시 애니메이션·새 탭 열기·검색창 사용·크롬 북마크 자동 동기화·배경(빈 공간 채우기) 값을 검증·저장하며, 없거나 잘못된 값은 기본값으로 읽음 |
 | `db/search-history.js` | 새 탭 검색창에서 제출한 검색어를 로컬에 최신순으로 저장하고 조회·삭제합니다. 대소문자·공백·전각 차이를 정규화해 중복을 제거하고 200자 이하 최근 20개를 유지합니다. |
 | `homepage/panels/settings-panel.js`, `homepage/styles/settings.css` | 우측 상단 내비게이션의 설정 버튼과, 카테고리 목록 자리에 목록 대신 열리는 설정 창(USER-MAIN-OPTIONS). 설정 즉시 반영·설정 취소 시 복원, 장식 밀도·칸 여백·표지판 크기, 동작 스위치와 설명 말풍선, 배경 네 칸 선택·타일 종류·색상·사진 업로드, 자동 동기화 스위치·지금 동기화 및 초기화 재확인. 열림·닫힘은 `onOpen`·`onClose` 콜백으로 알려 `homepage/homepage.js`가 카테고리 목록을 숨기고 되돌림. 빈 공간 채우기 설정을 지도 배경 렌더러에 전달 |
@@ -90,7 +92,7 @@
 | `debug/ui-preview/` | daisyUI 부품 모음과 Tailwind CSS 4·CLI 4·daisyUI 5 스타일 빌드 공간. 미리보기용 생성 CSS와 빌드 설정·잠금 파일·설명 포함 |
 | `debug/ui-preview/src/` | `input.css`는 미리보기 빌드 진입점, `app.css`는 서비스 빌드 진입점, `daisyui.css`는 기본 플러그인 설정, `theme.css`는 Export 테마, `additional.css`는 미리보기 개별 스타일 |
 | `debug/ui-preview/preview.html` | 고정 샘플 컴포넌트와 상태 확인. 저장소에 포함된 `preview.generated.css`를 로드하므로 열 때 별도 빌드가 필요 없음 |
-| `demo/seed-data.js` | 화면 로직과 분리된 시연용 카테고리 4개·북마크 8개 |
+| `demo/seed-data.js` | 시연용 카테고리 4개·북마크 8개 생성과 기존 데이터에서 시연 항목 식별 |
 | `style.css` | 두 페이지가 공유하는 디자인 토큰(CSS 변수)과 기본 스타일 |
 | `assets/ui/navigation/`, `categories/`, `settings/`, `tooltip/`, `emoji/`, `popup/` | 용도별 홈페이지·팝업 UI SVG 아이콘. `google/`에는 Google 서비스 PNG 아이콘. 출처는 README.md |
 | `assets/ui/tooltip/bookmark-tooltip-divider.svg` | 건물 호버 카드 헤더 아래 Figma 구분선 원본 |
@@ -145,8 +147,12 @@ homepage/homepage.js ─┐
 popup/popup.js ───────┘          └─> demo/seed-data.js                       ├─> chrome.storage.local
                                                                            └─> localStorage (웹 미리보기)
 popup/popup.js ──> chrome.tabs.query / onUpdated / shared/site-icons.js (현재 탭 제목·URL 조회 및 늦게 로드된 파비콘 반영)
-homepage/homepage.js ──> chrome.bookmarks.getTree → db/db.js (importChromeBookmarks)
+homepage/homepage.js ──> homepage/panels/bookmark-sync-prompt.js / db/settings.js (Chrome 동기화 선택 조회·저장)
+homepage/homepage.js ──> db/db.js (Chrome 북마크 가져오기) ──> chrome.bookmarks.getTree
+db/bookmark.js (추가·수정) / db/category.js (이름 수정) ──> db/chrome-bookmarks.js ──> chrome.bookmarks (조회·추가·수정·이동)
 background.js ──> chrome.tabs.onUpdated / onActivated → db/db.js (저장된 사이트 파비콘 갱신)
+background.js ──> chrome.bookmarks 이벤트 → db/db.js ──> db/chrome-bookmarks.js (Chrome 변경 반영)
+db/db.js 저장소 변경 알림 ──> homepage/city-data-sync.js (열려 있는 새 탭 지도 갱신)
 shared/site-icons.js ──> chrome.runtime.getURL (Chrome Favicon API 주소 생성)
 shared/site-icons.js ──> shared/emoji/emoji-data.js (저장된 대표 이모지 검증)
 popup/popup.js ──> shared/category-select.js / shared/validation.js
@@ -174,14 +180,16 @@ debug/building-color-test/building-color-test.js ──> debug/building-color-te
 `mask-editor.js`는 선택한 정적 PNG를 읽어 픽셀과 불투명도를 편집하고 변경된 마스크를 카드에 미리 보여 줍니다. 원본 보기와 선택 픽셀의 불투명도 복사, 확대·축소를 버튼과 단축키로 제공합니다. 변경된 PNG는 디버그 페이지의 `sessionStorage`에 임시 보관해 같은 탭의 새로고침 후에도 복원하며, 탭 세션이 끝나면 사라집니다. 개별 PNG나 변경된 마스크·전체 마스크 ZIP을 다운로드하고 파일을 직접 교체해야 실제 에셋에 반영됩니다. 앱 데이터 저장 키와 Chrome 저장소는 사용하지 않습니다.
 
 - `db/db.js`가 저장 키와 `bookmarks`, `categories`, `settings`, `searchHistory` 싱글턴, 초기화 Promise인 `ready`, 변경 알림 `subscribe`(북마크·카테고리·지도 설정 키가 바뀔 때)를 제공합니다.
-- 홈페이지 설정 창 안의 "지금 동기화" 버튼은 클릭할 때, "크롬 북마크 자동 동기화"(`settings`의 `autoSyncBookmarks`)가 켜져 있으면 새 탭을 열 때마다 `homepage/homepage.js`가 `chrome.bookmarks.getTree`로 읽은 트리를 `importChromeBookmarks`에 전달합니다. 북마크바·기타·모바일 등 Chrome 기본 컨테이너 안의 사용자 폴더를 카테고리로 만들고(폴더 이름은 앞 10자까지만 써서 앱의 카테고리 이름 규칙에 맞춥니다), 하위 폴더의 북마크는 해당 상위 카테고리로 합칩니다. 폴더 밖의 북마크는 "카테고리 일반"으로 가져옵니다. 같은 이름의 카테고리는 재사용하고(앞 10자가 같은 폴더는 한 카테고리로 합쳐집니다), 정규화한 URL이 이미 있으면 건너뜁니다. HTTP/HTTPS 주소만 가져오며 이름은 Chrome 원본을 보존합니다. 공통 쓰기 잠금 안에서 최신 데이터와 합쳐 두 배열을 함께 저장합니다. 가져온 북마크에는 Chrome 북마크 ID를 `chromeId`로 저장하고, 예전에 가져와 `chromeId`가 없는 북마크는 같은 주소의 Chrome 북마크가 있으면 그때 연결합니다. `chromeId`가 있는 북마크는 그 Chrome 북마크가 삭제되어 트리에 없으면 동기화할 때 앱에서도 삭제합니다(방문 횟수 포함). 팝업으로 저장해 `chromeId`가 없는 북마크는 지우지 않습니다. Chrome 원본을 수정하지 않으며, 이름·주소·폴더 변경은 반영하지 않고 실시간 동기화도 하지 않습니다(동기화 시점에만 반영).
+- 자동 동기화가 켜져 있으면 서비스 워커가 Chrome 북마크의 추가·삭제·이름과 주소 변경·폴더 이동 이벤트를 100ms 동안 모아 동기화합니다. 연결된 북마크의 ID와 방문 기록을 유지하고, URL 변경 시 아이콘도 갱신합니다. Chrome에서 북마크나 하위 폴더를 다른 카테고리에 해당하는 폴더로 옮기면 지도에서도 이동합니다. Chrome 폴더 ID로 빈 폴더의 이름 변경도 추적하며, 저장소 알림을 받은 열려 있는 새 탭이 변경을 바로 그립니다.
+- 홈페이지 설정 창 안의 "지금 동기화" 버튼은 클릭할 때, "크롬 북마크 자동 동기화"(`settings`의 `autoSyncBookmarks`)가 켜져 있으면 새 탭을 열 때마다 `homepage/homepage.js`가 `db/db.js`의 가져오기를 호출합니다. DB는 확장 프로그램 쪽 북마크 쓰기와 같은 잠금 안에서 `chrome.bookmarks.getTree`를 읽습니다. 북마크바·기타·모바일 등 Chrome 기본 컨테이너 안의 사용자 폴더를 카테고리로 만들고(폴더 이름은 앞 10자까지만 써서 앱의 카테고리 이름 규칙에 맞춥니다), 하위 폴더의 북마크는 해당 상위 카테고리로 합칩니다. 폴더 밖의 북마크는 "카테고리 일반"으로 가져옵니다. 같은 이름의 카테고리는 재사용하고(앞 10자가 같은 폴더는 한 카테고리로 합쳐집니다), 정규화한 URL이 이미 있으면 건너뜁니다. HTTP/HTTPS 주소만 가져오며 이름은 Chrome 원본을 보존합니다. 공통 쓰기 잠금 안에서 최신 데이터와 합쳐 두 배열을 함께 저장합니다. 가져온 북마크에는 Chrome 북마크 ID를 `chromeId`로 저장하고, 예전에 가져와 `chromeId`가 없는 북마크는 같은 주소의 Chrome 북마크가 있으면 그때 연결합니다. `chromeId`가 있는 북마크는 그 Chrome 북마크가 삭제되어 트리에 없으면 동기화할 때 앱에서도 삭제합니다(방문 횟수 포함). Chrome과 연결되지 않은 북마크는 지우지 않습니다.
+- 자동 동기화가 켜져 있으면 확장 프로그램의 북마크 추가와 이름·URL·카테고리 수정도 Chrome에 반영합니다. 새 북마크는 카테고리와 같은 Chrome 폴더에 추가하고, 카테고리 일반은 기타 북마크를 사용합니다. 이미 같은 URL을 갖는 연결 가능한 Chrome 항목은 새로 만들지 않고 그 ID를 저장합니다. 개별 북마크의 카테고리를 바꾸면 연결된 Chrome 북마크를 해당 폴더로 옮깁니다. 카테고리 이름을 바꾸면 대응하는 Chrome 폴더를 이름만 변경하며, 후보가 여러 개면 연결된 북마크 ID를 확인합니다. 한 폴더를 특정할 수 없거나 이름이 다른 폴더와 충돌하면 오류를 표시합니다. Chrome에 반영한 뒤 확장 프로그램 데이터를 저장합니다.
 - 팝업은 `Bookmark`, `Category` 클래스와 `add` API로 현재 페이지를 저장합니다. 현재 탭과 URL 문자열이 같은 북마크가 있으면 저장 목록의 첫 일치 항목으로 폼을 채우고 `BookmarkDB.edit`로 변경한 필드를 저장합니다. 팝업은 374×600 크기의 각진 컨테이너이며 입력 영역만 세로 스크롤하고 하단 74px 영역의 작업 버튼은 고정합니다. 새 북마크의 초기 페이지 이름은 현재 탭 제목이며, 이름은 빈 값만 거부하고 언어·기호·글자 수 제한 없이 저장합니다. 홈페이지 이름 수정에도 같은 규칙을 적용합니다. 긴 이름은 입력란·지도 라벨에서 말줄임하고 상세 카드에서 줄바꿈합니다.
 - 새 카테고리 입력은 “일반”으로 시작하며 모든 언어·특수기호·이모지를 허용합니다. 10자 이내, 빈 값·이름 중복 금지 규칙을 UI와 DB에서 검사합니다. 기존 카테고리 목록은 `shared/category-select.js`로 색상 칩과 이름을 함께 표시하고 4개 항목 높이에서 스크롤합니다. 새 카테고리는 임의의 팔레트 색상으로 시작하며 색상 선택기·HEX 입력으로 바꿉니다. 불투명도는 100%로 표시합니다. 선택한 색상은 기존 `color` 필드에 저장합니다.
 - 건물 선택은 5개 계열의 좌우 방향별 기본 디자인 10종이며 기본값은 도심 주택 왼쪽입니다. 선택 상태는 회색 반투명 배경으로 강조하며 양 끝의 진행 불가 화살표는 숨깁니다. 미리보기는 홈페이지와 같은 벽면 마스크, 색상 블렌딩 및 `wallColorAdjustments`를 사용하고 카테고리 선택·색상·HEX 변경 즉시 갱신합니다. 선택값은 북마크의 `buildingDesign` 필드에 저장하며, 지도는 선택한 계열·방향과 카테고리 색상을 적용합니다. 선택값이 없으면 ID 기반으로 결정합니다.
 - 북마크 수정은 `BookmarkDB.edit`를 사용합니다. 수정 창은 변경된 이름·URL만 검증합니다. 건물 디자인과 대표 아이콘(사이트 파비콘·이모지)은 선택 즉시 지도와 카테고리·검색 목록에 미리 반영하고, **수정하기** 또는 **Esc**로 닫을 때 처음 표시한 값에서 바뀐 `buildingDesign`·`useEmoji`·`emoji`만 저장합니다. **취소하기** 또는 수정 창 바깥 클릭은 미저장 변경과 미리보기를 버려 원래 모습으로 복원합니다. 바깥에서 누르고 바깥에서 클릭을 끝냈을 때만 닫으며, 저장 중에는 바깥 클릭으로 닫히지 않습니다. 선택 중에는 저장 객체와 지도 배치 스냅샷을 바꾸지 않아 디자인 필드가 없던 북마크도 정확히 복원되며, 저장 실패 시 모달과 선택을 유지해 재시도할 수 있습니다. 이모지 선택기가 열려 있으면 Esc는 먼저 선택기만 닫습니다. 수정 창이 열린 동안 지도는 45%·blur 1px로 흐려지고(`#world.editor-focus`가 흐림 막 값을 바꿈) 수정 중인 건물은 다시 그린 뒤에도 선명하게 남습니다. 북마크 삭제는 상세 카드의 삭제 버튼에서 확인 창을 거쳐 `BookmarkDB.remove`를 사용합니다. 카테고리 삭제는 `deleteCategory`가 카테고리와 포함된 북마크를 함께 삭제합니다. 카테고리 병합은 다른 카테고리 줄 가운데에 놓으면 확인 창(`#category-merge`)을 띄우고, **합치기**를 누를 때만 `mergeCategory(from, to)`가 옮기는 북마크의 `category`를 바꾸고 `cell`을 지워 새 영역에 다시 배치하게 한 뒤 원래 카테고리를 지웁니다(카테고리 일반은 거부). 카테고리 아래 건물 목록은 북마크 배열 순서이며, `BookmarkDB.reorder(ids)`는 그 북마크들이 차지한 배열 자리 안에서만 순서를 바꿉니다(필드 변경 없음). 순서는 카테고리 배열 순서로 저장합니다. 건물 행을 다른 카테고리 줄(펼친 건물 목록 제외)에 놓으면 `BookmarkDB.edit(id, { category })`로 그 카테고리로 옮기며, `edit`가 `cell`을 지워 지도가 새 영역에 다시 배치합니다(카테고리 일반으로도 옮길 수 있음).
 - DB는 초기화가 끝난 뒤 저장소를 읽습니다. 조회 시 최신 데이터를 다시 읽어 다른 탭의 저장을 반영합니다.
 - 홈페이지 북마크 수정 창은 카테고리 선택과 새 이름 입력을 전환할 수 있습니다. 새 카테고리는 화면 안의 임시 객체로 보관하고, 최종 수정 시 최신 이름 중복을 검사해 `CategoryDB.add` 후 `BookmarkDB.edit`로 연결합니다. 취소 시 생성하지 않으며, 생성 뒤 북마크 저장이 실패하면 생성된 카테고리를 선택한 상태로 재시도해 중복 생성을 막습니다. Chrome API 연결 없이 웹 미리보기에서도 동일한 DB 경로를 사용합니다.
-- 두 저장 키가 모두 없는 최초 환경에서만 시연 데이터를 넣습니다. 기존 배열은 빈 배열이어도 덮어쓰지 않습니다. Web Locks로 여러 탭의 초기화를 직렬화합니다.
+- 두 저장 키가 모두 없는 최초 환경에서만 시연 데이터를 넣습니다. 첫 동기화 안내에서 예를 선택하면 한 시각에 생성된 시연 카테고리 묶음과 원본 이름·URL이 일치하는 시연 북마크를 골라 제거합니다. 사용자 북마크가 남아 있거나 색·표지판을 변경한 시연 카테고리는 보존합니다. Chrome 북마크 가져오기와 자동 동기화 설정 저장을 시연 데이터 제거와 한 번의 저장으로 처리합니다. 기존 배열은 빈 배열이어도 초기화에서 덮어쓰지 않습니다. Web Locks로 여러 탭의 초기화를 직렬화합니다.
 - 지도는 저장 변경 알림, 화면 재진입(다른 탭에서 돌아옴), 새 탭 로드 시 데이터를 갱신합니다. NEW·미리보기·아이콘(`iconUrl`) 필드만 바뀐 저장은 다시 그리지 않습니다. 아이콘이 바뀌면 열린 상세 카드의 아이콘만 바꾸고, 지도 아이콘은 다음 전체 렌더링 때 반영합니다. 렌더링 비교값에는 배경 사진 전체 대신 길이와 앞뒤 일부만 넣습니다. 팝업과 홈페이지는 저장소와 객체 형식을 공유합니다.
 - 지도 전체의 표시 데이터가 같으면 DOM 갱신을 건너뛰고, 일부만 바뀌면 변경 없는 카테고리의 건물·장식·잔디·라벨 노드를 재사용합니다. 드래그 미리보기 뒤에는 정상 지도를 다시 그립니다. 배치 계산은 북마크를 카테고리별로 한 번 묶어 사용합니다.
 - 공터 배경은 수천 개의 이미지 요소 대신 화면 크기(최대 400만 픽셀)의 캔버스 하나로 표시합니다. 건물 호버 윤곽은 에셋마다 CSS 규칙 하나를 공유하며, 팝업 이동 경로와 겹치는 건물은 캐시한 월드 좌표와 공간 색인으로 찾습니다. 저장 형식은 바꾸지 않습니다.
@@ -226,7 +234,7 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 
 **북마크:** `{ id, url, name, category, savedAt, clickCount, cell, lastVisitedAt?, memo?, isNew?, preview?, iconUrl?, savedColorMode?, useEmoji?, emoji?, buildingDesign? }`
 - `id`: `crypto.randomUUID()` 문자열
-- `chromeId`: 선택 사항. Chrome 북마크에서 가져온 북마크의 Chrome 북마크 ID(문자열). 동기화할 때 이 ID의 Chrome 북마크가 없으면 앱에서도 삭제합니다. 팝업으로 저장한 북마크에는 없습니다.
+- `chromeId`: 선택 사항. 동기화로 연결된 Chrome 북마크 ID(문자열). Chrome에서 가져왔거나 확장 프로그램에서 Chrome에 저장·연결한 항목에 생깁니다. 가져오기 시 이 ID의 Chrome 북마크가 없으면 앱에서도 삭제합니다.
 - `category`: 카테고리의 `id`. 일치하는 카테고리가 없으면 DB 초기화 및 도시 갱신 시 "카테고리 일반"의 ID로 바꾸어 저장합니다
 - `savedAt`: 저장 시각(`Date.now()`). Chrome 북마크 가져오기는 원래 등록일(`dateAdded`)을 사용합니다.
 - `clickCount`: 지도에서 사이트를 방문한 횟수(일반 클릭, Ctrl/⌘ 클릭, 휠 클릭). 기존 북마크는 클릭 전까지 필드가 없으며, 클릭하면 1부터 저장됩니다
@@ -242,8 +250,9 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `isNew`: 새로 저장한 건물의 NEW 표시. 건물을 호버·포커스하면 false로 저장합니다. 새 탭을 떠날 때(다른 탭으로 전환), 그 화면을 보기 시작한 시각보다 먼저 저장된 북마크도 false로 저장합니다. 따라서 새로 연 탭에서는 NEW가 보이고, 한 번 본 뒤 다시 들어오면 사라집니다. 기존 데이터에는 표시하지 않습니다.
 - `preview`: 예전 페이지 미리보기용 로컬 JPEG data URL. 미리보기 기능을 없애 현재 화면은 이 필드를 표시하거나 수집하지 않으며, 기존 데이터에 남아 있어도 그대로 둡니다.
 
-**카테고리:** `{ id, name, createdAt, area, color, customColor?, buildingFamily?, isGeneral?, picket? }`
+**카테고리:** `{ id, name, createdAt, area, color, customColor?, buildingFamily?, isGeneral?, picket?, chromeFolderIds? }`
 
+- `chromeFolderIds`: 이 카테고리에 연결된 Chrome 사용자 폴더 ID 배열. 동기화할 때 채우며, 같은 이름으로 합쳐진 폴더는 각 ID를 보관합니다. 폴더가 최상위에서 사라지면 해당 연결을 정리합니다.
 - `isGeneral`: true이면 기본 카테고리인 “카테고리 일반”. 초기화 때 이름을 정규화하고 ID와 연결된 북마크는 보존합니다. 이 항목이 없으면 같은 이름의 카테고리를 지정하거나 새 UUID로 생성합니다. 이름 변경과 삭제는 `CategoryDB` 및 `deleteCategory`에서 거부하며 색상 변경은 허용합니다. 저장·조회·정렬 및 지도 렌더링에서 항상 맨 앞이고 순서 이동 UI는 제공하지 않습니다. 팝업의 카테고리 선택은 이 항목을 기본값으로 사용합니다.
 
 - `area`: 지도 그리드에서 구역이 차지하는 칸 `{ x, y, w, h }`. 새 탭이 처음 그릴 때 채웁니다
@@ -262,7 +271,7 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `cityAnimation`: boolean, 기본값 true. `homepage/homepage.js`가 설정을 읽어 `traffic.setEnabled`에 전달합니다. false이면 교통 요소만 정지하며 호버·대화상자 페이드는 유지합니다. OS 움직임 줄이기는 이 설정보다 우선합니다.
 - `openInNewTab`: boolean, 기본값 true. 일반 건물 클릭을 새 탭으로 열고 false이면 현재 탭으로 엽니다. Ctrl/⌘·Shift·가운데 클릭 등 브라우저 기본 동작과 방문 횟수 기록은 유지합니다.
 - `webSearchEnabled`: boolean, 기본값 true. false이면 새 탭 상단의 웹 검색창을 숨깁니다.
-- `autoSyncBookmarks`: boolean, 기본값 false. true이면 `homepage/homepage.js`가 새 탭을 열 때마다 크롬 북마크를 가져오고 크롬에서 지운 북마크를 삭제합니다(지금 동기화와 같은 동작).
+- `autoSyncBookmarks`: boolean, 읽기 기본값 false. Chrome 새 탭은 저장값이 없을 때 한 탭에서만 동기화 여부를 묻고, 응답을 같은 필드에 저장합니다. 예를 선택하면 같은 탭에서 바로 동기화합니다. true이면 `homepage/homepage.js`가 새 탭을 열 때마다 크롬 북마크를 가져오고 크롬에서 지운 북마크를 삭제합니다(지금 동기화와 같은 동작).
 - `googleLauncher`: Google 앱 런처의 **내 즐겨찾기**에 표시할 앱 ID 9개의 배열(순서대로, 중복 없음). ID 목록은 `db/settings.js`의 `GOOGLE_LAUNCHER_APPS`(27개)이고 기본값은 그 앞 9개(계정·검색·지도·Play·뉴스·Gmail·드라이브·Meet·주소록)입니다. 값이 없거나 올바르지 않으면 기본값을 씁니다.
 - `emptySpaceFill`: `{ mode, colorMode, solidColor, gradientStart, gradientEnd, angle, photoDataUrl, tileKind }`. `tileKind`는 타일 종류로 `dirt`(흙, 기본값)·`grass`(잔디)·`water`(물)·`mixed`(섞기)이며, 이 필드가 없는 예전 저장값은 다른 필드를 그대로 두고 `dirt`로 읽습니다. `mode`는 `none`·`color`·`photo`·`tile`이고 기본값은 `tile`, `colorMode`는 `solid`·`gradient`이고 기본값은 `solid`입니다. 설정 창의 네 칸은 단색(`color`+`solid`)·그라데이션(`color`+`gradient`)·타일(`tile`)·사진(`photo`)이며, `none`은 설정 창에서 더 고를 수 없고 이미 저장된 값은 그대로 읽습니다. 색상은 6자리 HEX(기본 단색·시작색 `#d7e9c8`, 끝색 `#b7d6f2`), 방향은 0~360 정수(기본 90), 사진은 JPG/PNG/WEBP의 base64 data URL(기본 빈 문자열)입니다. 업로드 원본의 용량 제한 없이 긴 변 2560px·인코딩 결과 1MiB 이내로 자동 최적화한 뒤 저장합니다(base64 변환 시 약 4/3배). 기존 저장 사진에는 새 용량 제한을 적용하지 않습니다. `homepage/map/background-renderer.js`가 이 설정으로 지도 배경을 그립니다.
 

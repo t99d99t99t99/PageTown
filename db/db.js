@@ -1,8 +1,9 @@
-import { createDemoData } from "../demo/seed-data.js";
+import { createDemoData, withoutDemoData } from "../demo/seed-data.js";
 import { currentColorMode, siteIconUrlForPage } from "../shared/site-icons.js";
 import { webUrl } from "../shared/validation.js";
 import { BookmarkDB } from "./bookmark.js";
 import { CategoryDB, GENERAL_CATEGORY_NAME, generalCategoryFirst, isGeneralCategory } from "./category.js";
+import { createChromeBookmarkWriter, createChromeCategoryRenamer, reconcileChromeFolders } from "./chrome-bookmarks.js";
 import { SearchHistoryDB } from "./search-history.js";
 import { DEFAULT_SETTINGS, SettingsDB } from "./settings.js";
 import { storage, subscribeStorage, withWriteLock } from "./storage.js";
@@ -149,9 +150,13 @@ export const ready = globalThis.navigator?.locks
     ? navigator.locks.request("webprg-bookmarkmap-initialize", initializeData)
     : initializeData();
 
-export const bookmarks = new BookmarkDB(BOOKMARK_DB_KEY, ready, CATEGORY_DB_KEY);
-export const categories = new CategoryDB(CATEGORY_DB_KEY, ready);
 export const settings = new SettingsDB(SETTINGS_DB_KEY, ready);
+export const bookmarks = new BookmarkDB(BOOKMARK_DB_KEY, ready, CATEGORY_DB_KEY, createChromeBookmarkWriter(settings));
+export const categories = new CategoryDB(
+    CATEGORY_DB_KEY,
+    ready,
+    createChromeCategoryRenamer(settings, () => bookmarks.readBookmarks()),
+);
 export const searchHistory = new SearchHistoryDB(SEARCH_HISTORY_DB_KEY, ready);
 Promise.all([bookmarks.ready, categories.ready]).catch(console.error);
 
@@ -172,23 +177,54 @@ export async function resetAllData() {
     });
 }
 
-export async function importChromeBookmarks(tree) {
+export async function importChromeBookmarks({ onboarding = false, liveChanges } = {}) {
     await ready;
     return withWriteLock(async () => {
-        const data = await storage.get({ [BOOKMARK_DB_KEY]: [], [CATEGORY_DB_KEY]: [] });
-        const savedCategories = data[CATEGORY_DB_KEY];
+        const data = await storage.get({ [BOOKMARK_DB_KEY]: [], [CATEGORY_DB_KEY]: [], [SETTINGS_DB_KEY]: null });
+        if (liveChanges && data[SETTINGS_DB_KEY]?.autoSyncBookmarks !== true) return;
+        // Read Chrome under the same lock as outgoing writes so this snapshot includes their new IDs.
+        const tree = await globalThis.chrome.bookmarks.getTree();
+        const { categories: savedCategories, bookmarks: savedBookmarks } = onboarding
+            ? withoutDemoData(data[CATEGORY_DB_KEY], data[BOOKMARK_DB_KEY])
+            : { categories: data[CATEGORY_DB_KEY], bookmarks: data[BOOKMARK_DB_KEY] };
         const general = savedCategories.find(isGeneralCategory);
         if (!general) throw new Error("기본 카테고리를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.");
-        let savedBookmarks = data[BOOKMARK_DB_KEY];
-        const byUrl = new Map(savedBookmarks.map((bookmark) => [webUrl(bookmark.url)?.href ?? bookmark.url, bookmark]));
         // `chromeId` links a bookmark to the Chrome bookmark it came from, so that deleting it
-        // in Chrome deletes it here. Bookmarks saved from the popup have no `chromeId` and stay.
-        const linked = new Set(savedBookmarks.map((bookmark) => bookmark.chromeId).filter(Boolean));
+        // in Chrome deletes it here. Unlinked extension bookmarks are kept.
+        const linked = new Map(savedBookmarks.filter((item) => item.chromeId).map((item) => [item.chromeId, item]));
         const inChrome = new Set();
-        const result = { bookmarks: 0, categories: 0, duplicates: 0, skipped: 0, removed: 0 };
-        let changed = false;
+        // User folders directly inside Chrome's system containers correspond to map categories.
+        const nodes = tree.flatMap((root) => (root.children ?? []).flatMap((container) => container.children ?? []));
+        const folders = reconcileChromeFolders(
+            nodes.filter((node) => node.url === undefined),
+            savedCategories,
+        );
+        const result = { bookmarks: 0, categories: folders.created, duplicates: 0, skipped: 0, removed: 0 };
+        let changed = folders.changed;
+        const unlinked = [];
 
-        function collect(node, category) {
+        function updateLinked(bookmark, node, url, category, moved, renamedFrom) {
+            const updates = liveChanges?.changed.get(node.id);
+            const name = node.title?.trim() || url.hostname;
+            if (updates?.title !== undefined && bookmark.name !== name) {
+                bookmark.name = name;
+                changed = true;
+            }
+            if (updates?.url !== undefined && bookmark.url !== url.href) {
+                bookmark.url = url.href;
+                bookmark.iconUrl = siteIconUrlForPage(url.href);
+                changed = true;
+            }
+            const categorySplit = renamedFrom !== undefined && bookmark.category === renamedFrom;
+            if ((moved || categorySplit) && bookmark.category !== category.id) {
+                bookmark.category = category.id;
+                delete bookmark.cell;
+                changed = true;
+            }
+        }
+
+        function collect(node, category, ancestorMoved = false, renamedFrom) {
+            const moved = ancestorMoved || liveChanges?.moved.has(node.id);
             if (node.url !== undefined) {
                 inChrome.add(node.id);
                 const url = webUrl(node.url);
@@ -196,71 +232,59 @@ export async function importChromeBookmarks(tree) {
                     result.skipped++;
                     return;
                 }
-                const existing = byUrl.get(url.href);
-                if (existing || linked.has(node.id)) {
-                    // Link bookmarks imported before `chromeId` existed (same address).
-                    if (existing && !existing.chromeId && !linked.has(node.id)) {
-                        existing.chromeId = node.id;
-                        linked.add(node.id);
-                        changed = true;
-                    }
+                const connected = linked.get(node.id);
+                if (connected) {
+                    updateLinked(connected, node, url, category, moved, renamedFrom);
                     result.duplicates++;
-                    return;
-                }
-                const iconUrl = siteIconUrlForPage(url.href);
-                const added = {
-                    id: crypto.randomUUID(),
-                    chromeId: node.id,
-                    url: url.href,
-                    name: node.title?.trim() || url.hostname,
-                    category: category.id,
-                    savedAt: node.dateAdded ?? Date.now(),
-                    savedColorMode: currentColorMode(),
-                    lastVisitedAt: Date.now(),
-                    clickCount: 0,
-                    isNew: true,
-                    ...(iconUrl ? { iconUrl } : {}),
-                };
-                savedBookmarks.push(added);
-                byUrl.set(url.href, added);
-                linked.add(node.id);
-                result.bookmarks++;
+                } else unlinked.push({ node, category, url });
             } else {
-                for (const child of node.children ?? []) collect(child, category);
+                for (const child of node.children ?? []) collect(child, category, moved, renamedFrom);
             }
         }
 
-        // Chrome's root children are system folders (bookmark bar, other, mobile).
-        // Only user folders inside these containers become categories.
-        for (const root of tree) {
-            for (const container of root.children ?? []) {
-                for (const node of container.children ?? []) {
-                    if (node.url !== undefined) {
-                        collect(node, general);
-                        continue;
-                    }
-                    // Same 10-character limit as categories made in the app (shared/validation.js categoryError).
-                    const name = Array.from(node.title?.trim() || "이름 없는 폴더")
-                        .slice(0, 10)
-                        .join("")
-                        .trim();
-                    let category = savedCategories.find((item) => item.name === name);
-                    if (!category) {
-                        category = { id: crypto.randomUUID(), name, createdAt: Date.now() };
-                        savedCategories.push(category);
-                        result.categories++;
-                    }
-                    collect(node, category);
+        for (const node of nodes) {
+            const category = folders.byFolder.get(node.id) ?? general;
+            const previousId = folders.previousFolders.get(node.id)?.id;
+            collect(node, category, false, previousId === category.id ? undefined : previousId);
+        }
+        // Compare unlinked URLs after applying edits to linked bookmarks in the same snapshot.
+        const byUrl = new Map(savedBookmarks.map((bookmark) => [webUrl(bookmark.url)?.href ?? bookmark.url, bookmark]));
+        for (const { node, category, url } of unlinked) {
+            const existing = byUrl.get(url.href);
+            if (existing) {
+                // Link bookmarks imported before `chromeId` existed (same address).
+                if (!existing.chromeId) {
+                    existing.chromeId = node.id;
+                    changed = true;
                 }
+                result.duplicates++;
+                continue;
             }
+            const iconUrl = siteIconUrlForPage(url.href);
+            const added = {
+                id: crypto.randomUUID(),
+                chromeId: node.id,
+                url: url.href,
+                name: node.title?.trim() || url.hostname,
+                category: category.id,
+                savedAt: node.dateAdded ?? Date.now(),
+                savedColorMode: currentColorMode(),
+                lastVisitedAt: Date.now(),
+                clickCount: 0,
+                isNew: true,
+                ...(iconUrl ? { iconUrl } : {}),
+            };
+            savedBookmarks.push(added);
+            byUrl.set(url.href, added);
+            result.bookmarks++;
         }
         const kept = savedBookmarks.filter((bookmark) => !bookmark.chromeId || inChrome.has(bookmark.chromeId));
         result.removed = savedBookmarks.length - kept.length;
-        savedBookmarks = kept;
-        if (result.bookmarks || result.categories || result.removed || changed) {
+        if (onboarding || result.bookmarks || result.categories || result.removed || changed) {
             await storage.set({
                 [CATEGORY_DB_KEY]: generalCategoryFirst(savedCategories),
-                [BOOKMARK_DB_KEY]: savedBookmarks,
+                [BOOKMARK_DB_KEY]: kept,
+                ...(onboarding ? { [SETTINGS_DB_KEY]: { ...data[SETTINGS_DB_KEY], autoSyncBookmarks: true } } : {}),
             });
         }
         return result;
