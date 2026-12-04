@@ -23,9 +23,8 @@
     );
     min-height: 0;
     padding: var(--panel-inset-block) var(--panel-inset-inline);
-    overflow-y: auto;
+    overflow-y: hidden;
     overflow-x: clip;
-    scrollbar-gutter: auto;
     border: var(--window-border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-box);
     background: var(--color-base-100);
