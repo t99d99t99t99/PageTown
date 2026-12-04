@@ -495,7 +495,7 @@ async function initializeChromeBookmarkSync() {
 setGoogleAccount();
 
 const scrollPanels = [
-    ".category-panel",
+    "#category-list",
     "#building-results",
     ".building-list:not([hidden]) .building-items",
     ".settings-body",

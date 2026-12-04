@@ -471,7 +471,6 @@
     flex: 0 1 var(--popup-action-width);
 }
 
-.category-panel::-webkit-scrollbar-thumb,
 .category-list::-webkit-scrollbar-thumb,
 .bookmark-tooltip::-webkit-scrollbar-thumb,
 .category-options::-webkit-scrollbar-thumb {
