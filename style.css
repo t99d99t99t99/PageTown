@@ -62,7 +62,7 @@
     --window-border-width: 1.5px;
     --shadow-panel: 2px 4px 2px rgb(81 79 67 / 22%);
     --shadow-card: 0 8px 20px rgb(32 40 35 / 14%);
-    --shadow-dialog: 0 6px 8px rgb(0 0 0 / 12%);
+    --shadow-dialog: var(--shadow-panel);
     --shadow-control: 0 1px 2px rgb(32 40 35 / 10%);
     /* Figma effect style: livingtaco/Depth 1 (also used by Depth + Noise). */
     --shadow-depth-1: 0 6px 16px rgb(0 0 0 / 12%);
@@ -83,23 +83,22 @@
     --button-padding-block: 1px;
     --button-min-width: 120px;
     --select-options-max-height: 160px;
-    --confirmation-dialog-width: 469px;
+    --confirmation-dialog-width: 506px;
     --confirmation-dialog-height: 229px;
     --confirmation-dialog-content-gap: 29px;
     --confirmation-dialog-padding-inline: 30px;
     --confirmation-dialog-padding-block-start: 36px;
     --confirmation-dialog-padding-block-end: 24px;
-    --confirmation-dialog-gap: calc(
-        (
-            var(--confirmation-dialog-height) -
-            var(--confirmation-dialog-padding-block-start) -
-            var(--confirmation-dialog-padding-block-end) -
-            36px -
-            42px -
-            var(--popup-control-height)
-        ) /
-        2
-    );
+    --confirmation-dialog-title-height: 24px;
+    --confirmation-dialog-body-track-height: 42px;
+    --confirmation-dialog-action-row-width: 338px;
+    --confirmation-dialog-gap: var(--confirmation-dialog-content-gap);
+    --confirmation-sync-dialog-height: 252px;
+    --confirmation-sync-dialog-gap: var(--space-6);
+    --confirmation-sync-padding-block-start: 33px;
+    --confirmation-sync-title-height: 56px;
+    --confirmation-sync-title-line-height: var(--line-height-lg);
+    --confirmation-sync-body-height: 48px;
     --tooltip-width: 364px;
     --popup-width: 374px;
     --popup-height: 600px;
