@@ -375,10 +375,13 @@ a:hover {
     translate: calc(var(--active-panel-offset) * (var(--icon-button-size-default) + var(--nav-button-gap))) 0;
     opacity: 0;
     pointer-events: none;
+    transition: opacity var(--duration-popup-out) ease-out;
+    content: "";
+}
+.account-nav:where([data-slide-indicator])::before {
     transition:
         translate var(--duration-hover) ease-out,
         opacity var(--duration-popup-out) ease-out;
-    content: "";
 }
 .account-nav:has(.top-nav-button:is([aria-pressed="true"], [aria-expanded="true"]))::before {
     opacity: 1;

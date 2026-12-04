@@ -21,15 +21,15 @@ export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, 
         const previous = tabs.find(([tab]) => tab === currentPanel)?.[1];
         const nextIndex = tabs.findIndex(([tab]) => tab === name);
         const next = tabs[nextIndex]?.[1];
+        const switchingTabs = Boolean(previous && next && previous !== next);
         const from =
-            previous && next && previous !== next && !restoring() && !isMapOnly() && !reducedMotion.matches
-                ? previous.offsetHeight
-                : 0;
+            switchingTabs && !restoring() && !isMapOnly() && !reducedMotion.matches ? previous.offsetHeight : 0;
         if (from) {
             // Commit the panel swap without running the open/close transitions for either panel.
             canvas.setAttribute("data-panel-switch", "");
         }
         panelResize?.cancel();
+        accountNav.toggleAttribute("data-slide-indicator", switchingTabs);
         currentPanel = name;
         const launcherShown = name === "launcher";
         if (!launcherShown && !$("google-services").hidden) googleLauncher.cancel();
