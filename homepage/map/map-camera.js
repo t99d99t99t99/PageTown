@@ -25,10 +25,11 @@ export function levelIndex(zoom, ratio) {
 export function levelZoom(index, ratio) {
     return (index >= 0 ? 1 + index / 2 : 1 / (1 - index)) / ratio;
 }
-// The largest zoom level that is not above `zoom` (fits the city without overflowing).
-export function crispZoomAtMost(zoom, ratio) {
-    const k = zoom * ratio;
-    return (k >= 1 ? Math.floor(k * 2) / 2 : 1 / Math.ceil(1 / k)) / ratio;
+// Find the first discrete level in the requested direction from any zoom.
+function nextZoomLevel(zoom, ratio, direction) {
+    const nearest = levelIndex(zoom, ratio);
+    const difference = (levelZoom(nearest, ratio) - zoom) * direction;
+    return difference > 1e-9 ? nearest : nearest + direction;
 }
 
 export function zoomAt(view, point, factor, min, max) {
@@ -42,6 +43,7 @@ export function zoomAt(view, point, factor, min, max) {
 // `canPan(event)`: whether a left-button press there may drag the view (empty ground and roads).
 export function createMapCamera({ surface, canvas, world, canStart, canPan = () => false, onChange }) {
     let view = null;
+    let viewportSize = { width: canvas.offsetWidth, height: canvas.offsetHeight };
     // The zoom that fits the whole city and the city's bounds in world coordinates (see fit()).
     let fitZoom = 1;
     let city = null;
@@ -72,14 +74,13 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
     const GLIDE_SECONDS = 1.2;
 
     const ratio = () => geometry().scale * devicePixelRatio;
-    // Keep the zoom on a crisp level and the origin on the device pixel grid.
+    // Keep the origin on the device pixel grid without changing the zoom.
     function snap(next) {
         const r = ratio();
-        const zoom = levelZoom(levelIndex(next.zoom, r), r);
-        return { x: Math.round(next.x * r) / r, y: Math.round(next.y * r) / r, zoom };
+        return { ...next, x: Math.round(next.x * r) / r, y: Math.round(next.y * r) / r };
     }
     // The lowest zoom level: one below the level that fits the whole city.
-    const minimumLevel = () => levelIndex(fitZoom, ratio()) - 1;
+    const minimumLevel = () => nextZoomLevel(fitZoom, ratio(), -1);
     // Keep part of the city on screen (a quarter of the canvas, or all of a smaller city), so the camera
     // cannot wander off into empty background.
     function contain(next) {
@@ -139,7 +140,7 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
         } else pendingZoom += -clamp(deltaY, -240, 240) * 0.01;
         if (!pendingZoom || Math.abs(pendingZoom) < LEVEL_STEP) return;
         const r = ratio();
-        const level = levelIndex(view.zoom, r) + Math.sign(pendingZoom);
+        const level = nextZoomLevel(view.zoom, r, Math.sign(pendingZoom));
         const zoom = levelZoom(level, r);
         pendingZoom = 0;
         if (level < minimumLevel() || zoom > 4) return;
@@ -284,13 +285,13 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
         },
         // `next` shows the whole city; `bounds` is the city's box in world coordinates.
         fit(next, bounds) {
-            fitZoom = next.zoom;
+            if (!manual) fitZoom = next.zoom;
             city = bounds;
-            // A manual view is kept, but brought back inside the limits (the city may have changed) and
-            // re-snapped because a resize can change the pixel ratio.
+            viewportSize = { width: canvas.offsetWidth, height: canvas.offsetHeight };
+            // Keep a manual view inside the city bounds, which may have changed since the last draw.
             const lowest = levelZoom(minimumLevel(), ratio());
             if (restored) {
-                const zoom = snap({ x: 0, y: 0, zoom: clamp(restored.zoom, lowest, 4) }).zoom;
+                const zoom = clamp(restored.zoom, lowest, 4);
                 view = {
                     x: canvas.offsetWidth / 2 - restored.centerX * zoom,
                     y: canvas.offsetHeight / 2 - restored.centerY * zoom,
@@ -301,6 +302,28 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
                 restored = null;
             }
             view = snap(manual ? contain({ ...view, zoom: Math.max(view.zoom, lowest) }) : next);
+            apply();
+            return { ...view };
+        },
+        resize() {
+            if (!view) {
+                viewportSize = { width: canvas.offsetWidth, height: canvas.offsetHeight };
+                return;
+            }
+            const centerX = (viewportSize.width / 2 - view.x) / view.zoom;
+            const centerY = (viewportSize.height / 2 - view.y) / view.zoom;
+            viewportSize = { width: canvas.offsetWidth, height: canvas.offsetHeight };
+            view = snap(
+                contain({
+                    x: viewportSize.width / 2 - centerX * view.zoom,
+                    y: viewportSize.height / 2 - centerY * view.zoom,
+                    zoom: view.zoom,
+                }),
+            );
+            // A later city redraw calls fit(); keep its newly computed fit zoom from changing
+            // the scale the user already saw when the window was resized.
+            manual = true;
+            world.classList.add("camera-controlled");
             apply();
             return { ...view };
         },
@@ -344,7 +367,6 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
             };
             glide = requestAnimationFrame(step);
         },
-        crispZoomAtMost: (zoom) => crispZoomAtMost(zoom, ratio()),
         pixelRatio: ratio,
         isInteracting: () => interacting,
     };

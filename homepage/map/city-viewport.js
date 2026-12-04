@@ -1,12 +1,11 @@
 import { BACKGROUND_OVERSCAN, paintBackground } from "./background-renderer.js";
 import { project, TILE_HEIGHT, TILE_WIDTH } from "./layout.js";
 
-const MAX_ZOOM = 1.7;
+const MAX_ZOOM = 4;
 const NEW_CATEGORY_ZOOM = 1.5;
 
 export function createCityViewport({ $, getCamera, getFill, hideTooltip, toast }) {
     const mapArea = { left: 24, top: 200, width: 1400, height: 800 };
-    let lastCityTiles = [];
     let backgroundLand = null;
     let backgroundView = null;
     let paintedView = null;
@@ -21,14 +20,18 @@ export function createCityViewport({ $, getCamera, getFill, hideTooltip, toast }
         $("viewport").style.height = `${canvasHeight}px`;
         mapArea.left = 24;
         mapArea.top = Math.min(200, canvasHeight * 0.18);
-        mapArea.width = Math.max(250, canvasWidth - 520);
+        const canvas = $("canvas");
+        const panel = document.querySelector(".category-panel");
+        const canvasRect = canvas.getBoundingClientRect();
+        const panelRect = panel?.getBoundingClientRect();
+        const scaleX = canvasRect.width / canvas.offsetWidth || 1;
+        const panelLeft = panelRect?.width ? (panelRect.left - canvasRect.left) / scaleX : canvasWidth;
+        mapArea.width = Math.max(250, panelLeft - mapArea.left - 24);
         mapArea.height = Math.max(250, canvasHeight - mapArea.top - 70);
-        backgroundView = fitCity(lastCityTiles) ?? backgroundView;
         hideTooltip();
     }
 
     function fitCity(tiles) {
-        lastCityTiles = tiles;
         if (!tiles.length) return;
         let minLeft = Infinity;
         let maxRight = -Infinity;
@@ -45,7 +48,7 @@ export function createCityViewport({ $, getCamera, getFill, hideTooltip, toast }
         const width = maxRight - minLeft;
         const height = maxBottom - minTop;
         const camera = getCamera();
-        const zoom = camera.crispZoomAtMost(Math.min(MAX_ZOOM, mapArea.width / width, mapArea.height / height));
+        const zoom = Math.min(MAX_ZOOM, mapArea.width / width, mapArea.height / height);
         const x = mapArea.left + (mapArea.width - width * zoom) / 2 - minLeft * zoom;
         const y = mapArea.top + (mapArea.height - height * zoom) / 2 - minTop * zoom;
         const world = $("world");
