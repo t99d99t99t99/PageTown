@@ -33,12 +33,6 @@ export function createSettingsPanel({
         ["settings-density", "density", "decorationDensity"],
         ["settings-spacing", "spacing", "landSpacing"],
     ];
-    // Shown under "지도 장식 밀도" for the chosen density (Figma USER-MAIN-OPTIONS, 설명 2).
-    const DENSITY_HINTS = {
-        low: "꽃·풀·돌을 드문드문 배치해 빈 공간을 넓게 남깁니다.",
-        normal: "꽃·풀·돌·우체통을 적당히 배치하고, 작은 나무와 가로등, 울타리를 드문드문 놓습니다.",
-        high: "꽃·풀·돌·우체통을 놓고, 작은·큰 나무, 가로등, 울타리를 풍성하게 배치합니다.",
-    };
     let initial;
     let draft;
     let opening = null;
@@ -144,7 +138,6 @@ export function createSettingsPanel({
         for (const [id, key, field] of choices)
             for (const button of $(id).querySelectorAll("button"))
                 button.setAttribute("aria-pressed", String(button.dataset[key] === draft[field]));
-        $("settings-density-hint").textContent = DENSITY_HINTS[draft.decorationDensity] ?? "";
         for (const [id, field] of TOGGLES) {
             const button = $(id);
             button.setAttribute("aria-checked", String(draft[field]));

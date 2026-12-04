@@ -165,14 +165,6 @@
 .settings-tile-kind button[aria-pressed="true"] {
     background: #557b50;
 }
-/* Under "지도 장식 밀도": what the chosen density places on the map. */
-.settings-hint {
-    /* 8px under the buttons, inside a field that spaces its rows 12px apart. */
-    margin: calc(-1 * var(--space-1)) 0 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-    line-height: 1.2;
-}
 .settings-row {
     display: flex;
     align-items: center;
