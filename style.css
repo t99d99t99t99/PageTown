@@ -101,7 +101,6 @@
         2
     );
     --tooltip-width: 364px;
-    --shadow-tooltip: 0 8px 10px rgb(32 40 35 / 14%);
     --popup-width: 374px;
     --popup-height: 600px;
     --popup-control-height: calc(var(--size-field) * 10);

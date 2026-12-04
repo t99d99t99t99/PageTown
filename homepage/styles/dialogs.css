@@ -15,7 +15,7 @@
     border: var(--window-border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-box);
     background: var(--color-base-100);
-    box-shadow: var(--shadow-tooltip);
+    box-shadow: var(--shadow-panel);
 }
 #bookmark-hover-bridge {
     pointer-events: none;
@@ -75,7 +75,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    align-self: flex-start;
     flex-shrink: 0;
+    max-width: 100%;
     height: var(--icon-size-large);
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-pill);
