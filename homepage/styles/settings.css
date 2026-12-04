@@ -6,7 +6,7 @@
     z-index: 2800;
     display: flex;
     flex-direction: column;
-    width: 360px;
+    width: var(--category-panel-width);
     max-height: calc(100% - var(--homepage-panels-top) - var(--homepage-corner-inset));
     padding: var(--space-4);
     border: var(--border) solid var(--color-neutral-500);
@@ -33,7 +33,7 @@
 }
 .settings-body > * {
     flex-shrink: 0;
-    width: calc(360px - 2 * var(--space-4) - 2 * var(--border));
+    width: calc(var(--category-panel-width) - 2 * var(--space-4) - 2 * var(--border));
 }
 .settings-heading {
     display: flex;
