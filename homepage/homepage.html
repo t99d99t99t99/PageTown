@@ -126,13 +126,14 @@
                         <h3 class="settings-section-title settings-section-title-first">지도 구성</h3>
                         <div class="settings-field">
                             <h4 id="settings-density-title">지도 장식 밀도</h4>
-                            <fieldset id="settings-density" class="settings-segments" aria-labelledby="settings-density-title"><button type="button" data-density="low" aria-pressed="false">적게</button><button type="button" data-density="normal" aria-pressed="true">보통</button><button type="button" data-density="high" aria-pressed="false">많이</button></fieldset>
+                            <fieldset id="settings-density" class="settings-segments" aria-labelledby="settings-density-title" aria-describedby="settings-density-hint"><button type="button" data-density="low" aria-pressed="false">적게</button><button type="button" data-density="normal" aria-pressed="true">보통</button><button type="button" data-density="high" aria-pressed="false">많이</button></fieldset>
+                            <p id="settings-density-hint" class="settings-hint"></p>
                         </div>
                         <div class="settings-field">
                             <h4 id="settings-spacing-title">건물 밀도</h4>
                             <fieldset id="settings-spacing" class="settings-segments" aria-labelledby="settings-spacing-title"><button type="button" data-spacing="wide" aria-pressed="false">낮음</button><button type="button" data-spacing="normal" aria-pressed="true">중간</button><button type="button" data-spacing="tight" aria-pressed="false">높음</button></fieldset>
                         </div>
-                        <div class="settings-field">
+                        <div class="settings-field settings-picket-field">
                             <div class="settings-picket-label"><label for="settings-picket-size">표지판 크기</label><output id="settings-picket-value" for="settings-picket-size">보통</output></div>
                             <input id="settings-picket-size" class="settings-picket-size" type="range" min="50" max="150" step="10" value="100" aria-valuetext="보통">
                         </div>
