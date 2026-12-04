@@ -15,8 +15,8 @@ export function createBookmarkEditor({
     toast,
     render,
     hideTooltip,
-    setObstructedBuildings,
     getActiveBookmark,
+    revealBuilding,
     tooltip,
     onSessionChange,
 }) {
@@ -177,6 +177,18 @@ export function createBookmarkEditor({
         editorBackdropPressed = false;
         if (dismiss && !$("save-editor").disabled) closeEditor();
     });
+    function keepBuildingVisible(left, top) {
+        const dialog = $("bookmark-editor");
+        if (!dialog.open || !editingBookmark) return;
+        const bounds = dialog.getBoundingClientRect();
+        dialog.style.left = `${Math.max(12, Math.min(left ?? bounds.left, innerWidth - bounds.width - 12))}px`;
+        dialog.style.setProperty(
+            "--editor-top",
+            `${Math.max(12, Math.min(top ?? bounds.top, innerHeight - bounds.height - 12))}px`,
+        );
+        revealBuilding(editingBookmark.id, dialog.getBoundingClientRect());
+    }
+
     async function open(id, draft) {
         if (!id) return;
         try {
@@ -203,12 +215,11 @@ export function createBookmarkEditor({
             for (const field of ["edit-name-error", "edit-url-error", "edit-status"]) $(field).textContent = "";
             const left = draft?.left ?? Number.parseFloat(tooltip.style.left),
                 top = draft?.top ?? Number.parseFloat(tooltip.style.top);
-            tooltip.hidden = true;
-            setObstructedBuildings();
             const dialog = $("bookmark-editor");
             // The rest of the map fades further than for the detail card; the building stays sharp.
             $("world").classList.add("editor-focus");
             dialog.showModal();
+            hideTooltip();
             if (draft) {
                 if (draft.category !== undefined) editSelect.value = draft.category;
                 setEditCategoryMode(draft.newCategory !== undefined);
@@ -223,9 +234,7 @@ export function createBookmarkEditor({
                 if (draft.emojiPicker)
                     editEmojiPicker.open($("edit-icon"), editUseEmoji ? editEmoji : "", draft.emojiPicker);
             }
-            const { width, height } = dialog.getBoundingClientRect();
-            dialog.style.left = `${Math.max(12, Math.min(left || 12, innerWidth - width - 12))}px`;
-            dialog.style.top = `${Math.max(12, Math.min(top || 12, innerHeight - height - 12))}px`;
+            keepBuildingVisible(left || 12, top || 12);
             onSessionChange();
         } catch (error) {
             toast("북마크를 불러오지 못했습니다.");
@@ -343,6 +352,7 @@ export function createBookmarkEditor({
     });
     return {
         open,
+        keepBuildingVisible,
         get state() {
             const editor = $("bookmark-editor");
             if (!editor.open || !editingBookmark) return null;
@@ -351,7 +361,7 @@ export function createBookmarkEditor({
             return {
                 id: editingBookmark.id,
                 left: Number.parseFloat(editor.style.left),
-                top: Number.parseFloat(editor.style.top),
+                top: editor.getBoundingClientRect().top,
                 ...(name !== editingBookmark.name ? { name } : {}),
                 ...(url !== editingBookmark.url ? { url } : {}),
                 ...(draftEditCategory ? { newCategory: $("edit-new-category-name").value } : {}),
@@ -360,9 +370,6 @@ export function createBookmarkEditor({
                 ...(editIconPreview ? { icon: editIconPreview.changes } : {}),
                 emojiPicker: editEmojiPicker.state,
             };
-        },
-        get editingBookmark() {
-            return editingBookmark;
         },
         get designPreview() {
             return editDesignPreview;

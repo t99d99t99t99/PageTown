@@ -197,15 +197,25 @@
     --edit-modal-height: 659px;
     width: var(--popup-width);
     height: var(--edit-modal-height);
-    max-height: none;
+    max-height: max(1px, calc(100dvh - 112px));
     margin: 0;
     inset: auto;
+    top: var(--editor-top, 12px);
     padding: 0;
     box-shadow: var(--shadow-card);
     transform-origin: top left;
 }
 .bookmark-editor::backdrop {
     background: transparent;
+}
+@media (max-width: 480px) {
+    .bookmark-editor {
+        top: auto;
+        bottom: 12px;
+    }
+    body:has(.bookmark-editor[open]) #canvas > [data-map-overlay] {
+        visibility: hidden;
+    }
 }
 .bookmark-editor form {
     display: flex;

@@ -1,4 +1,4 @@
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+import { clamp, spaceAround } from "../overlay-placement.js";
 
 // WheelEvent has no device type, so the first event of a gesture is read for signs of one:
 // "wheel" (a mouse wheel notch: zoom), "pad" (trackpad fingers: scroll, or pinch with ctrlKey) or
@@ -326,6 +326,64 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
             world.classList.add("camera-controlled");
             apply();
             return { ...view };
+        },
+        // Editor placement may temporarily show more empty ground than a manual pan would.
+        reveal(bounds, obstacles) {
+            if (!view) return;
+            const width = bounds.right - bounds.left;
+            const height = bounds.bottom - bounds.top;
+            if (!(width > 0 && height > 0)) return;
+            const { rect, scale } = geometry();
+            const gap = 12;
+            const viewport = {
+                left: rect.left + gap,
+                right: rect.right - gap,
+                top: rect.top + gap,
+                bottom: rect.bottom - gap,
+            };
+            const rooms = obstacles.reduce(
+                (available, obstacle) =>
+                    available.flatMap((room) =>
+                        spaceAround(room, {
+                            left: obstacle.left - gap,
+                            right: obstacle.right + gap,
+                            top: obstacle.top - gap,
+                            bottom: obstacle.bottom + gap,
+                        }).filter((space) => space.right > space.left && space.bottom > space.top),
+                    ),
+                [viewport],
+            );
+            const x = (bounds.left + bounds.right) / 2;
+            const y = (bounds.top + bounds.bottom) / 2;
+            let best;
+            for (const room of rooms) {
+                const shrink = Math.min(1, (room.right - room.left) / width, (room.bottom - room.top) / height);
+                const halfWidth = (width * shrink) / 2;
+                const halfHeight = (height * shrink) / 2;
+                const left = clamp(x, room.left + halfWidth, room.right - halfWidth);
+                const top = clamp(y, room.top + halfHeight, room.bottom - halfHeight);
+                const distance = Math.hypot(left - x, top - y);
+                if (!best || shrink > best.shrink || (shrink === best.shrink && distance < best.distance))
+                    best = { left, top, shrink, distance };
+            }
+            if (!best) return;
+            const moving = frame || glide || world.classList.contains("camera-zooming");
+            if (!moving && best.shrink === 1 && best.distance < 1) return;
+
+            const drawn = new DOMMatrixReadOnly(getComputedStyle(world).transform);
+            cancelAnimationFrame(frame);
+            cancelAnimationFrame(glide);
+            frame = 0;
+            glide = 0;
+            manual = true;
+            world.classList.add("camera-controlled");
+            world.classList.remove("camera-zooming");
+            view = snap({
+                x: (best.left - rect.left - (x - rect.left) * best.shrink) / scale + drawn.e * best.shrink,
+                y: (best.top - rect.top - (y - rect.top) * best.shrink) / scale + drawn.f * best.shrink,
+                zoom: drawn.a * best.shrink,
+            });
+            paint();
         },
         // Glides to `zoom` (rounded to a crisp level) with the world point `center` at `screen` (canvas
         // coordinates), easing in and out frame by frame. In between, the zoom is not snapped, and the

@@ -23,6 +23,25 @@ export function buildingVisualBounds(image) {
     return visualBounds.get(image) ?? { left: 0, right: 1, top: 0, bottom: 1 };
 }
 
+export function highlightedBuildingBounds(link, anchor = link.getBoundingClientRect()) {
+    const image = link.querySelector(".building-image");
+    const bounds = buildingVisualBounds(image);
+    const style = getComputedStyle(link);
+    const grow = Number.parseFloat(style.getPropertyValue("--hover-grow"));
+    const rise = Number.parseFloat(style.getPropertyValue("--hover-rise"));
+    const scale = anchor.height / (image.naturalHeight || anchor.height || 1);
+    const width = anchor.width * grow;
+    const height = anchor.height * grow;
+    const left = anchor.left + (anchor.width - width) / 2;
+    const top = anchor.bottom - height - rise * scale;
+    return {
+        left: Math.min(anchor.left + bounds.left * anchor.width, left + bounds.left * width),
+        right: Math.max(anchor.left + bounds.right * anchor.width, left + bounds.right * width),
+        top: Math.min(anchor.top + bounds.top * anchor.height, top + bounds.top * height),
+        bottom: Math.max(anchor.top + bounds.bottom * anchor.height, top + bounds.bottom * height),
+    };
+}
+
 async function readAppearance(image) {
     await image.decode();
     const canvas = document.createElement("canvas");

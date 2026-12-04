@@ -5,9 +5,9 @@
 
 ## 구조
 
-건물 호버 카드는 제목·카테고리 알약, 구분선, 하단 URL·링크 복사·삭제·수정 순으로 구성합니다. 알약은 소속 카테고리의 `color`를 사용하며, 이름의 고유 폭과 좌우 여백에 맞춰 늘어납니다. 글자색은 테마의 기본 글자색과 흰색 중 배경과 명암비가 높은 쪽을 사용합니다. URL은 전체 주소를 말줄임하고 복사 버튼은 기존 북마크 주소를 복사합니다.
+건물 호버 카드는 제목·카테고리 알약, 구분선, 하단 URL·링크 복사·삭제·수정 순으로 구성합니다. 알약은 소속 카테고리의 `color`를 사용하며, 표시 이름과 좌우 여백에 맞춰 늘어납니다. 이름이 11자 이상이면 앞 9자와 `...`을 표시하고 마우스를 올리면 전체 이름을 보여 줍니다. 글자색은 테마의 기본 글자색과 흰색 중 배경과 명암비가 높은 쪽을 사용합니다. URL은 전체 주소를 말줄임하고 복사 버튼은 기존 북마크 주소를 복사합니다.
 
-건물 팝업의 간격은 `building-appearance.js`가 계산한 그림자 제외 건물 테두리(알파 128 이상)와 호버 확대·상승을 기준으로 좌우 동일하게 맞춥니다. 호버 윤곽과 해당 경계 사각형은 에셋별로 캐시합니다. 팝업 이동 경로와 겹치는 중간 건물은 마우스 반응을 잠시 끄고, 팝업을 닫으면 복원합니다. 개별 건물 호버에서는 지도 전체를 덮는 막(`#focus-veil`, z-index 1300) 하나로 나머지를 흐리게 하고, 호버한 건물만 빨간 외곽선과 함께 막 위(1999)로 올립니다. 요소마다 투명도·흐림을 걸면 북마크가 많을 때 호버가 크게 끊겨서 이렇게 합니다.
+건물 호버 카드는 `building-appearance.js`가 계산한 그림자 제외 건물 테두리(알파 128 이상)와 호버 확대·상승 범위를 기준으로 배치합니다. 카드 폭을 유지하면서 마우스 시작점과 열린 지도 패널을 피합니다. 건물 좌우에 들어갈 공간이 없으면 바로 위나 아래에 엽니다. 호버 윤곽과 해당 경계 사각형은 에셋별로 캐시합니다. 팝업 이동 경로와 겹치는 중간 건물은 마우스 반응을 잠시 끄고, 팝업을 닫으면 복원합니다. 수정 창이 건물을 가리거나 건물이 화면 밖에 있으면 카메라가 건물을 가장 가까운 빈 공간으로 옮깁니다. 현재 배율로 건물이 들어갈 공간이 부족할 때만 축소합니다. 폭 480px 이하에서는 수정 창을 아래에 놓고 지도 패널을 숨겨 수정 창 위에 건물을 표시할 공간을 확보합니다. 개별 건물 호버에서는 지도 전체를 덮는 막(`#focus-veil`, z-index 1300) 하나로 나머지를 흐리게 하고, 호버한 건물만 빨간 외곽선과 함께 막 위(1999)로 올립니다. 요소마다 투명도·흐림을 걸면 북마크가 많을 때 호버가 크게 끊겨서 이렇게 합니다.
 
 카테고리 선택만 된 상태(`category-focus`)에서는 Figma USER-MAIN-CATEGORY-007에 따라 흐림 막과 확대·상승을 사용하지 않습니다. 선택 건물·아이콘은 100%, 다른 건물·아이콘은 40%, 잔디·도로·장식·교통은 60%, 황무지 배경은 100% 불투명도로 표시합니다. 사이드바는 선택한 카테고리 색의 15% 배경과 45% 펼침 선, 일반 굵기의 글씨를 사용합니다. 해제하면 원래 표시로 복원합니다.
 
@@ -29,6 +29,7 @@
 | `homepage/homepage.js` | 홈페이지 앱 조립 지점. 화면 기능은 지도·상호작용·패널 모듈에 위임하고 이 파일은 초기화와 모듈 연결을 수행 |
 | `homepage/homepage-session.js` | 사용자 조작과 탭을 떠나는 시점에 홈페이지 상태를 수집해 탭 세션에 저장 |
 | `homepage/city-data-sync.js` | 새 탭 표시 시 NEW 북마크 확인, 저장소 변경 구독, 열린 카드의 파비콘 갱신과 도시 다시 그리기 |
+| `homepage/overlay-placement.js` | 지도 위 패널의 화면 경계와 장애물을 피하는 배치 영역 계산 |
 | `homepage/dom.js` | 홈페이지 DOM 요소 생성과 안전한 웹 주소 파싱 공용 함수 |
 | `homepage/panels/toast.js` | 홈페이지 알림 메시지와 선택적 실행 버튼 표시 |
 | `homepage/map/` | 지도 배치·배경·렌더링·건물 표현·교통 계산 모듈 |
@@ -124,7 +125,8 @@ homepage/homepage.js ──> homepage/homepage-session.js ──> db/homepage-se
 background.js ──> db/homepage-session.js (닫힌 탭의 상태 제거)
 homepage/homepage.js ──> homepage/city-data-sync.js ──> db/db.js (저장소 구독, 새 북마크 확인)
 homepage/homepage.js ──> db/db.js (설정·도시 배치 잠금) ──> db/settings.js ──> db/storage.js
-homepage/homepage.js ──> homepage/map/map-camera.js (카메라 변환, 변경 시 팝업 닫기·배경 갱신)
+homepage/homepage.js ──> homepage/map/map-camera.js (카메라 변환, 수정 중인 건물 노출, 이동 시 호버 카드 닫기·배경 갱신)
+homepage/homepage.js / homepage/map/map-camera.js / homepage/panels/bookmark-tooltip.js ──> homepage/overlay-placement.js (지도 패널 경계와 배치 영역)
 homepage/homepage.js ──> homepage/map/city-renderer.js (도시 DOM 생성·렌더링) / homepage/map/city-viewport.js (지도 화면 배치·배경)
 homepage/map/city-renderer.js ──> homepage/map/decorations.js / homepage/map/layout.js / homepage/map/spatial-index.js
 homepage/map/city-viewport.js ──> homepage/map/background-renderer.js ──> homepage/map/background.js (배경 타일 계산)

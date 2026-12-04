@@ -14,6 +14,7 @@ import { element } from "./dom.js";
 import { trackHomepageSession } from "./homepage-session.js";
 import { createCityDragController } from "./interactions/city-drag-controller.js";
 import { createCityMutations } from "./interactions/city-mutations.js";
+import { highlightedBuildingBounds } from "./map/building-appearance.js";
 import { assignCategoryColors, colors } from "./map/category-colors.js";
 import { createCityRenderCycle } from "./map/city-render-cycle.js";
 import { createCityRenderer } from "./map/city-renderer.js";
@@ -21,6 +22,7 @@ import { createCityViewport } from "./map/city-viewport.js";
 import { planCity, project, setLandSpacing, TILE_WIDTH } from "./map/layout.js";
 import { createMapCamera } from "./map/map-camera.js";
 import { createTraffic } from "./map/traffic.js";
+import { visibleMapOverlays } from "./overlay-placement.js";
 import { attachBookmarkActions } from "./panels/bookmark-actions.js";
 import { createBookmarkEditor } from "./panels/bookmark-editor.js";
 import { createBookmarkSearch } from "./panels/bookmark-search.js";
@@ -138,7 +140,7 @@ camera = createMapCamera({
     onChange(view) {
         sessionChanged();
         cityViewport.backgroundView = view;
-        if (bookmarkTooltip.activeLink || !tooltip.hidden) hideTooltip();
+        if (!$("bookmark-editor").open && (bookmarkTooltip.activeLink || !tooltip.hidden)) hideTooltip();
         // Keep the cached background during a gesture and rasterise once the camera settles. Repaint
         // right away when the zoom changes (a zoom-out shows more than the canvas covers) or half of the
         // overscan is used up, so the unpainted area never comes into view.
@@ -208,7 +210,11 @@ bookmarkTooltip = createBookmarkTooltip({
     syncPanelRows,
     highlightCategory,
     canShowTooltip: () =>
-        !buildingDrag.isDragging() && !picketDrag.isDragging() && !areaDrag.isDragging() && !camera.isInteracting(),
+        !$("bookmark-editor").open &&
+        !buildingDrag.isDragging() &&
+        !picketDrag.isDragging() &&
+        !areaDrag.isDragging() &&
+        !camera.isInteracting(),
 });
 
 categoryFocus = createCategoryFocus({
@@ -369,7 +375,7 @@ tooltip.addEventListener("focusout", (event) => {
 });
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-        hideTooltip();
+        if (!$("bookmark-editor").open) hideTooltip();
         categoryColorEditor.picker.close();
     }
 });
@@ -377,6 +383,7 @@ let backgroundFrame = 0;
 window.addEventListener("resize", () => {
     fitCanvas();
     cityViewport.backgroundView = camera.resize() ?? cityViewport.backgroundView;
+    bookmarkEditor.keepBuildingVisible();
     cancelAnimationFrame(backgroundFrame);
     backgroundFrame = requestAnimationFrame(() => {
         const background = document.querySelector("#ground > .background-tiles");
@@ -399,8 +406,21 @@ bookmarkEditor = createBookmarkEditor({
     toast,
     render,
     hideTooltip,
-    setObstructedBuildings,
     getActiveBookmark: () => bookmarkTooltip.activeBookmark,
+    revealBuilding(id, dialog) {
+        const link = $("buildings").querySelector(
+            `.building[data-bookmark="${CSS.escape(String(id))}"] .building-link`,
+        );
+        if (!link) return;
+        if (bookmarkTooltip.activeLink !== link) {
+            bookmarkTooltip.activeLink = link;
+            link.closest(".building").classList.add("focused-building");
+            syncMapEmphasis();
+        }
+        const image = link.querySelector(".building-image");
+        if (!image.complete) image.addEventListener("load", () => bookmarkEditor.keepBuildingVisible(), { once: true });
+        camera.reveal(highlightedBuildingBounds(link), [dialog, ...visibleMapOverlays()]);
+    },
     tooltip,
     onSessionChange: sessionChanged,
 });
