@@ -3,8 +3,15 @@
    The panel is as tall as its content, at most 956px; past that only the list scrolls. */
 .category-panel {
     --category-font-size: var(--font-size-md);
-    --panel-inset-block: calc(26px - var(--window-border-width));
+    /* Chrome rasterizes the 1.5px frame to 1px at DPR 1. A 25px inset keeps the visible content edge
+       at Figma's 26px and preserves the 931px expanded-panel height. */
+    --panel-inset-block: 25px;
     --panel-inset-inline: calc(var(--space-6) - var(--window-border-width));
+    --panel-heading-height: 44.5px;
+    --panel-header-search-gap: var(--space-4);
+    --panel-search-list-gap: 16.5px;
+    --building-row-height: var(--control-height-md);
+    --building-list-visible-rows: 10;
     position: absolute;
     right: var(--homepage-corner-inset);
     top: var(--homepage-panels-top);
@@ -33,7 +40,7 @@
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
-    min-height: calc(var(--space-10) + var(--border-width-emphasis));
+    min-height: var(--panel-heading-height);
 }
 .panel-heading h1 {
     margin: 0;
@@ -42,6 +49,7 @@
     line-height: var(--line-height-lg);
 }
 #add-category {
+    height: calc(var(--icon-button-size-compact) + var(--border-width-emphasis));
     border: 0;
     margin-right: calc(-1 * var(--space-2));
     transform: none;
@@ -56,7 +64,7 @@
     width: calc(var(--category-list-item-width) + var(--panel-inset-inline) - var(--space-4));
     margin-left: calc(var(--space-2) - var(--panel-inset-inline) - var(--window-border-width));
     margin-right: 0;
-    margin-top: var(--space-5);
+    margin-top: var(--panel-search-list-gap);
     padding: 0;
     overflow-x: hidden;
     overflow-y: auto;
@@ -73,7 +81,7 @@
     flex-shrink: 0;
     align-self: center;
     width: calc(var(--category-panel-width) - var(--space-10));
-    margin-top: calc(57px - var(--space-10) - var(--border-width-emphasis));
+    margin-top: var(--panel-header-search-gap);
 }
 .building-search-icon {
     position: absolute;
@@ -328,7 +336,8 @@ body.building-sorting-active * {
     height: var(--icon-size-default);
 }
 /* The selected category's buildings (Figma USER-MAIN-BUILD): rows 280×44 from x 28, a 2px line in the category
-   color at 45% just left of them (always in front). The parent category list handles scrolling. */
+   color at 45% just left of them (always in front). More than 10 rows scroll inside the building list; the
+   parent category list still handles overflow from the panel's other category rows. */
 .building-list {
     position: relative;
     /* The expanded rows start 28px inside the category line, with their icons inset another 16px. */
@@ -351,6 +360,12 @@ body.building-sorting-active * {
     background: color-mix(in srgb, var(--zone-color) 45%, transparent);
     pointer-events: none;
 }
+.building-items {
+    max-height: calc(var(--building-row-height) * var(--building-list-visible-rows));
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
 .building-row {
     position: relative;
     display: flex;
@@ -358,7 +373,7 @@ body.building-sorting-active * {
     gap: var(--space-2);
     width: 100%;
     min-width: 0;
-    height: 44px;
+    height: var(--building-row-height);
     padding: 0 var(--space-2) 0 0;
     border-radius: var(--radius-field);
     background: transparent;
