@@ -1,5 +1,6 @@
 import { buildingPicker } from "../../shared/buildings/building-picker.js";
 import { categorySelect } from "../../shared/category-select.js";
+import { createColorPicker } from "../../shared/colors/color-picker.js";
 import { isBookmarkEmoji } from "../../shared/emoji/emoji-data.js";
 import { createEmojiPicker } from "../../shared/emoji/emoji-picker.js";
 import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../../shared/site-icons.js";
@@ -28,6 +29,23 @@ export function createBookmarkEditor({
     let editIconPreview = null;
     let editUseEmoji = false;
     let editEmoji = "😊";
+    function positionEditorPopup(popup, anchor, gap = 0, clampBottom = true) {
+        // The dialog is scaled with the homepage; convert viewport bounds to its local coordinates.
+        const editor = $("bookmark-editor");
+        const bounds = editor.getBoundingClientRect();
+        const anchorBounds = anchor.getBoundingClientRect();
+        const scaleX = bounds.width / editor.offsetWidth;
+        const scaleY = bounds.height / editor.offsetHeight;
+        popup.style.left = `${Math.max(
+            0,
+            Math.min(
+                (anchorBounds.left - bounds.left) / scaleX - editor.clientLeft,
+                editor.clientWidth - popup.offsetWidth,
+            ),
+        )}px`;
+        const top = (anchorBounds.bottom - bounds.top) / scaleY - editor.clientTop + gap;
+        popup.style.top = `${Math.max(0, clampBottom ? Math.min(top, editor.clientHeight - popup.offsetHeight) : top)}px`;
+    }
     function renderEditIcon() {
         const preview = $("edit-icon-preview");
         preview.replaceChildren();
@@ -80,33 +98,39 @@ export function createBookmarkEditor({
             previewEditIcon();
         },
         position(picker, trigger) {
-            // The dialog is scaled with the homepage; convert viewport bounds to its local coordinates.
-            const editor = $("bookmark-editor");
-            const bounds = editor.getBoundingClientRect();
-            const anchor = trigger.getBoundingClientRect();
-            const scaleX = bounds.width / editor.offsetWidth;
-            const scaleY = bounds.height / editor.offsetHeight;
-            picker.style.left = `${Math.max(
-                0,
-                Math.min(
-                    (anchor.left - bounds.left) / scaleX - editor.clientLeft,
-                    editor.clientWidth - picker.offsetWidth,
-                ),
-            )}px`;
-            picker.style.top = `${Math.max(
-                0,
-                Math.min(
-                    (anchor.bottom - bounds.top) / scaleY - editor.clientTop,
-                    editor.clientHeight - picker.offsetHeight,
-                ),
-            )}px`;
+            const gap = Number.parseFloat(getComputedStyle(picker).getPropertyValue("--editor-emoji-picker-gap"));
+            positionEditorPopup(picker, trigger, gap);
         },
     });
     $("edit-icon").addEventListener("click", () => {
+        editCategoryColorPicker.close();
         if (editEmojiPicker.isOpen) editEmojiPicker.close();
         else editEmojiPicker.open($("edit-icon"), editUseEmoji ? editEmoji : "");
     });
-    document.querySelector(".editor-content").addEventListener("scroll", () => editEmojiPicker.close());
+    const editCategoryColorPicker = createColorPicker($("edit-new-category-color-picker"), {
+        onChange(color) {
+            if (!draftEditCategory) return;
+            draftEditCategory.color = color;
+            draftEditCategory.customColor = true;
+            $("edit-new-category-color").style.backgroundColor = color;
+            editDesign.setColor(color);
+        },
+        position(picker, trigger) {
+            const field = trigger.closest(".editor-new-category-input") ?? trigger;
+            const gap = Number.parseFloat(getComputedStyle(picker).getPropertyValue("--color-picker-trigger-gap"));
+            positionEditorPopup(picker, field, gap, false);
+        },
+    });
+    $("edit-new-category-color").addEventListener("click", () => {
+        if (!draftEditCategory) return;
+        editEmojiPicker.close();
+        if (editCategoryColorPicker.isOpen) editCategoryColorPicker.close();
+        else editCategoryColorPicker.open(draftEditCategory.color, $("edit-new-category-color"));
+    });
+    document.querySelector(".editor-content").addEventListener("scroll", () => {
+        editCategoryColorPicker.close();
+        editEmojiPicker.close();
+    });
     const editDesign = buildingPicker({
         host: $("edit-designs"),
         previous: $("edit-previous-design"),
@@ -124,10 +148,12 @@ export function createBookmarkEditor({
     };
     const editSelect = categorySelect($("edit-category"), { onChange: paintEditDesign });
     function setEditCategoryMode(create) {
+        editCategoryColorPicker.close();
         draftEditCategory = create
             ? {
                   id: crypto.randomUUID(),
                   color: colors.find((color) => !editCategories.some((item) => item.color === color)) ?? colors[0],
+                  customColor: false,
               }
             : null;
         $("edit-category").hidden = create;
@@ -138,6 +164,7 @@ export function createBookmarkEditor({
         $("edit-new-category-name").removeAttribute("aria-invalid");
         if (create) {
             $("edit-new-category-name").value = "일반";
+            $("edit-new-category-color").style.backgroundColor = draftEditCategory.color;
             editDesign.setColor(draftEditCategory.color);
             $("edit-new-category-name").focus();
             $("edit-new-category-name").select();
@@ -149,6 +176,7 @@ export function createBookmarkEditor({
         editSelect.trigger.focus();
     });
     function closeEditor() {
+        editCategoryColorPicker.close();
         editEmojiPicker.close();
         $("bookmark-editor").close();
         hideTooltip();
@@ -283,7 +311,6 @@ export function createBookmarkEditor({
                 const created = await categories.add({
                     ...draftEditCategory,
                     name: $("edit-new-category-name").value.trim(),
-                    customColor: false,
                 });
                 editCategories = assignCategoryColors(await categories.get()).categories;
                 editSelect.setItems(editCategories, created.id);
@@ -313,6 +340,7 @@ export function createBookmarkEditor({
         const hadPreview = editDesignPreview !== null || editIconPreview !== null;
         editDesignPreview = null;
         editIconPreview = null;
+        editCategoryColorPicker.close();
         editEmojiPicker.close();
         editingBookmark = null;
         draftEditCategory = null;

@@ -87,6 +87,7 @@
     font-weight: var(--font-weight-regular);
     line-height: var(--line-height-xs);
     overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 .tooltip-divider {
@@ -194,7 +195,7 @@
 }
 .bookmark-editor {
     /* USER-MAIN-EDIT instance height, including its 1.5px border. */
-    --edit-modal-height: 659px;
+    --edit-modal-height: 575px;
     width: var(--popup-width);
     height: var(--edit-modal-height);
     max-height: max(1px, calc(100dvh - 112px));
@@ -202,6 +203,7 @@
     inset: auto;
     top: var(--editor-top, 12px);
     padding: 0;
+    overflow: visible;
     box-shadow: var(--shadow-card);
     transform-origin: top left;
 }
@@ -320,6 +322,29 @@
     gap: var(--popup-field-gap);
     min-width: 0;
 }
+.editor-new-category-input {
+    position: relative;
+    min-width: 0;
+}
+#edit-new-category-color {
+    position: absolute;
+    z-index: 1;
+    left: calc(var(--border-width) + var(--popup-field-padding-inline));
+    top: 50%;
+    padding: 0;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+#edit-new-category-name {
+    width: 100%;
+    padding-left: calc(var(--popup-field-padding-inline) + var(--space-4) + var(--space-2));
+}
+#edit-new-category-color-picker {
+    --picker-scale: 1;
+    position: absolute;
+    z-index: 20;
+    width: 184px;
+}
 #edit-existing-category {
     margin-top: var(--popup-category-action-gap);
     margin-left: var(--popup-category-text-offset);
@@ -345,7 +370,10 @@
     box-shadow: none;
 }
 .bookmark-editor .category-select-trigger {
-    padding-right: var(--space-10);
+    padding-right: var(--space-4);
+}
+.bookmark-editor .category-select-chip {
+    border-color: var(--color-neutral-500);
 }
 .bookmark-editor .field::placeholder {
     color: var(--color-base-content);

@@ -100,6 +100,10 @@ export function categorySelect(
                 option.setAttribute("role", "option");
                 option.tabIndex = -1;
                 option.dataset.id = item.id;
+                option.style.setProperty(
+                    "--zone-color",
+                    /^#[\da-f]{6}$/i.test(item.color) ? item.color : "var(--color-secondary)",
+                );
                 option.append(itemContent(item));
                 option.addEventListener("click", () => {
                     select(item.id);

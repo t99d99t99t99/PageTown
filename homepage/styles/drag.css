@@ -283,6 +283,7 @@ body.land-dragging #traffic {
     font-size: var(--font-size-xs);
 }
 #edit-emoji-picker {
+    --editor-emoji-picker-gap: 2.5px;
     position: absolute;
 }
 
