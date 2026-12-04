@@ -1,4 +1,6 @@
 export function createToast($) {
+    const DEFAULT_DURATION = 3000;
+    const ACTION_DURATION = 7000;
     let toastTimer;
 
     // `action` ({ label, run }) adds a button to the message, e.g. "되돌리기"; it stays up longer.
@@ -23,7 +25,7 @@ export function createToast($) {
             () => {
                 $("toast").hidden = true;
             },
-            action ? 7000 : tone === "subtle" ? 2200 : 3500,
+            action ? ACTION_DURATION : DEFAULT_DURATION,
         );
     }
 
