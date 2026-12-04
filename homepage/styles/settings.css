@@ -69,8 +69,19 @@
     font-weight: var(--font-weight-bold);
     line-height: 1.2;
 }
+/* The panel's own title (Figma "설정 헤더"): 57.5px tall, the icon 6.5px in, a 23px title in a 42px box. */
+.settings-panel .settings-heading {
+    padding: 8.5px 6.5px 7px;
+}
+.settings-panel .settings-heading h2 {
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--space-10) + var(--border-width-emphasis));
+    font-size: var(--font-size-display);
+    line-height: var(--line-height-lg);
+}
+/* As wide as the content (297px), not the scroll area that reaches under the scrollbar. */
 .settings-divider {
-    width: 100%;
     height: var(--border-width);
     min-height: var(--border-width);
     margin: 0;
@@ -145,6 +156,22 @@
 .settings-fill-mode button {
     height: calc(var(--space-8) + var(--space-1));
     font-size: var(--font-size-xs);
+}
+/* Tile kinds (Figma "Settings / Tile Kind Selector"): smaller text, and the chosen one in a lighter
+   green than the background mode above it (#557b50 has no variable in Figma). */
+.settings-tile-kind button {
+    font-size: var(--font-size-label);
+}
+.settings-tile-kind button[aria-pressed="true"] {
+    background: #557b50;
+}
+/* Under "지도 장식 밀도": what the chosen density places on the map. */
+.settings-hint {
+    /* 8px under the buttons, inside a field that spaces its rows 12px apart. */
+    margin: calc(-1 * var(--space-1)) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: 1.2;
 }
 .settings-row {
     display: flex;
@@ -339,10 +366,15 @@
     margin: 0;
     accent-color: var(--color-primary);
 }
+/* "표지판 크기": a 17px label row, 8px above the slider (Figma "Settings / Sign Size Slider"). */
+.settings-picket-field {
+    gap: var(--space-2);
+}
 .settings-picket-label {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    line-height: 1.2;
     font-weight: var(--font-weight-bold);
 }
 .settings-picket-label output {
@@ -430,7 +462,7 @@
 }
 .settings-reset-confirm {
     position: fixed;
-    width: 360px;
+    width: var(--category-panel-width);
     max-width: calc(100vw - var(--space-6));
     margin: 0;
     padding: var(--space-4);
