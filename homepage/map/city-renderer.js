@@ -112,6 +112,7 @@ export function createCityRenderer({
         const siteIcon = element("span", "building-icon");
         applyBookmarkIconMode(siteIcon, bookmark);
         siteIcon.setAttribute("aria-hidden", "true");
+        siteIcon.dataset.bookmark = bookmark.id;
         siteIcon.dataset.category = category.id;
         siteIcon.style.left = `${position.left}px`;
         siteIcon.style.top = `${position.top - 6}px`;
