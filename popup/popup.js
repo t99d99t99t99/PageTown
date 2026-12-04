@@ -84,7 +84,21 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (!useEmoji) updateBookmarkIcon();
 });
 
+function positionPopupPicker(host, anchor, gapProperty) {
+    const { left, bottom } = anchor.getBoundingClientRect();
+    const style = getComputedStyle(host);
+    const margin = Number.parseFloat(style.getPropertyValue("--space-2"));
+    const gap = Number.parseFloat(style.getPropertyValue(gapProperty));
+    const width = Math.min(innerWidth, document.body.clientWidth);
+    const height = Math.min(innerHeight, document.body.clientHeight);
+    host.style.left = `${Math.max(margin, Math.min(left, width - host.offsetWidth - margin))}px`;
+    host.style.top = `${Math.max(margin, Math.min(bottom + gap, height - host.offsetHeight - margin))}px`;
+}
+
 const emojiPicker = createEmojiPicker($("popup-emoji-picker"), {
+    position(host, anchor) {
+        positionPopupPicker(host, anchor, "--popup-emoji-trigger-gap");
+    },
     onChange(emoji) {
         selectedEmoji = emoji;
         useEmoji = true;
@@ -210,6 +224,9 @@ const categoryPicker = categorySelect(categoryHost, {
 });
 
 const colorPicker = createColorPicker($("popup-color-picker"), {
+    position(host, anchor) {
+        positionPopupPicker(host, anchor.parentElement, "--color-picker-trigger-gap");
+    },
     onChange(color) {
         draftColor = color;
         updateColor();
