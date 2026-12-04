@@ -320,6 +320,7 @@ body.land-dragging #traffic {
 #canvas > [data-map-panel],
 #canvas.map-overlay-motion > [data-map-panel] {
     transition:
+        translate var(--map-overlay-slide-duration) ease-in-out,
         clip-path var(--map-panel-duration) ease-out,
         display var(--map-panel-duration) allow-discrete,
         visibility 0s var(--map-overlay-visibility-delay, 0s);
@@ -331,15 +332,9 @@ body.land-dragging #traffic {
     transition: none;
 }
 
-#canvas > [data-map-panel][hidden],
-#canvas.map-only > [data-map-panel] {
+#canvas > [data-map-panel][hidden] {
     clip-path: inset(0 var(--map-panel-shadow-inset) 100%);
     pointer-events: none;
-}
-
-#canvas.map-only > [data-map-panel] {
-    --map-overlay-visibility-delay: var(--map-panel-duration);
-    translate: none;
 }
 
 @starting-style {
