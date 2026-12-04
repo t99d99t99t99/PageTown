@@ -1,7 +1,4 @@
-/* Google apps launcher (Figma "Google launcher / Default" and "/ Editing"): a floating panel under the
-   apps button, as tall as the screen allows. Its title, then "내 즐겨찾기" with the nine chosen apps on
-   a tinted box; below a divider the rest of the apps scroll on their own, and a chevron at the bottom
-   folds them away. It takes the category panel's place while it is open. */
+/* Google apps launcher: the title stays fixed while favorites and the remaining apps scroll together. */
 .google-launcher {
     position: absolute;
     right: var(--homepage-corner-inset);
@@ -20,10 +17,6 @@
     color: var(--color-base-content);
     box-shadow: var(--shadow-depth-1);
     font-family: var(--font-family-category);
-}
-/* Folded, the panel shrinks to what is left. */
-.google-launcher.folded:not(.editing) {
-    height: auto;
 }
 .widget-panel {
     position: absolute;
@@ -64,26 +57,40 @@
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-lg);
 }
-.google-favorites {
-    flex: none;
+.google-app-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: calc(100% + var(--space-3));
+    margin-top: var(--space-4);
+    padding-right: var(--space-1);
+    overflow-x: clip;
+    overflow-y: auto;
+    scrollbar-width: thin;
 }
-/* "내 즐겨찾기"; while editing, 취소 · hint · 완료 in its place. */
+.google-app-scroll .google-grid {
+    grid-auto-rows: max-content;
+    align-content: start;
+}
+.google-edit-actions[hidden] {
+    display: none;
+}
+/* Editing actions stay above the scroll region. */
 .google-subheader {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
     min-height: var(--icon-button-size-compact);
-    margin: var(--space-4) 0 var(--space-3);
+    margin-top: var(--space-4);
 }
 .google-heading {
-    margin: 0 0 0 var(--space-4);
+    margin: 0 0 var(--space-4) var(--space-4);
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-sm);
 }
 .google-favorites .google-grid {
-    padding: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-field);
     background: var(--color-base-300);
 }
@@ -122,52 +129,11 @@
     line-height: var(--line-height-sm);
     text-align: center;
 }
-/* A divider under the favorites, then the rest of the apps, scrolling on their own. */
+/* The divider and remaining apps share the favorites' scroll region. */
 .google-more {
-    flex: 1 1 auto;
-    min-height: 0;
-    /* Rows keep their full height and sit at the top; the list scrolls instead of squeezing them. */
-    grid-auto-rows: max-content;
-    align-content: start;
-    margin-top: var(--space-3);
+    margin-top: calc(var(--space-3) + var(--border-width-emphasis));
     padding: var(--space-3) var(--space-2) var(--space-2);
-    overflow-x: clip;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    /* Keep the scrollbar's width free on the left too, so both side margins match. */
-    scrollbar-gutter: stable both-edges;
     border-top: var(--border-width) solid var(--color-neutral-500);
-}
-.google-launcher.folded:not(.editing) .google-more {
-    display: none;
-}
-/* The chevron under the list folds it away (pointing up) or brings it back (pointing down). Editing
-   always shows the list, so it has no chevron. */
-.google-fold {
-    flex: none;
-    display: grid;
-    place-items: center;
-    padding: calc(var(--space-2) - var(--border-width)) 0 var(--space-2);
-    border: 0;
-    border-top: var(--border-width) solid var(--color-neutral-500);
-    background: none;
-    cursor: pointer;
-}
-.google-fold-icon {
-    transform: rotate(180deg);
-}
-.google-launcher.folded .google-fold {
-    margin-top: var(--space-3);
-}
-.google-launcher.folded .google-fold-icon {
-    transform: none;
-}
-.google-fold:hover .google-fold-icon,
-.google-fold:focus-visible .google-fold-icon {
-    opacity: 0.7;
-}
-.google-launcher.editing .google-fold {
-    display: none;
 }
 .google-grid a {
     display: flex;

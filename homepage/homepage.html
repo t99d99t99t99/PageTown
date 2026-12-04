@@ -74,13 +74,14 @@
                     <h2 class="google-title">Google Services</h2>
                     <button id="google-edit" class="google-edit" type="button" aria-label="내 즐겨찾기 편집"><img src="../assets/ui/categories/edit.svg" width="20" height="20" alt=""></button>
                 </header>
+                <div class="google-subheader google-edit-actions" hidden>
+                    <button id="google-cancel" class="settings-action" type="button">취소</button>
+                    <p id="google-hint" class="google-hint">앱을 드래그 앤 드롭하세요</p>
+                    <button id="google-save" class="settings-action settings-action-primary" type="button">완료</button>
+                </div>
+                <div id="google-app-scroll" class="google-app-scroll">
                 <div class="google-favorites">
-                    <div class="google-subheader">
-                        <h3 class="google-heading">내 즐겨찾기</h3>
-                        <button id="google-cancel" class="settings-action" type="button" hidden>취소</button>
-                        <p id="google-hint" class="google-hint" hidden>앱을 드래그 앤 드롭하세요</p>
-                        <button id="google-save" class="settings-action settings-action-primary" type="button" hidden>완료</button>
-                    </div>
+                    <h3 class="google-heading">내 즐겨찾기</h3>
                     <div class="google-grid">
                         <a id="google-account-link" data-app="account" href="https://myaccount.google.com/" aria-label="Google 계정">
                             <span class="google-service-icon account-avatar"><span id="google-account-fallback" class="account-fallback" aria-hidden="true"></span><img id="google-account-photo" alt="" referrerpolicy="no-referrer" hidden></span>
@@ -116,7 +117,7 @@
                     <a data-app="chat" href="https://chat.google.com/"><img class="google-service-icon" src="../assets/ui/google/chat.png" width="52" height="52" alt=""><span>Google Chat</span></a>
                     <a data-app="earth" href="https://earth.google.com/"><img class="google-service-icon" src="../assets/ui/google/earth.png" width="52" height="52" alt=""><span>Earth</span></a>
                 </div>
-                <button id="google-fold" class="google-fold" type="button" aria-label="추가 앱 접기" aria-expanded="true" aria-controls="google-extra-grid"><img class="google-fold-icon" src="../assets/ui/navigation/chevron-down.svg" width="24" height="24" alt=""></button>
+                </div>
             </section>
             <section id="settings-panel" data-map-overlay class="settings-panel" role="dialog" aria-labelledby="settings-title" hidden>
                 <form id="settings-form" novalidate>

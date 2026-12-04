@@ -499,7 +499,7 @@ const scrollPanels = [
     "#building-results",
     ".building-list:not([hidden]) .building-items",
     ".settings-body",
-    "#google-extra-grid",
+    "#google-app-scroll",
     ".editor-content",
 ];
 

@@ -8,6 +8,7 @@ export function createGoogleLauncher({ load, save, onError, onChange }) {
     const section = $("google-services");
     const grid = section.querySelector(".google-grid");
     const more = $("google-extra-grid");
+    const scroll = $("google-app-scroll");
     const apps = [...section.querySelectorAll("a[data-app]")]; // HTML order is the order of the list below.
     let saved = apps.slice(0, grid.children.length).map((app) => app.dataset.app);
     let dragged = null;
@@ -21,9 +22,8 @@ export function createGoogleLauncher({ load, save, onError, onChange }) {
         section.classList.toggle("editing", on);
         $("google-edit").hidden = on;
         section.querySelector(".google-heading").hidden = on;
-        $("google-cancel").hidden = !on;
-        $("google-save").hidden = !on;
-        $("google-hint").hidden = !on;
+        section.querySelector(".google-edit-actions").hidden = !on;
+        if (on) scroll.scrollTop = 0;
         // Links drag by default; outside editing they only open their app.
         for (const app of apps) app.draggable = on;
     }
@@ -39,26 +39,16 @@ export function createGoogleLauncher({ load, save, onError, onChange }) {
     function mark(target) {
         for (const app of apps) app.classList.toggle("drop-target", app === target);
     }
-    // Only the list below scrolls (the favorites stay in view). While an app is dragged within EDGE px of
-    // that list's top, or near or past its bottom, it scrolls that way, faster the closer to the edge:
-    // Chrome's own edge scrolling only starts a few pixels from the edge. Above the list (over the
-    // favorites) it stays put. dragover keeps firing while the pointer rests, so holding still keeps scrolling.
+    // Dragging near either edge scrolls the complete app list, including favorites.
     const EDGE = 72;
     const MAX_STEP = 12;
     function edgeScroll(event) {
-        const { top, bottom } = more.getBoundingClientRect();
-        const up = event.clientY >= top ? top + EDGE - event.clientY : 0;
+        const { top, bottom } = scroll.getBoundingClientRect();
+        const up = Math.min(EDGE, Math.max(0, top + EDGE - event.clientY));
         const down = event.clientY - (bottom - EDGE);
         const depth = up > 0 ? -up : down > 0 ? Math.min(down, EDGE) : 0;
-        if (depth) more.scrollTop += Math.round((depth / EDGE) * MAX_STEP);
+        if (depth) scroll.scrollTop += Math.round((depth / EDGE) * MAX_STEP);
     }
-
-    function setFolded(folded) {
-        section.classList.toggle("folded", folded);
-        $("google-fold").setAttribute("aria-expanded", String(!folded));
-        $("google-fold").setAttribute("aria-label", folded ? "추가 앱 펼치기" : "추가 앱 접기");
-    }
-    $("google-fold").addEventListener("click", () => setFolded(!section.classList.contains("folded")));
     $("google-edit").addEventListener("click", () => setEditing(true));
     $("google-cancel").addEventListener("click", cancel);
     $("google-save").addEventListener("click", async () => {
@@ -140,7 +130,6 @@ export function createGoogleLauncher({ load, save, onError, onChange }) {
         cancel,
         get state() {
             return {
-                folded: section.classList.contains("folded"),
                 draft: editing() ? [...grid.children].map((app) => app.dataset.app) : null,
             };
         },
@@ -148,7 +137,6 @@ export function createGoogleLauncher({ load, save, onError, onChange }) {
         async refresh(state) {
             saved = [...(await load())];
             cancel();
-            setFolded(state?.folded === true);
             const draft = state?.draft;
             if (draft?.length === saved.length && draft.every((id) => apps.some((app) => app.dataset.app === id))) {
                 show(draft);

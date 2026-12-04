@@ -362,6 +362,9 @@
 .bookmark-editor .category-select-trigger {
     padding-right: var(--space-4);
 }
+.bookmark-editor .category-select-chip {
+    border-color: var(--color-neutral-500);
+}
 .bookmark-editor .field::placeholder {
     color: var(--color-base-content);
     opacity: 1;
