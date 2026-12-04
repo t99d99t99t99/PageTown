@@ -171,7 +171,7 @@ export function createCityRenderer({
             if (getPinnedBookmark() !== null) return;
             if (getActiveLink() && getActiveLink() !== link && inHoverCorridor(event.clientX, event.clientY)) return;
             highlightCategory(category.id);
-            showTooltip(bookmark, category, link);
+            showTooltip(bookmark, category, link, event);
         });
         link.addEventListener("mouseleave", (event) => {
             if (getActiveLink() !== link) return;

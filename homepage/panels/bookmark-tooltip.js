@@ -1,7 +1,10 @@
 import { applyBookmarkIconMode, bookmarkEmoji, isSiteIconUrl, siteIconUrlForPage } from "../../shared/site-icons.js";
 import { element, safeUrl } from "../dom.js";
-import { buildingVisualBounds } from "../map/building-appearance.js";
+import { highlightedBuildingBounds } from "../map/building-appearance.js";
 import { colors } from "../map/category-colors.js";
+import { clamp, spaceAround, visibleMapOverlays } from "../overlay-placement.js";
+
+const categoryNameSegments = new Intl.Segmenter("ko", { granularity: "grapheme" });
 
 export function createBookmarkTooltip({
     $,
@@ -113,26 +116,23 @@ export function createBookmarkTooltip({
         return true;
     }
 
-    function positionHoverBridge() {
-        if (!activeLink || tooltip.hidden) return;
-        const anchor = activeLink.getBoundingClientRect();
+    function positionHoverBridge(anchor, side) {
         const card = tooltip.getBoundingClientRect();
-        const center = anchor.left + anchor.width / 2;
-        const cardOnLeft = card.left + card.width / 2 < center;
-        const edge = cardOnLeft ? card.right + 1 : card.left - 1;
-        const near = [
-            { x: center, y: anchor.top - 12 },
-            { x: center, y: anchor.bottom + 12 },
+        const horizontal = side < 2;
+        const before = side === 0 || side === 2;
+        const center = horizontal ? (anchor.left + anchor.right) / 2 : (anchor.top + anchor.bottom) / 2;
+        const edge = horizontal ? (before ? card.right + 1 : card.left - 1) : before ? card.bottom + 1 : card.top - 1;
+        const point = (along, across) => (horizontal ? { x: along, y: across } : { x: across, y: along });
+        hoverCorridor = [
+            point(center, (horizontal ? anchor.top : anchor.left) - 12),
+            point(edge, (horizontal ? card.top : card.left) - 6),
+            point(edge, (horizontal ? card.bottom : card.right) + 6),
+            point(center, (horizontal ? anchor.bottom : anchor.right) + 12),
         ];
-        const far = [
-            { x: edge, y: card.top - 6 },
-            { x: edge, y: card.bottom + 6 },
-        ];
-        hoverCorridor = cardOnLeft ? [far[0], near[0], near[1], far[1]] : [near[0], far[0], far[1], near[1]];
-        const left = Math.min(center, edge);
-        const right = Math.max(center, edge);
-        const top = Math.min(near[0].y, far[0].y);
-        const bottom = Math.max(near[1].y, far[1].y);
+        const left = Math.min(...hoverCorridor.map(({ x }) => x));
+        const right = Math.max(...hoverCorridor.map(({ x }) => x));
+        const top = Math.min(...hoverCorridor.map(({ y }) => y));
+        const bottom = Math.max(...hoverCorridor.map(({ y }) => y));
         const width = right - left;
         const height = bottom - top;
         hoverBridge.hidden = width <= 0 || height <= 0;
@@ -201,7 +201,8 @@ export function createBookmarkTooltip({
     function showTooltipCategory(category) {
         const badge = $("tooltip-category");
         const background = category.color || colors[0];
-        badge.textContent = category.name;
+        const characters = Array.from(categoryNameSegments.segment(category.name), ({ segment }) => segment);
+        badge.textContent = characters.length >= 11 ? `${characters.slice(0, 9).join("")}...` : category.name;
         badge.title = category.name;
         badge.style.setProperty("--zone-color", background);
 
@@ -223,7 +224,7 @@ export function createBookmarkTooltip({
         badge.style.color = `var(${candidates[contrast[0] >= contrast[1] ? 0 : 1]})`;
     }
 
-    function showTooltip(bookmark, category, link) {
+    function showTooltip(bookmark, category, link, pointer) {
         // No detail card while a building is being dragged (focus can return mid-drag).
         if (!canShowTooltip()) return;
         if (activeLink && activeLink !== link) activeLink.removeAttribute("aria-describedby");
@@ -256,47 +257,60 @@ export function createBookmarkTooltip({
         tooltip.hidden = false;
         link.setAttribute("aria-describedby", "bookmark-tooltip");
         const anchor = link.getBoundingClientRect();
-        const image = link.querySelector(".building-image");
-        const bounds = buildingVisualBounds(image);
-        const worldStyle = getComputedStyle($("world"));
-        const grow = Number.parseFloat(worldStyle.getPropertyValue("--hover-grow"));
-        const rise = Number.parseFloat(worldStyle.getPropertyValue("--hover-rise"));
-        const nativeWidth = image.naturalWidth || anchor.width;
-        const canvasScale = anchor.height / (image.naturalHeight || anchor.height || 1);
-        const visualWidth = nativeWidth * canvasScale * grow;
-        const visualHeight = anchor.height * grow;
-        const visualLeft = anchor.left + (nativeWidth * canvasScale - visualWidth) / 2;
-        const visualTop = anchor.bottom - visualHeight - rise * canvasScale;
-        const visible = {
-            left: visualLeft + bounds.left * visualWidth,
-            right: visualLeft + bounds.right * visualWidth,
-            top: visualTop + bounds.top * visualHeight,
-        };
-        const box = tooltip.getBoundingClientRect();
+        const visible = highlightedBuildingBounds(link, anchor);
         const zone = [...$("zones").children].find((item) => item.dataset.category === String(category.id));
         const area = zone?.querySelector("svg").getBoundingClientRect();
-        const building = link.closest(".building").getBoundingClientRect();
-        const preferRight = area && building.left + building.width / 2 > area.left + area.width / 2 + 0.5;
+        const centerX = (anchor.left + anchor.right) / 2;
+        const preferRight = area && centerX > area.left + area.width / 2 + 0.5;
         const gap = Number.parseFloat(getComputedStyle(tooltip).getPropertyValue("--building-popup-gap"));
-        const left = visible.left - box.width - gap;
-        const right = visible.right + gap;
-        const y = Math.max(12, Math.min(visible.top, innerHeight - box.height - 12));
-        // The category panel sits at the top right; keep the card clear of it where they share rows.
-        const panel = (
-            document.querySelector(
-                ".google-launcher:not([hidden]), .category-panel:not([hidden]), .widget-panel:not([hidden])",
-            ) ?? $("settings-panel")
-        ).getBoundingClientRect();
-        const besidePanel = panel.width && y < panel.bottom && y + box.height > panel.top;
-        const rightEdge = besidePanel ? panel.left : innerWidth;
-        const leftFits = left >= 12;
-        const rightFits = right + box.width <= rightEdge - 12;
-        let x = preferRight ? right : left;
-        if (preferRight && !rightFits && leftFits) x = left;
-        if (!preferRight && !leftFits && rightFits) x = right;
-        tooltip.style.left = `${Math.max(12, Math.min(x, rightEdge - box.width - 12))}px`;
-        tooltip.style.top = `${y}px`;
-        positionHoverBridge();
+        const obstacle = {
+            left: Math.min(visible.left, pointer?.clientX ?? Infinity) - gap,
+            right: Math.max(visible.right, pointer?.clientX ?? -Infinity) + gap,
+            top: Math.min(visible.top, pointer?.clientY ?? Infinity) - gap,
+            bottom: Math.max(visible.bottom, pointer?.clientY ?? -Infinity) + gap,
+        };
+        const viewport = { left: 12, right: innerWidth - 12, top: 12, bottom: innerHeight - 12 };
+        const sides = spaceAround(viewport, obstacle);
+        const overlays = visibleMapOverlays();
+
+        const { width, height } = tooltip.getBoundingClientRect();
+        const fits = (room) => room.right - room.left >= width && room.bottom - room.top >= height;
+        const positions = [
+            [obstacle.left - width, visible.top],
+            [obstacle.right, visible.top],
+            [centerX - width / 2, obstacle.top - height],
+            [centerX - width / 2, obstacle.bottom],
+        ];
+        for (const side of preferRight ? [1, 0, 2, 3] : [0, 1, 2, 3]) {
+            if (!fits(sides[side])) continue;
+            const rooms = overlays.reduce(
+                (available, overlay) => available.flatMap((room) => spaceAround(room, overlay).filter(fits)),
+                [sides[side]],
+            );
+            const [x, y] = positions[side];
+            const horizontal = side < 2;
+            let placement;
+            for (const room of rooms) {
+                // Keep the facing edge at the building gap and slide only along that edge.
+                const left = horizontal ? x : clamp(x, room.left, room.right - width);
+                const top = horizontal ? clamp(y, room.top, room.bottom - height) : y;
+                if (horizontal) {
+                    if (left < room.left || left + width > room.right) continue;
+                    if (top >= visible.bottom || top + height <= visible.top) continue;
+                } else {
+                    if (top < room.top || top + height > room.bottom) continue;
+                    if (left >= visible.right || left + width <= visible.left) continue;
+                }
+                const distance = Math.abs(horizontal ? top - y : left - x);
+                if (!placement || distance < placement.distance) placement = { left, top, distance };
+            }
+            if (!placement) continue;
+            tooltip.style.left = `${placement.left}px`;
+            tooltip.style.top = `${placement.top}px`;
+            positionHoverBridge(anchor, side);
+            return;
+        }
+        hideTooltip();
     }
 
     function showFromPanel(id, row, groups) {

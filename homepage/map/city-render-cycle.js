@@ -119,13 +119,8 @@ export function createCityRenderCycle({
             $("map-status").textContent = total
                 ? ""
                 : "저장한 페이지가 아직 없습니다. 확장프로그램에서 첫 페이지를 저장해 보세요.";
-            if ($("bookmark-editor").open && bookmarkEditor.editingBookmark) {
-                bookmarkTooltip.activeLink = $("buildings").querySelector(
-                    `.building[data-bookmark="${CSS.escape(String(bookmarkEditor.editingBookmark.id))}"] .building-link`,
-                );
-                bookmarkTooltip.activeLink?.closest(".building").classList.add("focused-building");
-            }
             applyFilter();
+            bookmarkEditor.keepBuildingVisible();
             for (const link of $("buildings").querySelectorAll(".building-link"))
                 link.target = getOpenInNewTab() ? "_blank" : "_self";
         } catch (error) {
