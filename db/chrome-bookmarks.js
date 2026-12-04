@@ -2,10 +2,7 @@ import { webUrl } from "../shared/validation.js";
 import { isGeneralCategory } from "./category.js";
 
 export function chromeFolderCategoryName(title) {
-    return Array.from(title?.trim() || "이름 없는 폴더")
-        .slice(0, 10)
-        .join("")
-        .trim();
+    return title?.trim() || "이름 없는 폴더";
 }
 
 function* bookmarkNodes(nodes) {

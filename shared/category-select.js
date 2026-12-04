@@ -32,6 +32,7 @@ export function categorySelect(
         const text = document.createElement("span");
         text.className = "category-select-name";
         text.textContent = item?.name ?? placeholder;
+        if (item) text.title = item.name;
         fragment.append(text);
         return fragment;
     }
