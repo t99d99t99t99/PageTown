@@ -196,7 +196,10 @@
                     <div id="edit-category"></div>
                     <button id="edit-new-category" class="editor-category-action" type="button">＋ 새 카테고리 만들기</button>
                     <div id="edit-new-category-fields" hidden>
-                        <input id="edit-new-category-name" class="field" aria-label="새 카테고리 이름" aria-describedby="edit-new-category-error" autocomplete="off" placeholder="새 카테고리 이름을 입력하세요.">
+                        <div class="editor-new-category-input">
+                            <button id="edit-new-category-color" class="category-select-chip" type="button" aria-label="새 카테고리 색상 선택" aria-haspopup="dialog" aria-expanded="false" aria-controls="edit-new-category-color-picker"></button>
+                            <input id="edit-new-category-name" class="field" aria-label="새 카테고리 이름" aria-describedby="edit-new-category-error" autocomplete="off" placeholder="새 카테고리 이름을 입력하세요.">
+                        </div>
                         <p id="edit-new-category-error" class="field-error" role="status"></p>
                         <button id="edit-existing-category" class="editor-category-action" type="button">기존 카테고리 선택</button>
                     </div>
@@ -211,8 +214,9 @@
                 </div>
                 <p id="edit-status" class="field-error" role="status"></p>
             </div>
-            <div class="form-actions"><button id="cancel-editor" class="action" type="button">취소하기</button><button id="save-editor" class="action action-primary" type="submit">수정하기</button></div>
+            <div class="form-actions"><button id="cancel-editor" class="action" type="button">취소</button><button id="save-editor" class="action action-primary" type="submit">수정</button></div>
         </form>
+        <section id="edit-new-category-color-picker" class="category-color-picker" role="dialog" aria-label="새 카테고리 색상 선택" hidden></section>
         <section id="edit-emoji-picker" hidden></section>
     </dialog>
     <dialog id="settings-reset-confirm" class="app-dialog settings-reset-confirm" aria-labelledby="settings-reset-title" aria-describedby="settings-reset-warning">

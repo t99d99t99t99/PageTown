@@ -1,4 +1,4 @@
-import { applyBookmarkIconMode, bookmarkEmoji, bookmarkIconUrl } from "../../shared/site-icons.js";
+import { applyBookmarkIconMode, bookmarkEmoji, isSiteIconUrl, siteIconUrlForPage } from "../../shared/site-icons.js";
 import { element, safeUrl } from "../dom.js";
 import { buildingVisualBounds } from "../map/building-appearance.js";
 import { colors } from "../map/category-colors.js";
@@ -21,34 +21,49 @@ export function createBookmarkTooltip({
     let hoverCorridor = [];
     let panelAnchor = null;
     let pinnedBookmark = null;
-    // The hover card uses the same emoji or favicon as the building's map icon.
+    // Prefer the page's image icon in the detail card, then fall back to the user's emoji.
     const DEFAULT_SITE_ICON = "../assets/icons/icon32.png";
     let tooltipIconLoad = null;
     function showTooltipIcon(bookmark) {
         const icon = $("tooltip-icon");
-        applyBookmarkIconMode(icon, bookmark);
-        tooltipIconLoad = null; // an earlier, slower load must not replace this one
         const emoji = bookmarkEmoji(bookmark);
-        if (emoji) {
+        const pageIcon = siteIconUrlForPage(bookmark.url);
+        const candidates = [isSiteIconUrl(bookmark.iconUrl) && bookmark.iconUrl, pageIcon].filter(
+            (src, index, icons) => src && icons.indexOf(src) === index,
+        );
+        const load = {};
+        tooltipIconLoad = load; // an earlier, slower load must not replace this one
+
+        if (candidates.length === 0 && emoji) {
+            applyBookmarkIconMode(icon, bookmark);
             icon.textContent = emoji;
             return;
         }
-        const src = bookmarkIconUrl(bookmark) || DEFAULT_SITE_ICON;
-        if (icon.querySelector("img")?.getAttribute("src") === src) return;
+
+        applyBookmarkIconMode(icon, { ...bookmark, useEmoji: false });
         const image = element("img", "tooltip-site-image");
         image.alt = "";
         image.src = DEFAULT_SITE_ICON;
         icon.replaceChildren(image);
-        if (src === DEFAULT_SITE_ICON) return;
-        const loader = new Image();
-        tooltipIconLoad = loader;
-        loader.onload = () => {
-            if (tooltipIconLoad === loader) image.src = src;
-        };
-        loader.onerror = () => {
-            if (tooltipIconLoad === loader) image.src = DEFAULT_SITE_ICON;
-        };
-        loader.src = src;
+
+        function tryIcon(index) {
+            if (tooltipIconLoad !== load) return;
+            const src = candidates[index];
+            if (!src) {
+                if (emoji) {
+                    applyBookmarkIconMode(icon, bookmark);
+                    icon.textContent = emoji;
+                }
+                return;
+            }
+            const loader = new Image();
+            loader.onload = () => {
+                if (tooltipIconLoad === load) image.src = src;
+            };
+            loader.onerror = () => tryIcon(index + 1);
+            loader.src = src;
+        }
+        tryIcon(0);
     }
 
     function hideTooltip() {

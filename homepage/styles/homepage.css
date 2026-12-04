@@ -103,13 +103,21 @@ button:disabled {
     position: relative;
 }
 .category-select-trigger {
+    position: relative;
     text-align: left;
-    padding-right: var(--space-10);
+    padding-right: var(--space-4);
     color: var(--color-text-muted);
-    background-image: url("../../assets/ui/navigation/chevron-down.svg");
-    background-position: right var(--space-4) center;
-    background-size: var(--space-3);
-    background-repeat: no-repeat;
+}
+.category-select-trigger::after {
+    width: var(--space-4);
+    height: var(--space-4);
+    flex: 0 0 var(--space-4);
+    background: url("../../assets/ui/navigation/chevron-down.svg") center / var(--space-3) no-repeat;
+    content: "";
+    transition: transform var(--duration-hover) ease-out;
+}
+.category-select-trigger[aria-expanded="true"]::after {
+    transform: rotate(180deg);
 }
 .category-select-trigger.has-selection {
     color: var(--color-base-content);
@@ -144,12 +152,12 @@ button:disabled {
     display: flex;
     align-items: center;
 }
-.category-options button:hover,
-.category-options button:focus {
-    background: var(--color-base-200);
+.category-options button[aria-selected="true"] {
+    background: color-mix(in srgb, var(--zone-color) 25%, transparent);
 }
-.category-options [aria-selected="true"] {
-    background: var(--color-secondary-selected);
+.category-options button:hover,
+.category-options button:focus-visible:not([aria-selected="true"]) {
+    background: color-mix(in srgb, var(--zone-color) 15%, transparent);
 }
 
 html,
