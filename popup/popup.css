@@ -63,7 +63,7 @@
 .popup-divider {
     width: 100%;
     height: var(--border-width);
-    margin-top: var(--space-3);
+    margin-top: var(--space-4);
     flex: 0 0 var(--border-width);
     background: var(--color-neutral-500);
 }
@@ -150,34 +150,38 @@
 .category-select-trigger {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     text-align: left;
     padding-right: var(--space-4);
     cursor: pointer;
 }
 
 .category-select-trigger::after {
-    flex-shrink: 0;
-    color: var(--color-neutral-500);
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--line-height-sm);
-    content: "∨";
+    flex: 0 0 var(--space-4);
+    height: var(--space-4);
+    background: var(--color-neutral-500);
+    mask: url("../assets/ui/emoji/emoji-chevron-down.svg") center no-repeat;
+    content: "";
 }
 
 .category-select-trigger[aria-expanded="true"]::after {
-    content: "∧";
+    transform: rotate(180deg);
+}
+
+.category-section .category-select-chip {
+    border-color: var(--color-neutral-500);
 }
 
 .category-options {
+    --category-option-height: calc(var(--space-8) + var(--space-1));
     position: absolute;
     z-index: 5;
     top: calc(100% + var(--popup-menu-offset));
     right: 0;
     left: 0;
-    max-height: calc(4 * (var(--space-8) + var(--space-1)) + 2 * var(--space-1));
+    max-height: calc(4 * var(--category-option-height) + 2 * var(--space-1));
     overflow-y: auto;
-    padding: var(--space-1);
+    overscroll-behavior-y: contain;
+    padding: calc(var(--space-1) - var(--border-width)) var(--space-1);
     border: var(--border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-box);
     background: var(--color-base-100);
@@ -189,9 +193,8 @@
 }
 
 .category-options button {
-    display: flex;
     width: 100%;
-    min-height: calc(var(--space-8) + var(--space-1));
+    min-height: var(--category-option-height);
     padding-inline: var(--space-3);
     border: 0;
     border-radius: var(--radius-field);
@@ -201,13 +204,6 @@
     line-height: var(--line-height-sm);
     text-align: left;
     cursor: pointer;
-    gap: 0;
-}
-.category-options .category-select-chip {
-    order: 1;
-}
-.category-options .category-select-name {
-    flex: 0 1 auto;
 }
 
 .category-options button:hover,
@@ -248,15 +244,21 @@
 }
 #categoryColor {
     position: absolute;
-    left: calc(var(--border) + var(--popup-field-padding-inline));
+    left: calc(var(--border-width) + var(--popup-field-padding-inline));
     top: 50%;
     transform: translateY(-50%);
     padding: 0;
     cursor: pointer;
 }
+
 #newCategoryName {
     padding-left: calc(var(--popup-field-padding-inline) + var(--space-4) + var(--space-2));
 }
+
+#popup-emoji-picker {
+    --popup-emoji-trigger-gap: 2.5px;
+}
+
 .building-selector {
     position: relative;
     overflow: hidden;
