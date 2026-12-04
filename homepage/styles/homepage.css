@@ -312,10 +312,12 @@ a:hover {
         --homepage-panels-top: calc(var(--homepage-corner-inset) + 2 * (var(--control-height-md) + var(--space-4)));
     }
     .web-search {
-        --web-search-top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
         left: var(--homepage-corner-inset);
         right: var(--homepage-corner-inset);
         max-width: none;
+    }
+    #canvas:has(> .web-search:not([hidden])) > .account-nav {
+        top: calc(var(--homepage-corner-inset) + var(--control-height-md) + var(--space-4));
     }
 }
 .account-nav {
@@ -364,9 +366,6 @@ a:hover {
 .top-nav-button img {
     display: block;
 }
-.top-nav-button:is([aria-pressed="true"], [aria-expanded="true"]) img {
-    filter: brightness(0) invert(1);
-}
 .layers-icon {
     position: relative;
     width: var(--icon-size-large);
@@ -386,6 +385,9 @@ a:hover {
 }
 .layers-icon img:nth-child(3) {
     top: 14.8px;
+}
+.top-nav-button:is([aria-pressed="true"], [aria-expanded="true"]) img {
+    filter: brightness(0) invert(1);
 }
 .apps-dots {
     display: flex;

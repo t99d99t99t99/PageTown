@@ -242,6 +242,9 @@ export function categoryManager({
     let shown = 0;
     let restoredCount = 0;
     let moreButton;
+    function updateSearchClear() {
+        clearButton.hidden = !searchInput.value;
+    }
     function appendResults(count = PAGE_SIZE) {
         moreButton?.remove();
         const page = currentResult.matches.slice(shown, shown + count);
@@ -295,6 +298,7 @@ export function categoryManager({
         cancelAnimationFrame(searchFrame);
         searchFrame = 0;
         query = searchInput.value;
+        updateSearchClear();
         onSearchChange();
         if (!query.trim()) render(lastGroups);
         renderResults();
@@ -313,6 +317,7 @@ export function categoryManager({
         queueSearch();
     });
     searchInput.addEventListener("input", (event) => {
+        updateSearchClear();
         if (!event.isComposing) queueSearch();
     });
     clearButton.addEventListener("click", () => {
@@ -664,6 +669,7 @@ export function categoryManager({
         },
         restore(state) {
             searchInput.value = state.query;
+            updateSearchClear();
             query = state.query;
             restoredCount = state.shown;
             editing = null;
