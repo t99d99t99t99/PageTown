@@ -210,14 +210,6 @@ const categoryPicker = categorySelect(categoryHost, {
 });
 
 const colorPicker = createColorPicker($("popup-color-picker"), {
-    position(host, anchor) {
-        const rect = anchor.getBoundingClientRect();
-        const section = anchor.closest(".category-section");
-        const left = section?.getBoundingClientRect().left ?? rect.left - 12;
-        const top = rect.bottom + 14;
-        host.style.left = `${Math.max(8, Math.min(left, innerWidth - host.offsetWidth - 8))}px`;
-        host.style.top = `${Math.max(8, Math.min(top, innerHeight - host.offsetHeight - 8))}px`;
-    },
     onChange(color) {
         draftColor = color;
         updateColor();
