@@ -230,8 +230,8 @@ export function createSettingsPanel({
             status("");
             $("settings-photo-file").value = "";
             render();
-            onOpen();
             panel.hidden = false;
+            onOpen();
             trigger.setAttribute("aria-expanded", "true");
             help.setAttribute("aria-expanded", String(state?.help === true));
             busy();

@@ -328,6 +328,8 @@ a:hover {
     }
 }
 .account-nav {
+    --nav-button-gap: var(--space-3);
+    --active-panel-offset: -1;
     position: absolute;
     right: var(--homepage-corner-inset);
     top: var(--homepage-corner-inset);
@@ -336,7 +338,7 @@ a:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-3);
+    gap: var(--nav-button-gap);
     padding-inline: calc(var(--space-8) - var(--window-border-width));
     border: var(--window-border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-pill);
@@ -346,7 +348,7 @@ a:hover {
 }
 .top-nav-button {
     position: relative;
-    isolation: isolate;
+    z-index: 1;
     display: grid;
     place-items: center;
     flex: 0 0 var(--icon-button-size-default);
@@ -357,10 +359,11 @@ a:hover {
     border-radius: var(--radius-pill);
     background: transparent;
 }
-.top-nav-button:is([aria-pressed="true"], [aria-expanded="true"])::before {
+.account-nav::before {
     position: absolute;
-    z-index: -1;
-    width: 100%;
+    top: 50%;
+    left: 50%;
+    width: var(--icon-button-size-default);
     height: var(--space-8);
     border: var(--window-border-width) solid var(--color-primary);
     border-radius: var(--radius-pill);
@@ -368,7 +371,17 @@ a:hover {
     background-image: var(--fx-noise);
     background-size: calc(var(--noise) * 33%);
     box-shadow: inset 0 2px 4px rgb(0 0 0 / 22%);
+    transform: translate(-50%, -50%);
+    translate: calc(var(--active-panel-offset) * (var(--icon-button-size-default) + var(--nav-button-gap))) 0;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        translate var(--duration-hover) ease-out,
+        opacity var(--duration-popup-out) ease-out;
     content: "";
+}
+.account-nav:has(.top-nav-button:is([aria-pressed="true"], [aria-expanded="true"]))::before {
+    opacity: 1;
 }
 .top-nav-button img {
     display: block;
@@ -416,6 +429,18 @@ a:hover {
     background: var(--color-base-100);
     box-shadow: var(--shadow-panel);
 }
+.map-view-toggle:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--color-primary) 9%, var(--color-base-100));
+}
+.map-view-toggle:not(:disabled):active {
+    background-color: color-mix(in srgb, var(--color-primary) 19%, var(--color-base-100));
+}
 .map-view-icon {
     display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .account-nav::before {
+        transition: none;
+    }
 }

@@ -171,7 +171,7 @@ const categoryPanel = categoryManager({
         categoryPanel.cancelCategoryEdit();
         if (bookmarkTooltip.pinnedBookmark !== null) hideTooltip();
         categoryFocus.selectedCategory = categoryFocus.selectedCategory === id ? null : id;
-        applyFilter();
+        applyFilter(true);
         // Bring the picked category's land to the middle of the screen, at the zoom the map has.
         const area = lastGroups.find(
             (group) => String(group.category.id) === String(categoryFocus.selectedCategory),
@@ -361,7 +361,7 @@ document.addEventListener("click", (event) => {
         return;
     categoryFocus.selectedCategory = null;
     categoryPanel.cancelCategoryEdit();
-    applyFilter();
+    applyFilter(true);
 });
 document.addEventListener("mousemove", (event) => {
     if (!bookmarkTooltip.activeLink || tooltip.hidden || $("bookmark-editor").open) return;
@@ -535,8 +535,9 @@ async function initializeHomepage() {
         if (["launcher", "widget", "none"].includes(state.navigation.panel))
             homepageNavigation.showPanel(state.navigation.panel);
         if (state.navigation.panel === "settings") await settingsPanel.open(state.settings);
-        if (state.bookmark) await bookmarkEditor.open(state.bookmark.id, state.bookmark);
     }
+    homepageNavigation.finishRestore();
+    if (state?.bookmark) await bookmarkEditor.open(state.bookmark.id, state.bookmark);
     fitCanvas();
     await Promise.all([render(), googleLauncher.refresh(state?.launcher).catch(console.error)]);
     if (state) {

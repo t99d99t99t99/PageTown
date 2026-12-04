@@ -348,6 +348,28 @@ body.building-sorting-active * {
 .building-list[hidden] {
     display: none;
 }
+.building-list[data-motion] {
+    --building-list-motion-duration: 220ms;
+    height: calc(var(--building-row-height) * min(var(--building-count), var(--building-list-visible-rows)));
+    overflow: clip;
+    overflow-clip-margin: var(--border-width);
+    transition:
+        height var(--building-list-motion-duration) ease-out,
+        margin var(--building-list-motion-duration) ease-out,
+        display var(--building-list-motion-duration) allow-discrete;
+}
+.building-list[data-motion][hidden] {
+    height: 0;
+    margin-block-start: calc(-1 * var(--space-2));
+    margin-block-end: 0;
+}
+@starting-style {
+    .building-list[data-motion]:not([hidden]) {
+        height: 0;
+        margin-block-start: calc(-1 * var(--space-2));
+        margin-block-end: 0;
+    }
+}
 .building-list::before {
     content: "";
     position: absolute;
@@ -383,6 +405,34 @@ body.building-sorting-active * {
 .building-list .building-row {
     padding-left: var(--space-4);
     padding-right: var(--space-1);
+}
+.building-list[data-motion] .building-row:nth-child(-n + 10) {
+    --row-origin: calc(-1 * (var(--building-row-index) * var(--building-row-height) + var(--space-3)));
+    --row-delay: calc(var(--building-row-index) * 12ms);
+    transition:
+        background-color var(--duration-hover) ease-out,
+        opacity 105ms ease-out var(--row-delay),
+        translate 110ms ease-out var(--row-delay);
+}
+.building-list[data-motion][hidden] .building-row:nth-child(-n + 10) {
+    --row-delay: calc(
+        (min(var(--building-count), var(--building-list-visible-rows)) - var(--building-row-index) - 1) *
+        8ms
+    );
+    opacity: 0;
+    translate: 0 var(--row-origin);
+}
+@starting-style {
+    .building-list[data-motion]:not([hidden]) .building-row:nth-child(-n + 10) {
+        opacity: 0;
+        translate: 0 var(--row-origin);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .building-list[data-motion],
+    .building-list[data-motion] .building-row:nth-child(-n + 10) {
+        transition: none;
+    }
 }
 .building-row:hover,
 .building-row:has(.building-row-select:focus-visible),
