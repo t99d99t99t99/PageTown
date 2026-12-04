@@ -11,6 +11,7 @@ export function createCategoryFocus({ $, getActiveLink, getPinnedBookmark }) {
 
     function syncMapEmphasis() {
         const activeLink = getActiveLink();
+        const activeBuilding = activeLink?.closest(".building") ?? null;
         const categoryFocus = !activeLink && selectedCategory !== null;
         $("world").classList.toggle("detail-focus", Boolean(activeLink) || selectedCategory !== null);
         $("world").classList.toggle("category-focus", categoryFocus);
@@ -25,23 +26,27 @@ export function createCategoryFocus({ $, getActiveLink, getPinnedBookmark }) {
         for (const tile of grass) if (!emphasizedGrass.has(tile)) tile.classList.add("emphasized-grass");
         emphasizedGrass = grass;
         const icons = new Set(
-            categoryFocus
+            activeBuilding
                 ? [...$("building-labels").querySelectorAll(".building-icon")].filter(
-                      (icon) => icon.dataset.category === selectedCategory,
+                      (icon) => icon.dataset.bookmark === activeBuilding.dataset.bookmark,
                   )
-                : [],
+                : categoryFocus
+                  ? [...$("building-labels").querySelectorAll(".building-icon")].filter(
+                        (icon) => icon.dataset.category === selectedCategory,
+                    )
+                  : [],
         );
         for (const icon of emphasizedIcons) if (!icons.has(icon)) icon.classList.remove("emphasized-icon");
         for (const icon of icons) if (!emphasizedIcons.has(icon)) icon.classList.add("emphasized-icon");
         emphasizedIcons = icons;
-        const hoveredCategory = activeLink?.closest(".building").dataset.category;
+        const hoveredCategory = activeBuilding?.dataset.category;
         for (const row of $("category-list").children)
             row.querySelector(".category-filter")?.classList.toggle(
                 "building-hovered",
                 row.dataset.category === hoveredCategory,
             );
-        const next = activeLink
-            ? new Set([activeLink.closest(".building")])
+        const next = activeBuilding
+            ? new Set([activeBuilding])
             : new Set(
                   selectedCategory === null
                       ? []

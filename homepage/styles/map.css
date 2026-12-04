@@ -153,6 +153,9 @@
 .category-focus .building-icon:not(.emphasized-icon) {
     opacity: var(--category-building-opacity);
 }
+.detail-focus:not(.category-focus) .building-icon:not(.emphasized-icon) {
+    opacity: var(--focus-fade-opacity);
+}
 .category-focus #ground > .tile,
 .category-focus #ground > .category-grass-tile:not(.emphasized-grass),
 :where(.category-focus) .decoration,
