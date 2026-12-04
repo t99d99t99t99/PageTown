@@ -376,6 +376,7 @@ document.addEventListener("keydown", (event) => {
 let backgroundFrame = 0;
 window.addEventListener("resize", () => {
     fitCanvas();
+    cityViewport.backgroundView = camera.resize() ?? cityViewport.backgroundView;
     cancelAnimationFrame(backgroundFrame);
     backgroundFrame = requestAnimationFrame(() => {
         const background = document.querySelector("#ground > .background-tiles");
