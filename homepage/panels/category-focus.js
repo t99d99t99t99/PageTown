@@ -65,15 +65,21 @@ export function createCategoryFocus({ $, getActiveLink, getPinnedBookmark }) {
             button.setAttribute("aria-pressed", String(button.dataset.bookmark === String(pinnedBookmark)));
     }
 
-    function applyFilter() {
+    function applyFilter(animate = false) {
         syncMapEmphasis();
         for (const row of $("category-list").children) {
-            row.querySelector(".category-filter")?.setAttribute(
-                "aria-pressed",
-                String(row.dataset.category === selectedCategory),
-            );
+            const filter = row.querySelector(".category-filter");
+            const expanded = row.dataset.category === selectedCategory;
+            filter?.setAttribute("aria-pressed", String(expanded));
             const buildings = row.querySelector(".building-list");
-            if (buildings) buildings.hidden = row.dataset.category !== selectedCategory;
+            if (!buildings) continue;
+            filter?.setAttribute("aria-expanded", String(expanded));
+            if (!expanded && buildings.contains(document.activeElement)) filter?.focus();
+            buildings.inert = !expanded;
+            if (buildings.hidden === expanded) {
+                buildings.toggleAttribute("data-motion", animate);
+                buildings.hidden = !expanded;
+            }
         }
         syncPanelRows();
         highlightCategory(selectedCategory);

@@ -560,18 +560,25 @@ export function categoryManager({
                 const items = groups.find((group) => group.category.id === category.id)?.items ?? [];
                 if (items.length) {
                     const buildings = node("div", "building-list");
-                    buildings.hidden = true;
+                    const expanded = String(category.id) === currentCategory;
+                    filter.setAttribute("aria-expanded", String(expanded));
+                    buildings.hidden = !expanded;
+                    buildings.inert = !expanded;
                     buildings.setAttribute("role", "group");
                     buildings.setAttribute("aria-label", `${category.name} 건물 목록`);
                     // The expansion line sits on the list; the rows scroll inside it past 10 buildings.
                     const list = node("div", "building-items");
-                    list.append(...items.map((bookmark) => buildingRow(bookmark, category, true)));
+                    buildings.style.setProperty("--building-count", items.length);
+                    list.append(
+                        ...items.map((bookmark, index) => {
+                            const item = buildingRow(bookmark, category, true);
+                            item.style.setProperty("--building-row-index", index);
+                            return item;
+                        }),
+                    );
                     buildings.append(list);
                     row.append(buildings);
-                    if (String(category.id) === currentCategory) {
-                        buildings.hidden = false;
-                        rebuiltBuildings = list;
-                    }
+                    if (expanded) rebuiltBuildings = list;
                 }
                 if (!isGeneralCategory(category)) row.dataset.sortable = "true";
                 async function move(id, target) {
