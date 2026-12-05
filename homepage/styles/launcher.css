@@ -18,26 +18,6 @@
     box-shadow: var(--shadow-depth-1);
     font-family: var(--font-family-category);
 }
-.widget-panel {
-    position: absolute;
-    top: var(--homepage-panels-top);
-    right: var(--homepage-corner-inset);
-    z-index: 2900;
-    display: grid;
-    place-items: center;
-    width: var(--category-panel-width);
-    min-height: 160px;
-    border: var(--window-border-width) solid var(--color-neutral-500);
-    border-radius: var(--radius-box);
-    background: var(--color-base-100);
-    color: var(--color-base-content);
-    box-shadow: var(--shadow-depth-1);
-    font-family: var(--font-family-category);
-}
-.widget-panel p {
-    margin: 0;
-    font-size: var(--font-size-md);
-}
 .google-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

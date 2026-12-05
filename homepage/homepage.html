@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="styles/dialogs.css">
     <link rel="stylesheet" href="styles/drag.css">
     <link rel="stylesheet" href="styles/settings.css">
+    <link rel="stylesheet" href="styles/widgets.css">
     <link rel="stylesheet" href="../shared/colors/color-picker.css">
     <link rel="stylesheet" href="../shared/buildings/building-picker.css">
     <link rel="stylesheet" href="../shared/emoji/emoji-picker.css">
@@ -54,6 +55,8 @@
                 <p id="map-status" role="status" aria-live="polite"></p>
             </main>
 
+            <section id="widget-area" class="widget-area" aria-label="위젯 배치 영역"></section>
+
             <aside class="category-panel" data-map-overlay data-map-panel aria-labelledby="category-title">
                 <div class="panel-heading"><h1 id="category-title">카테고리 목록</h1><button id="add-category" class="icon-button" type="button" aria-label="카테고리 추가"><img src="../assets/ui/categories/add.svg" alt=""></button></div>
                 <label class="building-search">
@@ -67,7 +70,13 @@
                 <p id="category-status" class="field-error" role="status"></p>
             </aside>
 
-            <section id="widget-panel" data-map-overlay data-map-panel class="widget-panel" aria-label="위젯" hidden><p>업데이트 예정</p></section>
+            <section id="widget-panel" data-map-overlay data-map-panel class="widget-panel" aria-labelledby="widget-panel-title" hidden>
+                <header class="widget-panel-heading">
+                    <h2 id="widget-panel-title">위젯 추가</h2>
+                    <p>+를 누르거나 끌어서 왼쪽 영역에 놓으세요.</p>
+                </header>
+                <ul id="widget-gallery" class="widget-gallery"></ul>
+            </section>
 
             <section id="google-services" data-map-overlay data-map-panel class="google-launcher" aria-label="Google 앱" hidden>
                 <header class="google-header">

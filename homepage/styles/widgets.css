@@ -1,0 +1,653 @@
+/* Widgets (Figma USER-MAIN-WIDGET): gallery panel on the right, placement area on the map's left side. */
+.widget-panel {
+    position: absolute;
+    top: var(--homepage-panels-top);
+    right: var(--homepage-corner-inset);
+    z-index: 2900;
+    display: flex;
+    flex-direction: column;
+    width: var(--category-panel-width);
+    height: calc(100% - var(--homepage-panels-top) - var(--homepage-corner-inset));
+    overflow: hidden;
+    border: var(--window-border-width) solid var(--color-neutral-500);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    box-shadow: var(--shadow-depth-1);
+    font-family: var(--font-family-category);
+}
+.widget-panel-heading {
+    flex: none;
+    padding: var(--space-6) var(--space-4) var(--space-3);
+}
+.widget-panel-heading h2 {
+    margin: 0;
+    font-size: var(--font-size-display);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-lg);
+}
+.widget-panel-heading p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+}
+.widget-gallery {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-4);
+    overflow-y: auto;
+    list-style: none;
+}
+.widget-gallery-item + .widget-gallery-item {
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: var(--border-width) solid var(--color-base-300);
+}
+.widget-gallery-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+}
+.widget-gallery-name {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+}
+.widget-gallery-add {
+    width: var(--icon-button-size-compact);
+    height: var(--icon-button-size-compact);
+}
+
+/* Placement area: the map's left side, beside the search bar and above the map view button. The search
+   bar's 560px width and the button's 25px bottom offset come from homepage.css (.web-search,
+   .map-view-toggle). */
+.widget-area {
+    --widget-cell: var(--space-4);
+    position: absolute;
+    top: var(--homepage-corner-inset);
+    left: var(--homepage-corner-inset);
+    z-index: 2800;
+    width: calc(max(var(--homepage-corner-inset), (100% - 560px) / 2) - var(--homepage-corner-inset) - var(--space-4));
+    height: calc(100% - var(--homepage-corner-inset) - 25px - var(--icon-button-size-default) - var(--space-2));
+    pointer-events: none;
+    transition:
+        translate var(--map-overlay-slide-duration) ease-in-out,
+        visibility 0s var(--map-overlay-visibility-delay, 0s);
+}
+.widget-area.editing {
+    border-radius: var(--radius-md);
+    outline: var(--border-width-emphasis) dashed var(--color-neutral-500);
+    background-color: color-mix(in srgb, var(--color-base-100) 35%, transparent);
+    background-image:
+        linear-gradient(to right, var(--color-selection-overlay) var(--border-width), transparent var(--border-width)),
+        linear-gradient(to bottom, var(--color-selection-overlay) var(--border-width), transparent var(--border-width));
+    background-size: var(--widget-cell) var(--widget-cell);
+}
+#canvas[data-map-overlays-pending] > .widget-area {
+    visibility: hidden;
+}
+#canvas.map-only > .widget-area {
+    --map-overlay-visibility-delay: var(--map-overlay-slide-duration);
+    translate: calc(-100% - var(--homepage-corner-inset) - var(--space-4)) 0;
+    visibility: hidden;
+}
+/* Without the search bar, the area reaches the right panels. */
+#canvas:has(> .web-search[hidden]) > .widget-area {
+    width: calc(100% - 2 * var(--homepage-corner-inset) - var(--category-panel-width) - var(--space-4));
+}
+
+/* "수정 완료" sits under the area's bottom right corner, in the map view button's row. */
+.widget-done {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    right: 0;
+    display: none;
+    height: var(--icon-button-size-default);
+    padding: 0 var(--space-5);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    box-shadow: var(--shadow-card);
+    font-family: var(--font-family-category);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    pointer-events: auto;
+    cursor: pointer;
+}
+.widget-area.editing .widget-done {
+    display: block;
+}
+.widget-done:hover {
+    background: color-mix(in srgb, var(--color-primary) 85%, var(--color-base-content));
+}
+.widget-done:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-link);
+    outline-offset: var(--focus-ring-width);
+}
+
+/* Widget card frame. The inside of embedded frames is the provider's. */
+.widget-card {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    box-shadow: var(--shadow-card);
+    font-family: var(--font-family-category);
+    pointer-events: auto;
+}
+/* Widgets that step aside while another is dragged slide to their new spot. */
+.widget-area.dragging .widget-card:not(.dragging) {
+    transition:
+        left var(--duration-dialog-in) ease-out,
+        top var(--duration-dialog-in) ease-out;
+}
+.widget-preview {
+    position: relative;
+    max-width: 100%;
+}
+.widget-card.dragging {
+    z-index: 1;
+    opacity: 0.85;
+    transition: none;
+}
+.widget-body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-1) var(--space-2);
+}
+.widget-weather,
+.widget-stock,
+.widget-youtube,
+.widget-horoscope {
+    background: var(--color-surface-raised);
+    color: var(--color-base-content);
+}
+.widget-weather .widget-body,
+.widget-stock .widget-body {
+    flex-direction: column;
+    padding: 0;
+}
+.widget-frame {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+}
+.widget-credit {
+    flex: none;
+    padding: 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-2xs);
+    text-align: right;
+}
+.widget-empty {
+    margin: auto;
+    font-size: var(--font-size-xs);
+    text-align: center;
+}
+
+/* The stock chart is drawn larger and scaled down to 70%, so it keeps its own proportions in a small card.
+   The credit sits over its bottom edge. */
+.widget-stock .widget-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    flex: none;
+    width: calc(100% / 0.7);
+    height: calc(100% / 0.7);
+    transform: scale(0.7);
+    transform-origin: 0 0;
+}
+.widget-stock .widget-credit {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+}
+
+/* Edit mode: a cover takes the pointer so frames do not swallow drags. */
+.widget-cover {
+    position: absolute;
+    inset: 0;
+    display: none;
+    border-radius: inherit;
+    cursor: grab;
+}
+.widget-area.editing .widget-cover {
+    display: block;
+}
+.widget-card.dragging .widget-cover {
+    cursor: grabbing;
+}
+.widget-cover:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-link);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+}
+.widget-remove {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    display: grid;
+    place-items: center;
+    width: var(--space-5);
+    height: var(--space-5);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-base-content);
+    color: var(--color-base-100);
+    font-size: var(--font-size-sm);
+    line-height: 1;
+    cursor: pointer;
+}
+.widget-drop {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    border: var(--border-width-emphasis) dashed var(--color-primary);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
+.widget-drop.invalid {
+    border-color: var(--color-error);
+    background: color-mix(in srgb, var(--color-error) 15%, transparent);
+}
+
+/* Date */
+.widget-date .widget-body {
+    gap: var(--space-1);
+}
+.widget-date-day {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: var(--space-10);
+}
+.widget-date-day p {
+    margin: 0;
+}
+.widget-date-month,
+.widget-date-weekday {
+    font-size: var(--font-size-2xs);
+}
+.widget-date-number {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-sm);
+}
+.widget-calendar {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(7, 1fr);
+    align-content: center;
+    font-size: var(--font-size-2xs);
+    line-height: 1.3;
+    text-align: center;
+}
+.widget-calendar-head {
+    opacity: 0.7;
+}
+.widget-calendar-today {
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-content);
+    color: var(--color-primary);
+    font-weight: var(--font-weight-bold);
+}
+
+/* Clock */
+.widget-clock .widget-body {
+    flex-direction: column;
+    justify-content: center;
+}
+.widget-clock p {
+    margin: 0;
+}
+.widget-clock-place,
+.widget-clock-zone {
+    font-size: var(--font-size-xs);
+}
+.widget-clock-time {
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-lg);
+}
+
+/* Recent bookmarks */
+.widget-recent {
+    background: var(--color-surface-raised);
+    color: var(--color-base-content);
+}
+.widget-recent-list {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.widget-recent-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+.widget-recent-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--space-6);
+    height: var(--space-6);
+    border-radius: var(--radius-sm);
+    background: var(--color-base-200);
+}
+.widget-recent-icon.favicon-dark {
+    background: var(--color-favicon-dark-surface);
+}
+.widget-recent-icon img {
+    width: var(--space-4);
+    height: var(--space-4);
+}
+.widget-recent-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.widget-recent-name,
+.widget-recent-domain {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.widget-recent-name {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+.widget-recent-domain {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-2xs);
+}
+
+/* YouTube: search box and shortcuts to the user's own YouTube pages. */
+.widget-youtube .widget-body {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+}
+.widget-youtube-search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--space-8);
+    padding: 0 var(--space-1) 0 var(--space-2);
+    border: var(--border-width) solid var(--color-base-300);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-100);
+}
+.widget-youtube-search:focus-within {
+    border-color: var(--color-error);
+}
+/* YouTube-style red play mark. */
+.widget-youtube-mark {
+    position: relative;
+    flex: none;
+    width: var(--space-5);
+    height: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-error);
+}
+.widget-youtube-mark::after {
+    content: "";
+    position: absolute;
+    inset: 28% 30% 28% 38%;
+    background: var(--color-base-100);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.widget-youtube-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--font-size-xs);
+}
+.widget-youtube-submit {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--space-6);
+    height: var(--space-6);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    cursor: pointer;
+}
+.widget-youtube-submit:hover {
+    background: var(--color-base-200);
+}
+.widget-youtube-submit img {
+    width: var(--space-4);
+    height: var(--space-4);
+}
+.widget-youtube-links {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-1);
+}
+.widget-youtube-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    text-decoration: none;
+}
+.widget-youtube-link:hover {
+    background: var(--color-base-200);
+}
+.widget-youtube-link:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-link);
+}
+.widget-youtube-icon {
+    font-size: var(--font-size-lg);
+    line-height: 1;
+}
+.widget-youtube-label {
+    font-size: var(--font-size-2xs);
+    white-space: nowrap;
+}
+
+/* YouTube player: a screen of at least 200×200px (YouTube's minimum), presets and an address box. */
+.widget-youtubePlayer {
+    background: var(--color-surface-raised);
+    color: var(--color-base-content);
+}
+.widget-youtubePlayer .widget-body {
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2);
+}
+.widget-player-screen {
+    display: flex;
+    flex: 1;
+    min-height: 200px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--color-base-content);
+    color: var(--color-base-100);
+}
+/* The player is laid out wider and scaled down to fit (embed-widgets.js). */
+.widget-player-screen .widget-frame {
+    flex: none;
+    transform-origin: 0 0;
+}
+.widget-player-empty {
+    margin: auto;
+    padding: var(--space-3);
+    font-size: var(--font-size-xs);
+    text-align: center;
+    word-break: keep-all;
+}
+.widget-player-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-1);
+}
+.widget-player-preset,
+.widget-player-button {
+    height: var(--space-6);
+    padding: 0 var(--space-2);
+    border: var(--border-width) solid var(--color-base-300);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-100);
+    color: inherit;
+    font: inherit;
+    font-size: var(--font-size-2xs);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.widget-player-preset:hover,
+.widget-player-button:hover {
+    background: var(--color-base-200);
+}
+.widget-player-preset[aria-pressed="true"] {
+    border-color: var(--color-error);
+    background: var(--color-error);
+    color: var(--color-base-100);
+}
+.widget-player-form {
+    display: flex;
+    gap: var(--space-1);
+}
+.widget-player-input {
+    flex: 1;
+    min-width: 0;
+    height: var(--space-6);
+    padding: 0 var(--space-2);
+    border: var(--border-width) solid var(--color-base-300);
+    border-radius: var(--radius-pill);
+    background: var(--color-base-100);
+    color: inherit;
+    font: inherit;
+    font-size: var(--font-size-2xs);
+}
+.widget-player-input:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-link);
+}
+
+/* Gallery previews can be picked up and dropped on the map. */
+.widget-gallery .widget-preview {
+    cursor: grab;
+    touch-action: none;
+}
+.widget-gallery .widget-preview.lifted {
+    opacity: 0.4;
+}
+.widget-ghost {
+    position: fixed;
+    z-index: 4000;
+    opacity: 0.85;
+    pointer-events: none;
+    cursor: grabbing;
+}
+
+/* Fortune: a cookie on the front, today's grade on the back. */
+.widget-horoscope .widget-body {
+    padding: 0;
+    perspective: 600px;
+}
+.widget-fortune {
+    position: relative;
+    flex: 1;
+    transform-style: preserve-3d;
+    transition: transform 600ms ease-in-out;
+}
+.widget-fortune.opened {
+    transform: rotateY(180deg);
+}
+.widget-fortune.no-motion {
+    transition: none;
+}
+.widget-fortune-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-radius: inherit;
+    backface-visibility: hidden;
+    text-align: center;
+}
+.widget-fortune-front {
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    font: inherit;
+    cursor: pointer;
+}
+.widget-fortune-front:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-link);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+}
+.widget-fortune-cookie {
+    font-size: var(--space-8);
+    line-height: 1;
+    transition: transform var(--duration-hover) ease-out;
+}
+.widget-fortune-front:hover .widget-fortune-cookie {
+    transform: rotate(-8deg) scale(1.08);
+}
+.widget-fortune-hint {
+    font-size: var(--font-size-2xs);
+    opacity: 0.8;
+}
+.widget-fortune-back {
+    transform: rotateY(180deg);
+    background: var(--color-surface-raised);
+    color: var(--color-base-content);
+}
+.widget-fortune-back p {
+    margin: 0;
+}
+.widget-fortune-title {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-2xs);
+}
+.widget-fortune-grade {
+    color: var(--color-primary);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-sm);
+}
+.widget-fortune-grade[data-grade="흉"],
+.widget-fortune-grade[data-grade="대흉"] {
+    color: var(--color-error);
+}
+.widget-fortune-note {
+    font-size: var(--font-size-2xs);
+    line-height: 1.3;
+    word-break: keep-all;
+}
+@media (prefers-reduced-motion: reduce) {
+    .widget-fortune {
+        transition: none;
+    }
+}
