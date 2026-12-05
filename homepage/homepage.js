@@ -284,6 +284,11 @@ const renderCycle = createCityRenderCycle({
     setDecorationDensity: (value) => {
         decorationDensity = value;
     },
+    setUiScale: (value) => {
+        document.documentElement.style.setProperty("--ui-scale", String(value));
+        widgetLayer.setScale(value);
+    },
+    setSiteIconScale: (value) => document.documentElement.style.setProperty("--site-icon-scale", String(value)),
     setOpenInNewTab: (value) => {
         openInNewTab = value;
     },
@@ -484,6 +489,13 @@ settingsPanel = createSettingsPanel({
     },
     onToggleClose() {
         homepageNavigation.showPanel("none");
+    },
+    onUiScaleChange(value) {
+        document.documentElement.style.setProperty("--ui-scale", String(value));
+        widgetLayer.setScale(value);
+    },
+    onSiteIconScaleChange(value) {
+        document.documentElement.style.setProperty("--site-icon-scale", String(value));
     },
     onSaved: render,
     onError: toast,

@@ -207,6 +207,7 @@ a:hover {
     background: var(--color-base-100);
     box-shadow: var(--shadow-panel);
     font-family: var(--font-family-category);
+    zoom: var(--ui-scale, 1);
 }
 .web-search form {
     display: flex;
@@ -345,6 +346,7 @@ a:hover {
     background: var(--color-base-100);
     box-shadow: var(--shadow-panel);
     z-index: 3;
+    zoom: var(--ui-scale, 1);
 }
 .top-nav-button {
     position: relative;
@@ -431,6 +433,7 @@ a:hover {
     border-radius: var(--radius-pill);
     background: var(--color-base-100);
     box-shadow: var(--shadow-panel);
+    zoom: var(--ui-scale, 1);
 }
 .map-view-toggle:not(:disabled):hover {
     background-color: color-mix(in srgb, var(--color-primary) 9%, var(--color-base-100));

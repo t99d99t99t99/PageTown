@@ -370,7 +370,8 @@
 }
 .building-icon {
     position: absolute;
-    transform: translate(-50%, -100%);
+    transform: translate(-50%, -100%) scale(var(--site-icon-scale, 1));
+    transform-origin: center bottom;
     display: flex;
     width: 24px;
     height: 24px;

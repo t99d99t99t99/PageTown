@@ -25,7 +25,7 @@
 | `manifest.json` | 확장 설정(Manifest V3). 새 탭·팝업·모듈 서비스 워커를 연결하고 권한(`storage`, `activeTab`, `bookmarks`, `favicon`, `tabs`, `search`)과 Google 추천 전용 호스트 권한을 선언 |
 | `background.js` | 탭의 파비콘 변경·활성화를 감지해 북마크 아이콘 URL을 갱신하고 Chrome 북마크 이벤트를 모아 자동 동기화를 실행. 닫힌 탭의 홈페이지 세션을 정리 |
 | `assets/icons/` | 확장 프로그램 아이콘 PNG 4종(16·32px 단독 집, 48·128px 건물 모음)과 `source/`의 수정 가능한 SVG 원본. `manifest.json`에서 크기별로 연결하며 새 탭 파비콘은 16px 아이콘을 사용 |
-| `db/` | 저장소 계층. `chrome.storage.local`과 `chrome.storage.session`을 직접 다루는 유일한 곳. 기존 북마크의 아이콘 주소 1회 보정도 담당 |
+| `db/` | 저장소 계층. `chrome.storage.local`과 `chrome.storage.session`을 직접 다루는 유일한 곳. 설정에는 UI 크기(`uiScale`)와 사이트 아이콘 크기(`siteIconScale`, 각각 기본 1.0)가 저장되며, 기존 북마크의 아이콘 주소 1회 보정도 담당 |
 | `popup/` | 툴바 아이콘을 누르면 뜨는 팝업. 현재 탭을 카테고리에 저장하거나 URL이 같은 기존 북마크를 수정 |
 | `homepage/` | 새 탭 지도. 카테고리별 자동 도시 배치, 설명 카드, 사이트 방문, 링크 복사, 카테고리 목록 패널(건물명 검색·건물 목록 펼침), Google 서비스 바로가기 패널, 설정 창(크롬 북마크 동기화 포함), 상단 웹 검색창 |
 | `homepage/homepage.js` | 홈페이지 앱 조립 지점. 화면 기능은 지도·상호작용·패널 모듈에 위임하고 이 파일은 초기화와 모듈 연결을 수행 |
@@ -36,7 +36,7 @@
 | `homepage/panels/toast.js` | 홈페이지 알림 메시지와 선택적 실행 버튼 표시 |
 | `homepage/map/` | 지도 배치·배경·렌더링·건물 표현·교통 계산 모듈 |
 | `homepage/map/city-renderer.js` | 지도 타일·건물·장식·피켓 DOM 생성, 카테고리별 색상 적용과 렌더 캐시. 클릭/호버 동작은 콜백으로 연결하고, 새 건물 색인과 드래그 미리보기도 처리 |
-| `homepage/map/city-render-cycle.js` | 설정·저장 데이터를 도시 화면에 반영하는 렌더 생명주기, 미리보기 적용, 렌더 서명 비교와 패널 동기화 |
+| `homepage/map/city-render-cycle.js` | 설정·저장 데이터를 도시 화면에 반영하는 렌더 생명주기(UI 크기는 위젯·상단 메뉴·검색창·우측 패널·지도 보기 버튼에, 사이트 아이콘 크기는 지도 아이콘과 외곽 원에 반영), 미리보기 적용, 렌더 서명 비교와 패널 동기화 |
 | `homepage/map/city-viewport.js` | 홈페이지 창과 카테고리 패널 위치에 맞춘 캔버스·지도 영역 설정, 첫 도시 맞춤 배치(검색창이 켜져 있으면 검색창 가운데에 맞추고 카테고리 패널과 겹치지 않게 크기 조정), 카테고리 땅으로 이동, 배경 그리기 상태 관리 |
 | `homepage/interactions/` | 건물·피켓·목록 순서 드래그와 배치 변경 모듈 |
 | `homepage/interactions/city-drag-controller.js` | 건물·피켓·카테고리 땅 드래그 간 상호 배타성, 지도 미리보기, 저장 후 갱신·되돌리기 조정 |

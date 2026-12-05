@@ -16,6 +16,8 @@ export function createSettingsPanel({
     onClose = () => {},
     onToggleClose = onClose,
     onSaved = () => {},
+    onUiScaleChange = () => {},
+    onSiteIconScaleChange = () => {},
     onReset = () => {},
     onSync,
     onError = () => {},
@@ -32,6 +34,8 @@ export function createSettingsPanel({
     const choices = [
         ["settings-density", "density", "decorationDensity"],
         ["settings-spacing", "spacing", "landSpacing"],
+        ["settings-ui-scale", "uiScale", "uiScale"],
+        ["settings-site-icon-scale", "siteIconScale", "siteIconScale"],
     ];
     let initial;
     let draft;
@@ -135,9 +139,11 @@ export function createSettingsPanel({
         $("settings-picket-value").value = label;
     }
     function render() {
+        onUiScaleChange(draft.uiScale);
+        onSiteIconScaleChange(draft.siteIconScale);
         for (const [id, key, field] of choices)
             for (const button of $(id).querySelectorAll("button"))
-                button.setAttribute("aria-pressed", String(button.dataset[key] === draft[field]));
+                button.setAttribute("aria-pressed", String(button.dataset[key] === String(draft[field])));
         for (const [id, field] of TOGGLES) {
             const button = $(id);
             button.setAttribute("aria-checked", String(draft[field]));
@@ -265,7 +271,10 @@ export function createSettingsPanel({
     for (const [id, key, field] of choices)
         for (const button of $(id).querySelectorAll("button"))
             button.addEventListener("click", () => {
-                draft[field] = button.dataset[key];
+                draft[field] =
+                    field === "uiScale" || field === "siteIconScale"
+                        ? Number(button.dataset[key])
+                        : button.dataset[key];
                 render();
                 return applyDraft(field);
             });
