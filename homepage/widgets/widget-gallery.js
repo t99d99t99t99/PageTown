@@ -17,11 +17,15 @@ export function createWidgetGallery({ list, context, layer }) {
         return definition.mount(body, { ...context, preview: true });
     }
 
+    // The ghost is drawn at the area's widget scale, so it shows the size the widget lands at.
     function attachDrag(preview, type, definition) {
         let start = null;
         let ghost = null;
         let ghostWidget = null;
-        const position = (event) => ({ left: event.clientX - start.offsetX, top: event.clientY - start.offsetY });
+        const position = (event) => ({
+            left: event.clientX - start.offsetX * layer.scale,
+            top: event.clientY - start.offsetY * layer.scale,
+        });
         const finish = () => {
             ghostWidget?.destroy();
             ghost?.remove();
@@ -56,13 +60,14 @@ export function createWidgetGallery({ list, context, layer }) {
                 ghost = preview.cloneNode(false);
                 ghost.classList.add("widget-ghost");
                 ghost.removeAttribute("title");
+                ghost.style.zoom = String(layer.scale);
                 document.body.append(ghost);
                 ghostWidget = drawPreview(ghost, definition);
                 preview.classList.add("lifted");
             }
             const { left, top } = position(event);
-            ghost.style.left = `${left}px`;
-            ghost.style.top = `${top}px`;
+            ghost.style.left = `${left / layer.scale}px`;
+            ghost.style.top = `${top / layer.scale}px`;
             layer.previewNew(type, left, top);
         });
         preview.addEventListener("pointerup", () => {
