@@ -31,7 +31,7 @@ function optionLabel(text, query) {
     return label;
 }
 
-export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }) {
+export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory, getOpenInNewTab }) {
     const searchBox = $("web-search");
     const form = $("web-search-form");
     const input = $("web-search-input");
@@ -247,8 +247,10 @@ export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }
 
         closeSuggestions();
         const address = suggestion?.google ? null : (suggestion?.address ?? directAddress(text));
+        const newTab = getOpenInNewTab();
         if (address) {
-            window.location.assign(address.href);
+            if (newTab) window.open(address.href, "_blank", "noopener");
+            else window.location.assign(address.href);
             return;
         }
 
@@ -260,7 +262,7 @@ export function setupWebSearch({ $, showMessage, bookmarkSearch, searchHistory }
         pending = true;
         try {
             await searchHistory.remember(text).catch(console.error);
-            await search.query({ text, disposition: "CURRENT_TAB" });
+            await search.query({ text, disposition: newTab ? "NEW_TAB" : "CURRENT_TAB" });
         } catch (error) {
             console.error(error);
             showMessage("웹 검색을 실행하지 못했습니다. 다시 시도해 주세요.");
