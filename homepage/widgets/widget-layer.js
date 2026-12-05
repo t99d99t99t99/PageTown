@@ -7,7 +7,7 @@ import { element } from "../dom.js";
 import { findFreeSlot, overlaps, resolveMove, snapToCell, WIDGET_CELL, WIDGET_GAP } from "./widget-layout.js";
 import { widgetDefinition } from "./widget-registry.js";
 
-export function createWidgetLayer({ area, load, save, context, onError, onDone }) {
+export function createWidgetLayer({ area, search, load, save, context, onError, onDone }) {
     let items = [];
     let editing = false;
     let scale = 1;
@@ -30,6 +30,34 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
         return { id: item.id, x: item.x, y: item.y, w, h };
     };
     const shownBoxes = () => items.filter((item) => !hidden.has(item.id)).map(boxOf);
+    function updateSearchOverlap() {
+        if (search.hidden) {
+            area.removeAttribute("data-search-overlap");
+            return;
+        }
+        // Map-only mode translates both overlays off screen. Offset positions keep the collision test tied
+        // to their normal layout, including while those slide transitions are running.
+        const canvasRect = area.parentElement.getBoundingClientRect();
+        const searchZoom = Number.parseFloat(getComputedStyle(search).zoom) || 1;
+        const searchRect = search.getBoundingClientRect();
+        const searchLeft = canvasRect.left + search.offsetLeft * searchZoom;
+        const searchTop = canvasRect.top + search.offsetTop * searchZoom;
+        const areaLeft = canvasRect.left + area.offsetLeft;
+        const areaTop = canvasRect.top + area.offsetTop;
+        const overlapsSearch = [...mounted.values()].some(({ card }) => {
+            if (card.hidden) return false;
+            const rect = card.getBoundingClientRect();
+            const left = areaLeft + card.offsetLeft * scale;
+            const top = areaTop + card.offsetTop * scale;
+            return (
+                left < searchLeft + searchRect.width &&
+                left + rect.width > searchLeft &&
+                top < searchTop + searchRect.height &&
+                top + rect.height > searchTop
+            );
+        });
+        area.toggleAttribute("data-search-overlap", overlapsSearch);
+    }
     // Cards sit inside their cells with a gap, so neighbours do not touch.
     const place = (node, box) => {
         node.style.left = `${box.x * WIDGET_CELL + WIDGET_GAP / 2}px`;
@@ -106,6 +134,7 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
             entry.card.hidden = hidden.has(item.id);
             place(entry.card, boxOf(item));
         }
+        updateSearchOverlap();
     }
 
     const planMove = (id, target) => resolveMove(shownBoxes(), id, target, columns(), rows());
@@ -241,7 +270,9 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
         const left = new Set();
         for (const item of order) {
             const box = boxOf(item);
-            const inside = box.x + box.w <= columns() && box.y + box.h <= rows();
+            // The search overlap rule hides the whole layer while the tab is closed. Keep saved horizontal
+            // positions so opening the tab or widening the window can show those widgets again.
+            const inside = box.y + box.h <= rows() && (box.x + box.w <= columns() || (!move && !search.hidden));
             if (keep && inside && !placed.some((other) => overlaps(other, box))) {
                 placed.push(box);
                 continue;
@@ -280,12 +311,20 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
     }
 
     return {
+        refreshBounds() {
+            if (!loaded) return;
+            arrange(false);
+            draw();
+        },
         get scale() {
             return scale;
         },
         // Widget size factor (UI scale: 0.5, 0.8, 1, 1.2 or 1.5). Cells become WIDGET_CELL × value pixels.
         setScale(value) {
-            if (scale === value) return;
+            if (scale === value) {
+                updateSearchOverlap();
+                return;
+            }
             scale = value;
             area.style.setProperty("--widget-scale", String(value));
             if (loaded) rearrange();
@@ -344,6 +383,7 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
             editing = value;
             area.classList.toggle("editing", value);
             for (const entry of mounted.values()) entry.cover.tabIndex = value ? 0 : -1;
+            updateSearchOverlap();
         },
         // Redraws widgets that show saved bookmarks.
         refreshBookmarks() {

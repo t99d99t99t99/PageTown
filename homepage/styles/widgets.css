@@ -136,6 +136,9 @@
 #canvas[data-map-overlays-pending] > .widget-area {
     visibility: hidden;
 }
+.widget-area[data-search-overlap]:not(.editing) {
+    visibility: hidden;
+}
 #canvas.map-only > .widget-area {
     --map-overlay-visibility-delay: var(--map-overlay-slide-duration);
     translate: calc(-100% - var(--homepage-corner-inset) - var(--space-4)) 0;

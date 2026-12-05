@@ -292,7 +292,10 @@ const renderCycle = createCityRenderCycle({
     setOpenInNewTab: (value) => {
         openInNewTab = value;
     },
-    setWebSearchEnabled: webSearch.setEnabled,
+    setWebSearchEnabled: (enabled) => {
+        webSearch.setEnabled(enabled);
+        widgetLayer.refreshBounds();
+    },
     setPicketSize: (value) => {
         $("world").style.setProperty("--picket-scale", value / 100);
     },
@@ -396,6 +399,7 @@ document.addEventListener("keydown", (event) => {
 let backgroundFrame = 0;
 window.addEventListener("resize", () => {
     fitCanvas();
+    widgetLayer.refreshBounds();
     cityViewport.backgroundView = camera.resize() ?? cityViewport.backgroundView;
     bookmarkEditor.keepBuildingVisible();
     cancelAnimationFrame(backgroundFrame);
@@ -415,6 +419,7 @@ let widgetBookmarks = [];
 const widgetContext = { getBookmarks: () => widgetBookmarks, getOpenInNewTab: () => openInNewTab };
 const widgetLayer = createWidgetLayer({
     area: $("widget-area"),
+    search: $("web-search"),
     load: async () => (await settings.get()).widgets,
     save: (widgets) => settings.edit({ widgets }),
     context: widgetContext,
