@@ -108,6 +108,11 @@ VS Code를 쓰면 Biome 확장을 설치해 저장할 때 자동으로 맞출 �
 - 디자인 원본: [Figma 건물 상세 모달](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/?node-id=6795-63166)
 - 파일: `assets/ui/tooltip/bookmark-tooltip-divider.svg`(329×1px). 카드 헤더 아래의 구분선 원본입니다.
 
+### 패널 안내 말풍선
+
+- 디자인 원본: [Figma 화면명세](https://www.figma.com/design/AJUY7H7Zq3FM2nLZ9s7bKk/). 설정의 도시 애니메이션 안내와 위젯 갤러리의 추가 안내입니다.
+- 파일: `assets/ui/tooltip/settings-animation-help.svg`(250×54.2683px), `assets/ui/tooltip/widget-gallery-help.svg`(253×54.2683px). 배경·테두리·꼬리·그림자를 하나의 SVG로 표시합니다.
+
 ### 카테고리 목록 아이콘
 
 - 디자인 원본: Figma 화면명세(11.19) `Components / Main Map`의 `Icon / Search`, `Main / Reorder Button`, `Main / Category List Item`

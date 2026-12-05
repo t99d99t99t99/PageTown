@@ -73,7 +73,10 @@
             <section id="widget-panel" data-map-overlay data-map-panel class="widget-panel" aria-labelledby="widget-panel-title" hidden>
                 <header class="widget-panel-heading">
                     <h2 id="widget-panel-title">위젯 추가</h2>
-                    <p>+를 누르거나 끌어서 왼쪽 영역에 놓으세요.</p>
+                    <button id="widget-help" class="widget-help" type="button" aria-label="위젯 추가 안내" aria-describedby="widget-help-tooltip">
+                        <img src="../assets/ui/settings/settings-info.svg" width="16" height="16" alt="">
+                        <span id="widget-help-tooltip" class="panel-help-tooltip widget-help-tooltip" role="tooltip"><img class="panel-help-tooltip-art" src="../assets/ui/tooltip/widget-gallery-help.svg" alt=""><span>+를 누르거나 끌어서 왼쪽 영역에 놓으세요.</span></span>
+                    </button>
                 </header>
                 <ul id="widget-gallery" class="widget-gallery"></ul>
             </section>
@@ -83,6 +86,7 @@
                     <h2 class="google-title">Google Services</h2>
                     <button id="google-edit" class="google-edit" type="button" aria-label="내 즐겨찾기 편집"><img src="../assets/ui/categories/edit.svg" width="20" height="20" alt=""></button>
                 </header>
+                <hr class="google-divider">
                 <div class="google-subheader google-edit-actions" hidden>
                     <button id="google-cancel" class="settings-action" type="button">취소</button>
                     <p id="google-hint" class="google-hint">앱을 드래그 앤 드롭하세요</p>
@@ -167,7 +171,7 @@
                             <div id="settings-fill-photo" hidden><input id="settings-photo-file" class="settings-file-input" type="file" accept="image/jpeg,image/png,image/webp"><button id="settings-photo-upload" class="settings-upload" type="button"><img src="../assets/ui/settings/settings-upload.svg" width="24" height="24" alt=""><span id="settings-photo-upload-label" role="status">이미지를 선택하거나 이곳에 놓아 주세요</span><span class="settings-upload-hint">JPG, PNG, WEBP · 파일 선택</span></button><div id="settings-photo-preview" class="settings-photo-preview" hidden><img id="settings-photo-image" alt="선택한 배경 사진 미리보기"><button id="settings-photo-remove" type="button">사진 삭제</button></div></div>
                         </div>
                         <hr class="settings-divider"><h3 class="settings-section-title">동작</h3>
-                        <div class="settings-row settings-toggle-row"><div class="settings-label"><h4 id="settings-animation-title">도시 애니메이션</h4><button id="settings-animation-help" class="settings-help" type="button" aria-label="도시 애니메이션 설명" aria-expanded="false" aria-describedby="settings-animation-tooltip"><img src="../assets/ui/settings/settings-info.svg" width="16" height="16" alt=""><img class="settings-tooltip-tail" src="../assets/ui/settings/settings-tooltip-tail.svg" width="10" height="6" alt=""></button><span id="settings-animation-tooltip" class="settings-tooltip" role="tooltip">사람·차량 등 움직이는 요소를 재생합니다.</span></div><button id="settings-animation" class="settings-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="settings-animation-title"><img src="../assets/ui/settings/settings-switch-on.svg" width="42" height="24" alt=""></button></div>
+                        <div class="settings-row settings-toggle-row"><div class="settings-label"><h4 id="settings-animation-title">도시 애니메이션</h4><button id="settings-animation-help" class="settings-help" type="button" aria-label="도시 애니메이션 설명" aria-expanded="false" aria-describedby="settings-animation-tooltip"><img src="../assets/ui/settings/settings-info.svg" width="16" height="16" alt=""></button><span id="settings-animation-tooltip" class="panel-help-tooltip settings-tooltip" role="tooltip"><img class="panel-help-tooltip-art" src="../assets/ui/tooltip/settings-animation-help.svg" alt=""><span>사람·차량 등 움직이는 요소를 재생합니다.</span></span></div><button id="settings-animation" class="settings-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="settings-animation-title"><img src="../assets/ui/settings/settings-switch-on.svg" width="42" height="24" alt=""></button></div>
                         <div class="settings-row settings-toggle-row"><h4 id="settings-new-tab-title">건물 클릭 시 새 탭에서 열기</h4><button id="settings-new-tab" class="settings-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="settings-new-tab-title"><img src="../assets/ui/settings/settings-switch-on.svg" width="42" height="24" alt=""></button></div>
                         <div class="settings-row settings-toggle-row"><h4 id="settings-search-title">검색창 사용</h4><button id="settings-search" class="settings-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="settings-search-title" aria-controls="web-search"><img src="../assets/ui/settings/settings-switch-on.svg" width="42" height="24" alt=""></button></div>
                         <hr class="settings-divider"><h3 class="settings-section-title">북마크</h3>

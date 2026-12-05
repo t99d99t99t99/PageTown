@@ -445,6 +445,33 @@ a:hover {
     display: block;
 }
 
+/* Both help tooltips use Figma's single-path bubble artwork, including its outline and shadow. */
+.panel-help-tooltip {
+    position: absolute;
+    z-index: 3;
+    display: none;
+    width: max-content;
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-base-content);
+    font-family: var(--font-family-category);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.panel-help-tooltip-art {
+    position: absolute;
+    /* The exported SVG includes 8.5px side and 12.7683px top shadow space. */
+    left: -8.5px;
+    top: -12.7683px;
+    max-width: none;
+    pointer-events: none;
+}
+.panel-help-tooltip > span {
+    position: relative;
+    z-index: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .account-nav::before {
         transition: none;

@@ -1,5 +1,6 @@
 /* Widgets (Figma USER-MAIN-WIDGET): gallery panel on the right, placement area on the map's left side. */
 .widget-panel {
+    --widget-panel-content-inset: calc(var(--space-6) - var(--window-border-width));
     position: absolute;
     top: var(--homepage-panels-top);
     right: var(--homepage-corner-inset);
@@ -18,27 +19,67 @@
     zoom: var(--ui-scale, 1);
 }
 .widget-panel-heading {
+    position: relative;
     flex: none;
-    padding: var(--space-6) var(--space-4) var(--space-3);
+    height: 94.5px;
+    padding: calc(var(--space-6) + var(--border-width)) var(--widget-panel-content-inset) 0;
+}
+.widget-panel-heading::after {
+    position: absolute;
+    top: calc(var(--space-20) + var(--border-width-emphasis));
+    left: calc(var(--space-4) + 0.5px);
+    width: calc(var(--category-panel-width) - 2 * var(--space-4) - 2 * var(--window-border-width));
+    height: var(--border-width);
+    background: var(--color-neutral-500);
+    content: "";
 }
 .widget-panel-heading h2 {
+    display: flex;
+    align-items: center;
+    height: 44.5px;
     margin: 0;
+    font-family: var(--font-family-base);
     font-size: var(--font-size-display);
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-lg);
 }
-.widget-panel-heading p {
-    margin: var(--space-1) 0 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
+.widget-help {
+    position: absolute;
+    top: 35px;
+    left: 133px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--space-6);
+    height: var(--space-6);
+    padding: 0;
+    border: 0;
+    background: var(--color-base-100);
+    cursor: help;
+}
+.widget-help > img {
+    width: var(--space-4);
+    height: var(--space-4);
+}
+.widget-help-tooltip {
+    top: var(--space-7);
+    left: -106px;
+}
+.widget-help:is(:hover, :focus-visible) .widget-help-tooltip {
+    display: block;
 }
 .widget-gallery {
     flex: 1;
     min-height: 0;
     margin: 0;
-    padding: 0 var(--space-4) var(--space-4);
+    padding: 0 0 var(--space-4) var(--widget-panel-content-inset);
     overflow-y: auto;
     list-style: none;
+    scrollbar-width: thin;
+}
+.widget-gallery-item {
+    width: calc(var(--category-panel-width) - 2 * var(--space-6));
+    max-width: 100%;
 }
 .widget-gallery-item + .widget-gallery-item {
     margin-top: var(--space-4);
@@ -54,11 +95,16 @@
 .widget-gallery-name {
     margin: 0;
     font-size: var(--font-size-base);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-bold);
 }
 .widget-gallery-add {
     width: var(--icon-button-size-compact);
     height: var(--icon-button-size-compact);
+    margin-right: calc(var(--border-width-emphasis) - var(--space-2));
+}
+.widget-gallery-add img {
+    width: var(--icon-size-default);
+    height: var(--icon-size-default);
 }
 
 /* Placement area: the map's left side, beside the search bar and above the map view button. The search

@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="253" height="54.2683" viewBox="0 0 253 54.2683" fill="none" xmlns="http://www.w3.org/2000/svg">
+<title>위젯 갤러리 안내 말풍선 배경</title>
+<g id="&#236;&#151;&#176;&#234;&#178;&#176;&#235;&#144;&#156; &#235;&#167;&#144;&#237;&#146;&#141;&#236;&#132;&#160; &#235;&#176;&#176;&#234;&#178;&#189;" filter="url(#filter0_d_0_18)">
+<path d="M14.5 12.7683H120.5L126.5 5.7683L132.5 12.7683H238.5C242.5 12.7683 244.5 14.7683 244.5 18.7683V36.7683C244.5 40.7683 242.5 42.7683 238.5 42.7683H14.5C10.5 42.7683 8.5 40.7683 8.5 36.7683V18.7683C8.5 14.7683 10.5 12.7683 14.5 12.7683Z" fill="#EBEEE7" stroke="#858277"/>
+</g>
+<defs>
+<filter id="filter0_d_0_18" x="0" y="-5.96046e-08" width="253" height="54.2683" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="3"/>
+<feGaussianBlur stdDeviation="4"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_18"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_18" result="shape"/>
+</filter>
+</defs>
+</svg>

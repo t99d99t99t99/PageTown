@@ -8,7 +8,7 @@
     --panel-inset-block: 25px;
     --panel-inset-inline: calc(var(--space-6) - var(--window-border-width));
     --panel-heading-height: 44.5px;
-    --panel-header-search-gap: var(--space-4);
+    --panel-header-search-gap: 12.5px;
     --panel-search-list-gap: 16.5px;
     --building-row-height: var(--control-height-md);
     --building-list-visible-rows: 10;
