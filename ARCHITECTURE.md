@@ -42,7 +42,14 @@
 | `homepage/interactions/city-drag-controller.js` | 건물·피켓·카테고리 땅 드래그 간 상호 배타성, 지도 미리보기, 저장 후 갱신·되돌리기 조정 |
 | `homepage/interactions/city-mutations.js` | 건물·피켓·카테고리 땅 이동 저장, 배치 되돌리기, 땅 밀기 저장 조정 |
 | `homepage/panels/` | 카테고리·설정·Google 패널 및 검색 보조 모듈 |
-| `homepage/panels/homepage-navigation.js` | 카테고리·위젯·Google 패널 전환과 선택한 버튼 재클릭 시 닫기, 패널 없는 상태, 지도만 보기 모드와 Google 런처 Esc 동작 |
+| `homepage/panels/homepage-navigation.js` | 카테고리·위젯·Google 패널 전환과 선택한 버튼 재클릭 시 닫기, 패널 없는 상태, 지도만 보기 모드와 Google 런처 Esc 동작. 패널이 바뀌면 `onPanelChange`로 알려 위젯 편집 모드를 켜고 끔 |
+| `homepage/widgets/` | 새 탭 위젯(Figma USER-MAIN-WIDGET). 위젯 탭이 열린 동안 편집 모드로, 오른쪽 갤러리의 +나 미리보기 끌어 놓기로 배치 영역(`#widget-area`, 화면 왼쪽 끝부터 검색창 앞까지, 지도 보기 버튼 위까지. 검색창을 끄면 오른쪽 패널 앞까지)에 추가하고 16px 격자에 맞춰 끌어 옮기거나 지움. 다른 위젯 위에 놓으면 그 위젯이 떠난 자리나 가장 가까운 빈자리로 비킴 |
+| `homepage/widgets/widget-registry.js` | 위젯 종류별 이름, 칸 크기, 그리기 함수(`mount`) |
+| `homepage/widgets/widget-layout.js` | 위젯 배치 계산(순수 함수). 겹침 검사, 왼쪽 열 우선 빈자리·가장 가까운 빈자리 찾기, 픽셀→칸 맞춤, 놓은 자리의 위젯 비키기(`resolveMove`) |
+| `homepage/widgets/widget-layer.js` | 배치한 위젯 그리기·편집 모드·포인터 끌기(편집 중에는 iframe 위 덮개가 포인터를 받음, 끄는 동안 비킬 위젯을 미리 옮겨 보임)·방향키 이동·삭제, 갤러리에서 끌어 온 새 위젯의 자리 미리 보기·놓기, 영역 오른쪽 아래의 수정 완료 버튼(`onDone`, 위젯 버튼을 다시 누른 것과 같음). 다른 위젯을 비키게 하는 자리는 잠깐(0.45초) 머물러야 적용. 저장은 콜백(`settings`의 `widgets`)으로 하고 저장소에 직접 접근하지 않음 |
+| `homepage/widgets/widget-gallery.js` | 위젯 탭 패널의 갤러리 목록과 미리보기, + 버튼. 미리보기를 끌어 지도에 놓을 수 있음 |
+| `homepage/widgets/native-widgets.js` | 직접 그리는 날짜(달력)·시계(서울 시각)·최근 북마크(저장 시각 최신 3개)·오늘의 운세·유튜브 위젯. 유튜브는 검색창과 내 유튜브 페이지(홈 추천·구독·나중에 볼 동영상·시청 기록·YouTube Music) 바로가기로, 로그인된 브라우저에서 열려 계정 기준 내용을 보이며 데이터를 가져오지 않음. 운세는 포춘쿠키 앞면을 누르면 카드가 뒤집혀 대길~대흉 중 하나와 짧은 설명을 보이며, 날짜로 정해져 하루 동안 같고 연 날짜를 `options.opened`에 저장 |
+| `homepage/widgets/embed-widgets.js` | 공식 임베드 iframe 위젯. 날씨(weatherwidget.io 현재 날씨. 외부 스크립트 대신 그 스크립트처럼 프레임을 만들고 설정을 `postMessage`로 보냄), 주식(TradingView, 70%로 축소해 표시. KRX 종목은 위젯에서 막혀 기본값은 한국 시장 ETF `AMEX:EWY`), 유튜브 플레이어(프리셋·주소·열린 유튜브 탭에서 가져와 위젯 안에서 재생. 확장 페이지는 Referer를 보내지 않아 유튜브 임베드가 Error 153으로 막히므로 별도 레포 `taerim2003/webprg-widget-wrappers`의 GitHub Pages 래퍼를 거침. 사용자가 고른 직후에만 자동 재생). 제공자 표기 링크를 유지 |
 | `homepage/panels/bookmark-editor.js` | 북마크 편집 대화상자. 이름·주소·카테고리 생성/선택·건물 디자인·이모지 수정과 미리보기, 검증·저장·취소 처리 |
 | `homepage/panels/bookmark-sync-prompt.js` | Chrome 동기화 설정이 저장된 적 없는 프로필의 새 탭에 예·아니요 안내창을 엽니다. 예는 첫 가져오기, 아니요는 자동 동기화 끄기로 연결합니다. |
 | `homepage/panels/bookmark-actions.js` | 상세 카드에서 링크 복사, 북마크 삭제 확인·저장 |
@@ -113,7 +120,7 @@
 
 | 화면 | manifest 항목 | 불러오는 순서 |
 |---|---|---|
-| 새 탭 | `chrome_url_overrides.newtab` | `homepage/homepage.html` → `daisyui.generated.css`, `style.css`, `homepage/styles/homepage.css`, `map.css`, `categories.css`, `launcher.css`, `dialogs.css`, `drag.css`, `settings.css`, `shared/colors/color-picker.css`, `shared/buildings/building-picker.css`, `shared/emoji/emoji-picker.css`, `homepage/homepage.js`(module) |
+| 새 탭 | `chrome_url_overrides.newtab` | `homepage/homepage.html` → `daisyui.generated.css`, `style.css`, `homepage/styles/homepage.css`, `map.css`, `categories.css`, `launcher.css`, `dialogs.css`, `drag.css`, `settings.css`, `widgets.css`, `shared/colors/color-picker.css`, `shared/buildings/building-picker.css`, `shared/emoji/emoji-picker.css`, `homepage/homepage.js`(module) |
 | 팝업 | `action.default_popup` | `popup/popup.html` → `daisyui.generated.css`, `style.css`, `popup.css`, `shared/colors/color-picker.css`, `shared/emoji/emoji-picker.css`, `popup.js`(module) |
 
 ## 호출 관계
@@ -135,6 +142,10 @@ homepage/map/city-viewport.js ──> homepage/map/background-renderer.js ──
 homepage/homepage.js ──> homepage/map/city-render-cycle.js (데이터·설정 렌더 생명주기) ──> homepage/interactions/building-move.js / homepage/map/building-rules.js
 homepage/homepage.js ──> homepage/panels/category-focus.js / homepage/panels/category-color-editor.js / homepage/panels/bookmark-tooltip.js / homepage/panels/bookmark-editor.js
 homepage/homepage.js ──> homepage/panels/bookmark-actions.js / homepage/panels/homepage-navigation.js
+homepage/homepage.js ──> homepage/widgets/widget-layer.js / homepage/widgets/widget-gallery.js ──> homepage/widgets/widget-registry.js ──> homepage/widgets/native-widgets.js / homepage/widgets/embed-widgets.js
+homepage/widgets/widget-layer.js ──> homepage/widgets/widget-layout.js
+homepage/widgets/widget-registry.js ──> db/settings.js (WIDGET_TYPES)
+homepage/homepage.js ──> db/db.js (subscribe: 다른 탭의 위젯·북마크 변경 반영)
 homepage/homepage.js ──> homepage/panels/web-search.js ──> homepage/dom.js (웹 주소 검증) / db/search-history.js (검색어 정규화) / shared/site-icons.js (북마크 아이콘) / chrome.search
 homepage/panels/web-search.js ──> homepage/panels/google-search-suggestions.js ──> suggestqueries.google.com
 homepage/homepage.js ──> db/db.js (searchHistory) ──> db/search-history.js ──> db/storage.js
@@ -272,7 +283,7 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `customColor`: 이전 화면의 사용자 색상 지정 여부. 저장 값은 보존하지만 홈페이지 건물 색상에는 사용하지 않습니다.
 - `buildingFamily`: 이전 버전이 저장한 선택적 계열 ID. 현재 화면의 계열 선택에는 사용하지 않으며, 기존 필드는 데이터 호환을 위해 보존합니다.
 
-**지도 설정:** `{ decorationDensity?, landSpacing?, picketSize?, cityAnimation?, openInNewTab?, webSearchEnabled?, autoSyncBookmarks?, emptySpaceFill?, googleLauncher? }`
+**지도 설정:** `{ decorationDensity?, landSpacing?, picketSize?, cityAnimation?, openInNewTab?, webSearchEnabled?, autoSyncBookmarks?, emptySpaceFill?, googleLauncher?, widgets? }`
 
 - `decorationDensity`: 지도 장식 밀도. `"low"`(적게)·`"normal"`(보통)·`"high"`(많이) 중 하나이고 기본값은 `"normal"`입니다. `settings.get()`은 기본값을 채운 전체 설정을 돌려주고, `settings.edit({ decorationDensity })`는 값을 검사한 뒤 저장합니다(다른 저장 필드는 보존). 설정 창은 열 때 읽은 값을 보관하고 변경한 항목을 즉시 저장·반영합니다. 연속 입력은 쓰기 순서를 보장하면서 대기 중인 이전 입력을 최신 값으로 합칩니다. **설정 취소**는 이번에 바꾼 항목을 창을 열기 전 값으로 복원하며, **설정 저장**·Esc·바깥 클릭은 변경을 유지합니다. 취소와 전체 초기화는 진행 중인 설정 쓰기 뒤에 처리해 뒤늦은 쓰기가 복원·초기화 값을 덮지 않도록 합니다. 설정창 항목이 늘면 `db/settings.js`의 기본값과 검사 목록에 필드를 추가합니다.
 
@@ -283,6 +294,7 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `webSearchEnabled`: boolean, 기본값 true. false이면 새 탭 상단의 웹 검색창을 숨깁니다.
 - `autoSyncBookmarks`: boolean, 읽기 기본값 false. Chrome 새 탭은 저장값이 없을 때 한 탭에서만 동기화 여부를 묻고, 응답을 같은 필드에 저장합니다. 예를 선택하면 같은 탭에서 바로 동기화합니다. true이면 `homepage/homepage.js`가 새 탭을 열 때마다 크롬 북마크를 가져오고 크롬에서 지운 북마크를 삭제합니다(지금 동기화와 같은 동작).
 - `googleLauncher`: Google 앱 런처의 **내 즐겨찾기**에 표시할 앱 ID 9개의 배열(순서대로, 중복 없음). ID 목록은 `db/settings.js`의 `GOOGLE_LAUNCHER_APPS`(27개)이고 기본값은 그 앞 9개(계정·검색·지도·Play·뉴스·Gmail·드라이브·Meet·주소록)입니다. 값이 없거나 올바르지 않으면 기본값을 씁니다.
+- `widgets`: 지도 왼쪽 배치 영역에 놓은 위젯 배열 `[{ id, type, x, y, options? }]`(최대 20개, 기본값 빈 배열). `id`는 `crypto.randomUUID()`, `type`은 `db/settings.js`의 `WIDGET_TYPES`(`date`·`clock`·`recent`·`horoscope`·`weather`·`stock`·`youtube`·`youtubePlayer`) 중 하나, `x`·`y`는 배치 영역 왼쪽 위 기준 16px 칸 좌표(0~200 정수)입니다. `options`는 문자열 값만 담는 객체로, 운세 위젯을 연 날짜(`opened`, `YYYY-MM-DD`)와 유튜브 플레이어가 재생할 영상(`v`)·재생목록(`list`) ID를 저장합니다. 칸 크기는 저장하지 않고 `homepage/widgets/widget-registry.js`의 종류별 크기를 씁니다. 배열이나 항목 하나라도 올바르지 않으면 전체를 기본값으로 읽습니다.
 - `emptySpaceFill`: `{ mode, colorMode, solidColor, gradientStart, gradientEnd, angle, photoDataUrl, tileKind }`. `tileKind`는 타일 종류로 `dirt`(흙, 기본값)·`grass`(잔디)·`water`(물)·`mixed`(섞기)이며, 이 필드가 없는 예전 저장값은 다른 필드를 그대로 두고 `dirt`로 읽습니다. `mode`는 `none`·`color`·`photo`·`tile`이고 기본값은 `tile`, `colorMode`는 `solid`·`gradient`이고 기본값은 `solid`입니다. 설정 창의 네 칸은 단색(`color`+`solid`)·그라데이션(`color`+`gradient`)·타일(`tile`)·사진(`photo`)이며, `none`은 설정 창에서 더 고를 수 없고 이미 저장된 값은 그대로 읽습니다. 색상은 6자리 HEX(기본 단색·시작색 `#d7e9c8`, 끝색 `#b7d6f2`), 방향은 0~360 정수(기본 90), 사진은 JPG/PNG/WEBP의 base64 data URL(기본 빈 문자열)입니다. 업로드 원본의 용량 제한 없이 긴 변 2560px·인코딩 결과 1MiB 이내로 자동 최적화한 뒤 저장합니다(base64 변환 시 약 4/3배). 기존 저장 사진에는 새 용량 제한을 적용하지 않습니다. `homepage/map/background-renderer.js`가 이 설정으로 지도 배경을 그립니다.
 
 `db/db.js`의 `resetAllData`는 공통 쓰기 잠금 안에서 북마크를 빈 배열, 카테고리를 새 기본 카테고리 하나, 설정을 기본값, 최근 검색어를 빈 배열, 데이터 버전을 `0`, 아이콘 보정 표시를 `false`로 한 번에 저장합니다. 저장 키는 남겨 다음 실행에서 시연 데이터가 다시 생성되지 않게 합니다. 크롬 원본 북마크나 다른 서비스의 저장소는 삭제하지 않습니다. 설정 창의 초기화 확인 버튼을 눌렀을 때만 호출하며 설정 취소로 되돌릴 수 없는 별도 즉시 실행 동작입니다. 크롬 북마크 동기화도 설정 저장과 별도로 즉시 실행합니다.

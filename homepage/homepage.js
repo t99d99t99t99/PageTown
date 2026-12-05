@@ -5,6 +5,7 @@ import {
     importChromeBookmarks,
     searchHistory,
     settings,
+    subscribe,
     updateCity,
 } from "../db/db.js";
 import { openHomepageSession } from "../db/homepage-session.js";
@@ -37,6 +38,8 @@ import { createHomepageNavigation } from "./panels/homepage-navigation.js";
 import { createSettingsPanel } from "./panels/settings-panel.js";
 import { createToast } from "./panels/toast.js";
 import { setupWebSearch } from "./panels/web-search.js";
+import { createWidgetGallery } from "./widgets/widget-gallery.js";
+import { createWidgetLayer } from "./widgets/widget-layer.js";
 
 const $ = (id) => document.getElementById(id);
 const cityMutations = createCityMutations($);
@@ -397,6 +400,29 @@ const googleLauncher = createGoogleLauncher({
     onError: (message) => toast(message),
     onChange: sessionChanged,
 });
+let widgetBookmarks = [];
+const widgetContext = { getBookmarks: () => widgetBookmarks, getOpenInNewTab: () => openInNewTab };
+const widgetLayer = createWidgetLayer({
+    area: $("widget-area"),
+    load: async () => (await settings.get()).widgets,
+    save: (widgets) => settings.edit({ widgets }),
+    context: widgetContext,
+    onError: toast,
+    // Same as pressing the widget button again: closes the gallery and ends editing.
+    onDone: () => $("widget-button").click(),
+});
+const widgetGallery = createWidgetGallery({
+    list: $("widget-gallery"),
+    context: widgetContext,
+    layer: widgetLayer,
+});
+async function refreshWidgets() {
+    widgetBookmarks = await bookmarks.get();
+    widgetLayer.refreshBookmarks();
+    widgetGallery.refreshBookmarks();
+    await widgetLayer.reload();
+}
+subscribe(() => refreshWidgets().catch(console.error));
 let settingsPanel;
 let homepageNavigation;
 bookmarkEditor = createBookmarkEditor({
@@ -489,6 +515,7 @@ homepageNavigation = createHomepageNavigation({
     googleLauncher,
     getSettingsPanel: () => settingsPanel,
     hideTooltip,
+    onPanelChange: (name) => widgetLayer.setEditing(name === "widget"),
 });
 
 async function syncChromeBookmarksOnStartup() {
@@ -539,7 +566,11 @@ async function initializeHomepage() {
     homepageNavigation.finishRestore();
     if (state?.bookmark) await bookmarkEditor.open(state.bookmark.id, state.bookmark);
     fitCanvas();
-    await Promise.all([render(), googleLauncher.refresh(state?.launcher).catch(console.error)]);
+    await Promise.all([
+        render(),
+        googleLauncher.refresh(state?.launcher).catch(console.error),
+        refreshWidgets().catch(console.error),
+    ]);
     if (state) {
         for (const selector of scrollPanels) {
             const element = document.querySelector(selector);

@@ -50,6 +50,17 @@ export const GOOGLE_LAUNCHER_APPS = Object.freeze([
     "earth",
 ]);
 export const GOOGLE_LAUNCHER_SIZE = 9;
+export const WIDGET_TYPES = Object.freeze([
+    "date",
+    "clock",
+    "recent",
+    "horoscope",
+    "weather",
+    "stock",
+    "youtube",
+    "youtubePlayer",
+]);
+export const WIDGET_LIMIT = 20;
 export const DEFAULT_SETTINGS = Object.freeze({
     decorationDensity: "normal",
     landSpacing: "normal",
@@ -60,7 +71,26 @@ export const DEFAULT_SETTINGS = Object.freeze({
     autoSyncBookmarks: false,
     emptySpaceFill: DEFAULT_EMPTY_SPACE_FILL,
     googleLauncher: Object.freeze(GOOGLE_LAUNCHER_APPS.slice(0, GOOGLE_LAUNCHER_SIZE)),
+    widgets: Object.freeze([]),
 });
+
+const gridCell = (value) => Number.isInteger(value) && value >= 0 && value <= 200;
+const widgetOptions = (value) =>
+    value === undefined ||
+    (value &&
+        typeof value === "object" &&
+        !Array.isArray(value) &&
+        Object.values(value).every((item) => typeof item === "string" && item.length <= 500));
+const isWidget = (value) =>
+    value &&
+    typeof value === "object" &&
+    typeof value.id === "string" &&
+    value.id.length > 0 &&
+    value.id.length <= 64 &&
+    WIDGET_TYPES.includes(value.type) &&
+    gridCell(value.x) &&
+    gridCell(value.y) &&
+    widgetOptions(value.options);
 
 const hexColor = (value) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
 const fillValidators = {
@@ -82,6 +112,11 @@ const validators = {
         value.length === GOOGLE_LAUNCHER_SIZE &&
         new Set(value).size === GOOGLE_LAUNCHER_SIZE &&
         value.every((id) => GOOGLE_LAUNCHER_APPS.includes(id)),
+    widgets: (value) =>
+        Array.isArray(value) &&
+        value.length <= WIDGET_LIMIT &&
+        value.every(isWidget) &&
+        new Set(value.map((widget) => widget.id)).size === value.length,
     decorationDensity: (value) => DECORATION_DENSITIES.includes(value),
     landSpacing: (value) => LAND_SPACINGS.includes(value),
     picketSize: (value) =>

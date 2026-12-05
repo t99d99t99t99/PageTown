@@ -1,4 +1,4 @@
-export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, hideTooltip }) {
+export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, hideTooltip, onPanelChange }) {
     const categoryPanel = document.querySelector(".category-panel");
     const accountNav = $("account-nav");
     const canvas = $("canvas");
@@ -40,6 +40,7 @@ export function createHomepageNavigation({ $, googleLauncher, getSettingsPanel, 
         $("widget-button").setAttribute("aria-pressed", String(name === "widget"));
         $("apps-button").setAttribute("aria-expanded", String(launcherShown));
         if (next) accountNav.style.setProperty("--active-panel-offset", nextIndex - 1);
+        onPanelChange?.(name);
         for (const panel of panels)
             panel.inert = isMapOnly() || (panel.id === "settings-panel" ? name !== "settings" : panel.hidden);
         if (from) {
