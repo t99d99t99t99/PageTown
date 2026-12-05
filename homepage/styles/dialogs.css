@@ -409,7 +409,7 @@
     align-items: center;
     gap: var(--confirmation-dialog-gap);
     width: var(--confirmation-dialog-width);
-    height: auto;
+    height: fit-content; /* auto would stretch the fixed dialog between top and bottom */
     min-height: var(--confirmation-dialog-height);
     padding: var(--confirmation-dialog-padding-block-start) var(--confirmation-dialog-padding-inline)
         var(--confirmation-dialog-padding-block-end);
@@ -469,7 +469,7 @@
     overflow: hidden;
 }
 .bookmark-sync-prompt:has(.field-error:not([hidden])) {
-    height: auto;
+    height: fit-content;
 }
 .bookmark-sync-prompt h2,
 .bookmark-sync-prompt > p:not(.field-error) {
@@ -489,7 +489,7 @@
     flex: 0 0 var(--popup-action-width);
 }
 #category-merge {
-    height: auto;
+    height: fit-content;
     min-height: 257px;
     gap: var(--confirmation-dialog-content-gap);
 }
