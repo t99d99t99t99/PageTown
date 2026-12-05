@@ -69,7 +69,13 @@ const scheduleHide = (...args) => bookmarkTooltip.scheduleHide(...args);
 const inHoverCorridor = (...args) => bookmarkTooltip.inHoverCorridor(...args);
 const toast = createToast($);
 const bookmarkSearch = createBookmarkSearch();
-const webSearch = setupWebSearch({ $, showMessage: toast, bookmarkSearch, searchHistory });
+const webSearch = setupWebSearch({
+    $,
+    showMessage: toast,
+    bookmarkSearch,
+    searchHistory,
+    getOpenInNewTab: () => openInNewTab,
+});
 const hoverBridge = $("bookmark-hover-bridge");
 const traffic = createTraffic($("traffic"));
 let scheduleSessionSave = () => {};

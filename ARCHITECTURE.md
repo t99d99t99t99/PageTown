@@ -290,7 +290,7 @@ DB 초기화는 공통 쓰기 잠금 안에서 저장된 버전보다 높은 마
 - `landSpacing`: 칸 여백. `"tight"`(꽉 차게)·`"normal"`(1.5배)·`"wide"`(2배) 중 하나이고 기본값은 `"normal"`입니다. 구역 크기 계산에 쓰입니다(`homepage/map/layout.js`).
 - `picketSize`: 50~150% 사이의 10% 단위 정수. 기본값 100은 기존 크기이며 `#world`의 CSS 변수로 팻말 받침점 기준 배율을 적용합니다. 구역이나 팻말의 칸 배치는 그대로 유지합니다.
 - `cityAnimation`: boolean, 기본값 true. `homepage/homepage.js`가 설정을 읽어 `traffic.setEnabled`에 전달합니다. false이면 교통 요소만 정지하며 호버·대화상자 페이드는 유지합니다. OS 움직임 줄이기는 이 설정보다 우선합니다.
-- `openInNewTab`: boolean, 기본값 true. 일반 건물 클릭을 새 탭으로 열고 false이면 현재 탭으로 엽니다. Ctrl/⌘·Shift·가운데 클릭 등 브라우저 기본 동작과 방문 횟수 기록은 유지합니다.
+- `openInNewTab`: boolean, 기본값 true. 일반 건물 클릭과 상단 웹 검색(검색 결과·주소·추천 북마크)을 새 탭으로 열고 false이면 현재 탭으로 엽니다. Ctrl/⌘·Shift·가운데 클릭 등 브라우저 기본 동작과 방문 횟수 기록은 유지합니다.
 - `webSearchEnabled`: boolean, 기본값 true. false이면 새 탭 상단의 웹 검색창을 숨깁니다.
 - `autoSyncBookmarks`: boolean, 읽기 기본값 false. Chrome 새 탭은 저장값이 없을 때 한 탭에서만 동기화 여부를 묻고, 응답을 같은 필드에 저장합니다. 예를 선택하면 같은 탭에서 바로 동기화합니다. true이면 `homepage/homepage.js`가 새 탭을 열 때마다 크롬 북마크를 가져오고 크롬에서 지운 북마크를 삭제합니다(지금 동기화와 같은 동작).
 - `googleLauncher`: Google 앱 런처의 **내 즐겨찾기**에 표시할 앱 ID 9개의 배열(순서대로, 중복 없음). ID 목록은 `db/settings.js`의 `GOOGLE_LAUNCHER_APPS`(27개)이고 기본값은 그 앞 9개(계정·검색·지도·Play·뉴스·Gmail·드라이브·Meet·주소록)입니다. 값이 없거나 올바르지 않으면 기본값을 씁니다.
