@@ -108,6 +108,7 @@
 | `style.css` | 두 페이지가 공유하는 디자인 토큰(CSS 변수)과 기본 스타일 |
 | `assets/ui/navigation/`, `categories/`, `settings/`, `tooltip/`, `emoji/`, `popup/` | 용도별 홈페이지·팝업 UI SVG 아이콘. `google/`에는 Google 서비스 PNG 아이콘. 출처는 README.md |
 | `assets/ui/tooltip/bookmark-tooltip-divider.svg` | 건물 호버 카드 헤더 아래 Figma 구분선 원본 |
+| `assets/ui/tooltip/settings-animation-help.svg`, `assets/ui/tooltip/widget-gallery-help.svg` | 설정의 도시 애니메이션 안내와 위젯 갤러리의 추가 안내에 쓰는 일체형 말풍선 배경·꼬리·그림자 SVG |
 | `assets/ui/popup/popup-arrow-left.svg`, `assets/ui/popup/popup-arrow-right.svg` | 건물 선택 화살표 SVG. 표시 크기는 왼쪽 14×15, 오른쪽 14×14이며 출처는 README.md |
 | `daisyui.generated.css` | `homepage/`와 `popup/`이 사용하는 daisyUI 정적 번들. `debug/ui-preview/src/app.css`에서 자동 생성하며 직접 수정하지 않음 |
 | `assets/` | 아이콘과 건물 이미지. `assets/Isometric City/`는 에셋 팩 원본으로, 지도에는 도로·바닥 타일, 건물, `Characters/`(사람)·`Vehicles/`(차·헬리콥터), `Props/`의 신호등(traffic.js)과 나무·꽃·풀·바위·가로등·쓰레기통·우체통·울타리(구역 빈칸 장식)를 쓰고 나머지 소품은 아직 쓰지 않음. `wall-mask-buildings/`는 건물 에셋별 벽면 마스크. `ui/`는 `navigation/`, `categories/`, `settings/`, `tooltip/`, `emoji/`, `popup/`의 용도별 화면 아이콘과 `google/`의 Google 서비스 아이콘. 출처는 README.md |
