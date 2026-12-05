@@ -243,9 +243,21 @@
     border-radius: var(--radius-pill);
     background: var(--color-base-content);
     color: var(--color-base-100);
-    font-size: var(--font-size-sm);
-    line-height: 1;
     cursor: pointer;
+}
+/* The cross is drawn with two bars so it sits exactly in the middle (a "×" glyph sits off center). */
+.widget-remove::before,
+.widget-remove::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: 50%;
+    height: var(--border-width-emphasis);
+    border-radius: var(--radius-pill);
+    background: currentColor;
+    rotate: 45deg;
+}
+.widget-remove::after {
+    rotate: -45deg;
 }
 .widget-drop {
     position: absolute;

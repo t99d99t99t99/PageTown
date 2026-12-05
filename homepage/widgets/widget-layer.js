@@ -55,7 +55,7 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
         cover.tabIndex = editing ? 0 : -1;
         cover.setAttribute("role", "button");
         cover.setAttribute("aria-label", `${definition.name} 위젯 옮기기. 방향키로 한 칸씩 움직입니다.`);
-        const remove = element("button", "widget-remove", "×");
+        const remove = element("button", "widget-remove");
         remove.type = "button";
         remove.setAttribute("aria-label", `${definition.name} 위젯 삭제`);
         remove.addEventListener("click", () => commit(items.filter((other) => other.id !== item.id)));
