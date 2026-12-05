@@ -563,6 +563,7 @@
 @media (prefers-reduced-motion: reduce) {
     #world.animated,
     #world.camera-controlled.camera-zooming,
+    #world.camera-controlled.camera-smooth-zooming,
     .zone svg,
     #ground,
     #zones,

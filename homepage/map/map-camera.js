@@ -2,20 +2,30 @@ import { clamp, spaceAround } from "../overlay-placement.js";
 
 // WheelEvent has no device type, so the first event of a gesture is read for signs of one:
 // "wheel" (a mouse wheel notch: zoom), "pad" (trackpad fingers: scroll, or pinch with ctrlKey) or
-// null when it could be either. A Windows mouse reports wheelDeltaY in whole notches of 120 that are
-// not three times deltaY, as they are on a Mac. A Mac mouse notch (about 4px at its slowest) looks
-// like the start of a trackpad scroll, so the caller tells those apart by what follows (see NOTCH_MS).
+// null when it could be either. Browser zoom can change a mouse notch from 120 to another value;
+// then a large difference from the trackpad's wheelDeltaY ≈ -3 * deltaY still identifies the mouse.
+// A small Mac mouse notch can remain ambiguous, so the caller checks what follows (see NOTCH_MS).
 export function wheelKind(event) {
     if (event.deltaMode !== 0) return "wheel";
     if (event.deltaX) return "pad";
     const notches = event.wheelDeltaY;
-    if (notches && notches % 120 === 0 && Math.abs(notches + event.deltaY * 3) >= 1) return "wheel";
+    // Ctrl + two-finger scrolling produces small, continuous wheel deltas; a pinch has large
+    // wheelDeltaY notches even when deltaY is small.
+    if (event.ctrlKey && Math.abs(notches) < 40 && Math.abs(event.deltaY) < 40) return "pad";
+    // Chrome also reports a fixed wheelDeltaY for a trackpad pinch. Its ctrl+wheel deltaY is
+    // much smaller than a mouse notch, so do not let the mouse heuristic consume every pinch event.
+    if (event.ctrlKey && notches && Math.abs(event.deltaY) < Math.abs(notches) / 2) return "pad";
+    const differentFromPad = Math.abs(notches + event.deltaY * 3);
+    const wholeNotch = notches && notches % 120 === 0 && differentFromPad >= 1;
+    // Require a large difference for non-120 values so rounding in a trackpad event stays a pan.
+    const scaledNotch = notches && differentFromPad >= Math.max(12, Math.abs(notches) / 2);
+    if (wholeNotch || scaledNotch) return "wheel";
     if (Math.abs(event.deltaY) < 4) return "pad";
     return null;
 }
 
 // Pixel-art assets are sharpest when one source pixel covers a whole number of device pixels.
-// Wheel zoom levels (device px per source px) are indexed: 0 → 1, 1 → 1.5, 2 → 2, 3 → 2.5 …;
+// Reference zoom levels (device px per source px) are indexed: 0 → 1, 1 → 1.5, 2 → 2, 3 → 2.5 …;
 // -1 → 1/2, -2 → 1/3 …. Half steps repeat an even 2-to-3 pixel pattern, unlike arbitrary scales.
 // `ratio` is device pixels per CSS pixel (homepage canvas × devicePixelRatio).
 export function levelIndex(zoom, ratio) {
@@ -66,9 +76,7 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
     const NOTCH_MS = 40;
     let wheelStepTime = -Infinity;
     const WHEEL_STEP_MS = 200;
-    // Pinch input collected (in log-zoom units) until it is enough for one zoom level.
-    let pendingZoom = 0;
-    const LEVEL_STEP = 0.15;
+    const WHEEL_ZOOM_FACTOR = 1.25;
     // Animation frame of a focus() glide; a wheel or drag gesture stops it.
     let glide = 0;
     const GLIDE_SECONDS = 1.2;
@@ -102,11 +110,13 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
         apply();
         onChange({ ...view });
     }
-    // Zoom steps glide between levels (CSS .camera-zooming); panning follows the pointer directly.
+    // Mouse wheel zoom glides between targets; smooth Ctrl + trackpad zoom gets a shorter transition.
+    // Panning follows the pointer directly.
     function change(next, zooming = false) {
         cancelAnimationFrame(glide);
         glide = 0;
-        world.classList.toggle("camera-zooming", zooming);
+        world.classList.toggle("camera-zooming", zooming === true);
+        world.classList.toggle("camera-smooth-zooming", zooming === "smooth");
         view = snap(contain(next));
         manual = true;
         interacting = true;
@@ -115,6 +125,7 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
         clearTimeout(settleTimer);
         settleTimer = setTimeout(() => {
             if (!drag) interacting = false;
+            world.classList.remove("camera-smooth-zooming");
         }, 160);
     }
     function geometry() {
@@ -122,30 +133,38 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
         return { rect, scale: rect.width / canvas.offsetWidth };
     }
     // One wheel event of the gesture under way: a trackpad scroll moves the view, a mouse wheel notch
-    // zooms one level, and a pinch (or ctrl + trackpad scroll) adds up to a level.
-    function applyWheel({ deltaX, deltaY, ctrl, clientX, clientY }) {
+    // zooms by a fixed ratio, and a pinch or Ctrl + trackpad scroll zooms continuously.
+    function applyWheel({ deltaX, deltaY, ctrl, clientX, clientY, notch }) {
         if (!view) return;
         const { rect, scale } = geometry();
+        if (gesture.smooth || (gesture.kind === "pad" && ctrl)) {
+            const point = { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale };
+            const next = zoomAt(
+                view,
+                point,
+                Math.exp(-clamp(deltaY, -40, 40) * (gesture.smooth ? 0.006 : 0.0055)),
+                levelZoom(minimumLevel(), ratio()),
+                4,
+            );
+            if (next.zoom !== view.zoom) change(next, gesture.smooth ? "smooth" : false);
+            return;
+        }
         if (gesture.kind === "pad" && !ctrl) {
             change({ ...view, x: view.x - deltaX / scale, y: view.y - deltaY / scale });
             return;
         }
-        if (gesture.kind === "wheel") {
-            // One level per WHEEL_STEP_MS at most: a spin (or a wheel that sends several events a notch)
-            // would otherwise run through every level at once.
-            const now = performance.now();
-            if (now - wheelStepTime < WHEEL_STEP_MS) return;
-            wheelStepTime = now;
-            pendingZoom = -Math.sign(deltaY) * LEVEL_STEP;
-        } else pendingZoom += -clamp(deltaY, -240, 240) * 0.01;
-        if (!pendingZoom || Math.abs(pendingZoom) < LEVEL_STEP) return;
-        const r = ratio();
-        const level = nextZoomLevel(view.zoom, r, Math.sign(pendingZoom));
-        const zoom = levelZoom(level, r);
-        pendingZoom = 0;
-        if (level < minimumLevel() || zoom > 4) return;
+        if (gesture.kind !== "wheel") return;
+        // A clear mouse notch is one step even during a fast spin. Throttle only ambiguous
+        // fragments, which some mice emit more than once for a single notch.
+        const now = performance.now();
+        if (!notch && now - wheelStepTime < WHEEL_STEP_MS) return;
+        wheelStepTime = now;
+        const direction = -Math.sign(deltaY);
+        if (!direction) return;
         const point = { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale };
-        change(zoomAt(view, point, zoom / view.zoom, 0, Infinity), true);
+        const factor = direction > 0 ? WHEEL_ZOOM_FACTOR : 1 / WHEEL_ZOOM_FACTOR;
+        const next = zoomAt(view, point, factor, levelZoom(minimumLevel(), ratio()), 4);
+        if (next.zoom !== view.zoom) change(next, true);
     }
     surface.addEventListener(
         "wheel",
@@ -154,12 +173,21 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
             event.preventDefault();
             const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? geometry().rect.height : 1;
             const { ctrlKey: ctrl, clientX, clientY } = event;
-            const sample = { deltaX: event.deltaX * unit, deltaY: event.deltaY * unit, ctrl, clientX, clientY };
+            const kind = wheelKind(event);
+            const smooth =
+                ctrl && event.deltaMode === 0 && Math.abs(event.wheelDeltaY) < 40 && Math.abs(event.deltaY) < 40;
+            const sample = {
+                deltaX: event.deltaX * unit,
+                deltaY: event.deltaY * unit,
+                ctrl,
+                clientX,
+                clientY,
+                notch: kind === "wheel",
+            };
             const now = performance.now();
             if (!gesture || now - wheelTime > GESTURE_MS || gesture.ctrl !== ctrl) {
                 clearTimeout(notchTimer);
-                gesture = { kind: wheelKind(event), ctrl, held: null };
-                pendingZoom = 0;
+                gesture = { kind, ctrl, held: null, smooth };
             }
             wheelTime = now;
             if (gesture.kind === null) {
@@ -281,7 +309,7 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
             manual = false;
             cancelAnimationFrame(glide);
             glide = 0;
-            world.classList.remove("camera-controlled", "camera-zooming");
+            world.classList.remove("camera-controlled", "camera-zooming", "camera-smooth-zooming");
         },
         // `next` shows the whole city; `bounds` is the city's box in world coordinates.
         fit(next, bounds) {
@@ -367,7 +395,11 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
                     best = { left, top, shrink, distance };
             }
             if (!best) return;
-            const moving = frame || glide || world.classList.contains("camera-zooming");
+            const moving =
+                frame ||
+                glide ||
+                world.classList.contains("camera-zooming") ||
+                world.classList.contains("camera-smooth-zooming");
             if (!moving && best.shrink === 1 && best.distance < 1) return;
 
             const drawn = new DOMMatrixReadOnly(getComputedStyle(world).transform);
@@ -377,7 +409,7 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
             glide = 0;
             manual = true;
             world.classList.add("camera-controlled");
-            world.classList.remove("camera-zooming");
+            world.classList.remove("camera-zooming", "camera-smooth-zooming");
             view = snap({
                 x: (best.left - rect.left - (x - rect.left) * best.shrink) / scale + drawn.e * best.shrink,
                 y: (best.top - rect.top - (y - rect.top) * best.shrink) / scale + drawn.f * best.shrink,
@@ -403,7 +435,7 @@ export function createMapCamera({ surface, canvas, world, canStart, canPan = () 
             const toCenter = { x: (screen.x - to.x) / to.zoom, y: (screen.y - to.y) / to.zoom };
             manual = true;
             world.classList.add("camera-controlled");
-            world.classList.remove("camera-zooming");
+            world.classList.remove("camera-zooming", "camera-smooth-zooming");
             const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             const start = performance.now();
             let notified = start;
