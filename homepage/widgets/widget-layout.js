@@ -3,7 +3,7 @@
 export const WIDGET_CELL = 16;
 export const WIDGET_GAP = 6;
 
-const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+export const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 function fits(box, others, columns, rows) {
     return (

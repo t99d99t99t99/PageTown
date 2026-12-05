@@ -1,13 +1,19 @@
 // Widgets placed over the map (Figma USER-MAIN-WIDGET). In edit mode they can be dragged on the grid or
 // removed; a widget dropped on others makes them step aside. Saving goes through `save`.
+// `setScale` enlarges the grid cell and everything on it by the same factor (CSS `zoom`), so widgets keep their
+// layout. Cards and the drop indicator are positioned in unscaled pixels; pointer offsets are divided by `scale`.
 import { WIDGET_LIMIT } from "../../db/settings.js";
 import { element } from "../dom.js";
-import { findFreeSlot, resolveMove, snapToCell, WIDGET_CELL, WIDGET_GAP } from "./widget-layout.js";
+import { findFreeSlot, overlaps, resolveMove, snapToCell, WIDGET_CELL, WIDGET_GAP } from "./widget-layout.js";
 import { widgetDefinition } from "./widget-registry.js";
 
 export function createWidgetLayer({ area, load, save, context, onError, onDone }) {
     let items = [];
     let editing = false;
+    let scale = 1;
+    let loaded = false;
+    // Widgets with no room in the area at the current scale. They keep their saved spot and take no space.
+    let hidden = new Set();
     const mounted = new Map();
     const drop = element("div", "widget-drop");
     drop.hidden = true;
@@ -17,12 +23,13 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
     done.addEventListener("click", () => onDone());
     area.append(drop, done);
 
-    const columns = () => Math.floor(area.clientWidth / WIDGET_CELL);
-    const rows = () => Math.floor(area.clientHeight / WIDGET_CELL);
+    const columns = () => Math.floor(area.clientWidth / (WIDGET_CELL * scale));
+    const rows = () => Math.floor(area.clientHeight / (WIDGET_CELL * scale));
     const boxOf = (item) => {
         const { w, h } = widgetDefinition(item.type);
         return { id: item.id, x: item.x, y: item.y, w, h };
     };
+    const shownBoxes = () => items.filter((item) => !hidden.has(item.id)).map(boxOf);
     // Cards sit inside their cells with a gap, so neighbours do not touch.
     const place = (node, box) => {
         node.style.left = `${box.x * WIDGET_CELL + WIDGET_GAP / 2}px`;
@@ -96,11 +103,12 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
                 mounted.set(item.id, entry);
             }
             entry.item = item;
+            entry.card.hidden = hidden.has(item.id);
             place(entry.card, boxOf(item));
         }
     }
 
-    const planMove = (id, target) => resolveMove(items.map(boxOf), id, target, columns(), rows());
+    const planMove = (id, target) => resolveMove(shownBoxes(), id, target, columns(), rows());
     const moved = (moves) => items.map((item) => (moves.has(item.id) ? { ...item, ...moves.get(item.id) } : item));
 
     const NEW_WIDGET = "new-widget";
@@ -114,16 +122,17 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
     function newWidgetPlan(type, clientLeft, clientTop) {
         const origin = area.getBoundingClientRect();
         const { w, h } = widgetDefinition(type);
-        const left = clientLeft - origin.left;
-        const top = clientTop - origin.top;
+        const left = (clientLeft - origin.left) / scale;
+        const top = (clientTop - origin.top) / scale;
         const middleX = left + (w * WIDGET_CELL) / 2;
         const middleY = top + (h * WIDGET_CELL) / 2;
-        if (middleX < 0 || middleY < 0 || middleX > origin.width || middleY > origin.height) return null;
+        if (middleX < 0 || middleY < 0 || middleX > origin.width / scale || middleY > origin.height / scale)
+            return null;
         const target = snapToCell(left, top, { w, h }, columns(), rows());
         const box = { id: NEW_WIDGET, ...target, w, h };
         return {
             box,
-            moves: resolveMove([...items.map(boxOf), box], NEW_WIDGET, target, columns(), rows()),
+            moves: resolveMove([...shownBoxes(), box], NEW_WIDGET, target, columns(), rows()),
         };
     }
     let newDrop = null;
@@ -187,15 +196,11 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
         });
         cover.addEventListener("pointermove", (event) => {
             if (!start) return;
-            card.style.translate = `${event.clientX - start.x}px ${event.clientY - start.y}px`;
+            const dx = (event.clientX - start.x) / scale;
+            const dy = (event.clientY - start.y) / scale;
+            card.style.translate = `${dx}px ${dy}px`;
             const box = boxOf(items.find((item) => item.id === id));
-            const target = snapToCell(
-                box.x * WIDGET_CELL + event.clientX - start.x,
-                box.y * WIDGET_CELL + event.clientY - start.y,
-                box,
-                columns(),
-                rows(),
-            );
+            const target = snapToCell(box.x * WIDGET_CELL + dx, box.y * WIDGET_CELL + dy, box, columns(), rows());
             if (start.target?.x === target.x && start.target?.y === target.y) return;
             start.target = target;
             if (target.x === box.x && target.y === box.y) {
@@ -228,7 +233,62 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
         });
     }
 
+    // Places `order` one by one. With `keep`, a widget that lies inside the area clear of those placed before stays;
+    // otherwise, when `move` is set, it takes the first free spot. Returns the moves and the widgets left without room.
+    function pack(order, keep, move) {
+        const placed = [];
+        const moves = new Map();
+        const left = new Set();
+        for (const item of order) {
+            const box = boxOf(item);
+            const inside = box.x + box.w <= columns() && box.y + box.h <= rows();
+            if (keep && inside && !placed.some((other) => overlaps(other, box))) {
+                placed.push(box);
+                continue;
+            }
+            const slot = move ? findFreeSlot(box, placed, columns(), rows()) : null;
+            if (!slot) {
+                left.add(item.id);
+                continue;
+            }
+            placed.push({ ...box, ...slot });
+            if (slot.x !== box.x || slot.y !== box.y) moves.set(item.id, { x: slot.x, y: slot.y });
+        }
+        return { moves, left };
+    }
+    // Widgets keep their spots where they can. If some would then have no room, the whole layout is packed again,
+    // largest first, when that leaves fewer widgets out. Widgets still without room are hidden.
+    function arrange(move) {
+        let plan = pack(items, true, move);
+        if (move && plan.left.size) {
+            const size = (item) => widgetDefinition(item.type).w * widgetDefinition(item.type).h;
+            const repacked = pack(
+                [...items].sort((a, b) => size(b) - size(a)),
+                false,
+                true,
+            );
+            if (repacked.left.size < plan.left.size) plan = repacked;
+        }
+        hidden = plan.left;
+        return plan.moves.size ? moved(plan.moves) : items;
+    }
+    function rearrange() {
+        const next = arrange(true);
+        if (next === items) draw();
+        else commit(next);
+        if (hidden.size) onError(`자리가 없어 위젯 ${hidden.size}개를 숨겼습니다. 배율을 줄이면 다시 보입니다.`);
+    }
+
     return {
+        get scale() {
+            return scale;
+        },
+        // Widget size factor (UI scale: 0.5, 0.8, 1, 1.2 or 1.5). Cells become WIDGET_CELL × value pixels.
+        setScale(value) {
+            scale = value;
+            area.style.setProperty("--widget-scale", String(value));
+            if (loaded) rearrange();
+        },
         async reload() {
             try {
                 items = (await load()).filter((item) => widgetDefinition(item.type));
@@ -236,12 +296,19 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
                 console.error(error);
                 onError("위젯을 불러오지 못했습니다.");
             }
-            draw();
+            const first = !loaded;
+            loaded = true;
+            // A scale set before the first load arranges the widgets once they are known.
+            if (first && scale !== 1) rearrange();
+            else {
+                arrange(false);
+                draw();
+            }
         },
         add(type) {
             if (isFull()) return;
             const { w, h } = widgetDefinition(type);
-            const slot = findFreeSlot({ w, h }, items.map(boxOf), columns(), rows());
+            const slot = findFreeSlot({ w, h }, shownBoxes(), columns(), rows());
             if (!slot) {
                 onError("위젯을 놓을 빈자리가 없습니다. 다른 위젯을 옮기거나 지운 뒤 다시 추가해 주세요.");
                 return;

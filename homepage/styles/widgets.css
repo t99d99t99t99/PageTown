@@ -65,6 +65,7 @@
    .map-view-toggle). */
 .widget-area {
     --widget-cell: var(--space-4);
+    --widget-scale: 1;
     position: absolute;
     top: var(--homepage-corner-inset);
     left: var(--homepage-corner-inset);
@@ -83,7 +84,7 @@
     background-image:
         linear-gradient(to right, var(--color-selection-overlay) var(--border-width), transparent var(--border-width)),
         linear-gradient(to bottom, var(--color-selection-overlay) var(--border-width), transparent var(--border-width));
-    background-size: var(--widget-cell) var(--widget-cell);
+    background-size: calc(var(--widget-cell) * var(--widget-scale)) calc(var(--widget-cell) * var(--widget-scale));
 }
 #canvas[data-map-overlays-pending] > .widget-area {
     visibility: hidden;
@@ -258,6 +259,15 @@
 }
 .widget-remove::after {
     rotate: -45deg;
+}
+/* Placed cards and the drop indicator grow with the cell (widget-layer.js setScale). */
+.widget-area > .widget-card,
+.widget-drop {
+    zoom: var(--widget-scale);
+}
+/* No room at the current scale (widget-layer.js arrange). */
+.widget-area > .widget-card[hidden] {
+    display: none;
 }
 .widget-drop {
     position: absolute;
