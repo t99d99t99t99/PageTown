@@ -285,6 +285,7 @@ export function createWidgetLayer({ area, load, save, context, onError, onDone }
         },
         // Widget size factor (UI scale: 0.5, 0.8, 1, 1.2 or 1.5). Cells become WIDGET_CELL × value pixels.
         setScale(value) {
+            if (scale === value) return;
             scale = value;
             area.style.setProperty("--widget-scale", String(value));
             if (loaded) rearrange();

@@ -15,6 +15,7 @@
     color: var(--color-base-content);
     box-shadow: var(--shadow-depth-1);
     font-family: var(--font-family-category);
+    zoom: var(--ui-scale, 1);
 }
 #settings-form,
 .settings-body {

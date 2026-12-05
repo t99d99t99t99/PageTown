@@ -6,6 +6,7 @@ export const DECORATION_DENSITIES = ["low", "normal", "high"];
 // "칸 여백": how many land cells each building gets (layout.js `SPACINGS`).
 export const LAND_SPACINGS = ["tight", "normal", "wide"];
 export const PICKET_SIZE_RANGE = Object.freeze({ min: 50, max: 150, step: 10 });
+export const UI_SCALES = Object.freeze([0.5, 0.8, 1, 1.2, 1.5]);
 // Ground kinds under "타일" (homepage/map/background.js).
 export const TILE_KINDS = ["dirt", "grass", "water", "mixed"];
 export const DEFAULT_EMPTY_SPACE_FILL = Object.freeze({
@@ -65,6 +66,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
     decorationDensity: "normal",
     landSpacing: "normal",
     picketSize: 100,
+    uiScale: 1,
+    siteIconScale: 1,
     cityAnimation: true,
     openInNewTab: true,
     webSearchEnabled: true,
@@ -124,6 +127,8 @@ const validators = {
         value >= PICKET_SIZE_RANGE.min &&
         value <= PICKET_SIZE_RANGE.max &&
         (value - PICKET_SIZE_RANGE.min) % PICKET_SIZE_RANGE.step === 0,
+    uiScale: (value) => UI_SCALES.includes(value),
+    siteIconScale: (value) => UI_SCALES.includes(value),
     cityAnimation: (value) => typeof value === "boolean",
     openInNewTab: (value) => typeof value === "boolean",
     webSearchEnabled: (value) => typeof value === "boolean",

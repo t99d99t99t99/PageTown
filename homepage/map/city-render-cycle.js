@@ -9,6 +9,8 @@ export function createCityRenderCycle({
     setLandSpacing,
     setLandSpacingInLayout,
     setDecorationDensity,
+    setUiScale,
+    setSiteIconScale,
     setOpenInNewTab,
     setWebSearchEnabled,
     setPicketSize,
@@ -47,6 +49,8 @@ export function createCityRenderCycle({
             const { groups, total } = await arrangeCity(refit);
             if (version !== renderVersion) return;
             setDecorationDensity(mapSettings.decorationDensity);
+            setUiScale(mapSettings.uiScale);
+            setSiteIconScale(mapSettings.siteIconScale);
             setOpenInNewTab(mapSettings.openInNewTab);
             setWebSearchEnabled(mapSettings.webSearchEnabled);
             setPicketSize(mapSettings.picketSize);
