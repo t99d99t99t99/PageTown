@@ -37,7 +37,7 @@
 | `homepage/map/` | 지도 배치·배경·렌더링·건물 표현·교통 계산 모듈 |
 | `homepage/map/city-renderer.js` | 지도 타일·건물·장식·피켓 DOM 생성, 카테고리별 색상 적용과 렌더 캐시. 클릭/호버 동작은 콜백으로 연결하고, 새 건물 색인과 드래그 미리보기도 처리 |
 | `homepage/map/city-render-cycle.js` | 설정·저장 데이터를 도시 화면에 반영하는 렌더 생명주기, 미리보기 적용, 렌더 서명 비교와 패널 동기화 |
-| `homepage/map/city-viewport.js` | 홈페이지 창과 카테고리 패널 위치에 맞춘 캔버스·지도 영역 설정, 첫 도시 맞춤 배치, 카테고리 땅으로 이동, 배경 그리기 상태 관리 |
+| `homepage/map/city-viewport.js` | 홈페이지 창과 카테고리 패널 위치에 맞춘 캔버스·지도 영역 설정, 첫 도시 맞춤 배치(검색창이 켜져 있으면 검색창 가운데에 맞추고 카테고리 패널과 겹치지 않게 크기 조정), 카테고리 땅으로 이동, 배경 그리기 상태 관리 |
 | `homepage/interactions/` | 건물·피켓·목록 순서 드래그와 배치 변경 모듈 |
 | `homepage/interactions/city-drag-controller.js` | 건물·피켓·카테고리 땅 드래그 간 상호 배타성, 지도 미리보기, 저장 후 갱신·되돌리기 조정 |
 | `homepage/interactions/city-mutations.js` | 건물·피켓·카테고리 땅 이동 저장, 배치 되돌리기, 땅 밀기 저장 조정 |

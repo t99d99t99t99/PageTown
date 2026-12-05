@@ -31,6 +31,21 @@ export function createCityViewport({ $, getCamera, getFill, hideTooltip, toast }
         hideTooltip();
     }
 
+    // Centres the city under the web search bar, keeping it clear of the category panel on the right.
+    // Without the search bar the city fills the whole map area.
+    function searchCenteredArea() {
+        const search = $("web-search");
+        const canvas = $("canvas");
+        if (search.hidden) return mapArea;
+        const canvasRect = canvas.getBoundingClientRect();
+        const searchRect = search.getBoundingClientRect();
+        const scaleX = canvasRect.width / canvas.offsetWidth || 1;
+        const center = (searchRect.left + searchRect.width / 2 - canvasRect.left) / scaleX;
+        const half = Math.min(center - mapArea.left, mapArea.left + mapArea.width - center);
+        if (half < 125) return mapArea;
+        return { left: center - half, width: half * 2 };
+    }
+
     function fitCity(tiles) {
         if (!tiles.length) return;
         let minLeft = Infinity;
@@ -48,8 +63,9 @@ export function createCityViewport({ $, getCamera, getFill, hideTooltip, toast }
         const width = maxRight - minLeft;
         const height = maxBottom - minTop;
         const camera = getCamera();
-        const zoom = Math.min(MAX_ZOOM, mapArea.width / width, mapArea.height / height);
-        const x = mapArea.left + (mapArea.width - width * zoom) / 2 - minLeft * zoom;
+        const { left: areaLeft, width: areaWidth } = searchCenteredArea();
+        const zoom = Math.min(MAX_ZOOM, areaWidth / width, mapArea.height / height);
+        const x = areaLeft + (areaWidth - width * zoom) / 2 - minLeft * zoom;
         const y = mapArea.top + (mapArea.height - height * zoom) / 2 - minTop * zoom;
         const world = $("world");
         const first = !world.style.transform;
