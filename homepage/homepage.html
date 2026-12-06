@@ -137,7 +137,7 @@
                     <header class="settings-heading"><img src="../assets/ui/settings/settings-panel.svg" width="24" height="24" alt=""><h2 id="settings-title">설정</h2></header>
                     <hr class="settings-divider">
                     <div class="settings-body">
-                        <h3 class="settings-section-title settings-section-title-first">지도 구성</h3>
+                        <h3 class="settings-section-title settings-section-title-with-fields">지도 구성</h3>
                         <div class="settings-field">
                             <h4 id="settings-density-title">지도 장식 밀도</h4>
                             <fieldset id="settings-density" class="settings-segments" aria-labelledby="settings-density-title"><button type="button" data-density="low" aria-pressed="false">적게</button><button type="button" data-density="normal" aria-pressed="true">보통</button><button type="button" data-density="high" aria-pressed="false">많이</button></fieldset>
@@ -146,21 +146,23 @@
                             <h4 id="settings-spacing-title">건물 밀도</h4>
                             <fieldset id="settings-spacing" class="settings-segments" aria-labelledby="settings-spacing-title"><button type="button" data-spacing="wide" aria-pressed="false">낮음</button><button type="button" data-spacing="normal" aria-pressed="true">중간</button><button type="button" data-spacing="tight" aria-pressed="false">높음</button></fieldset>
                         </div>
-                        <div class="settings-field settings-picket-field">
-                            <div class="settings-picket-label"><label for="settings-picket-size">표지판 크기</label><output id="settings-picket-value" for="settings-picket-size">보통</output></div>
-                            <input id="settings-picket-size" class="settings-picket-size" type="range" min="50" max="150" step="10" value="100" aria-valuetext="보통">
+                        <div class="settings-field settings-range-field">
+                            <div class="settings-range-label"><label for="settings-picket-size">표지판 크기</label><output id="settings-picket-value" for="settings-picket-size">보통</output></div>
+                            <input id="settings-picket-size" class="settings-range-input" type="range" min="50" max="150" step="10" value="100" aria-valuetext="보통">
+                        </div>
+                        <div class="settings-field settings-range-field">
+                            <div class="settings-range-label"><label for="settings-site-icon-scale">사이트 아이콘 크기</label><output id="settings-site-icon-scale-value" for="settings-site-icon-scale">1.0배</output></div>
+                            <input id="settings-site-icon-scale" class="settings-range-input" type="range" min="0" max="4" step="1" value="2" aria-valuetext="1.0배">
+                            <div class="settings-scale-ticks" aria-hidden="true"><span><i></i><small>0.5</small></span><span><i></i><small>0.8</small></span><span><i></i><small>1.0</small></span><span><i></i><small>1.2</small></span><span><i></i><small>1.5</small></span></div>
                         </div>
                         <div class="settings-field">
                             <h4 id="settings-ui-scale-title">UI 크기</h4>
-                            <fieldset id="settings-ui-scale" class="settings-segments" aria-labelledby="settings-ui-scale-title"><button type="button" data-ui-scale="0.5">0.5</button><button type="button" data-ui-scale="0.8">0.8</button><button type="button" data-ui-scale="1">1.0</button><button type="button" data-ui-scale="1.2">1.2</button><button type="button" data-ui-scale="1.5">1.5</button></fieldset>
+                            <fieldset id="settings-ui-scale" class="settings-segments" aria-labelledby="settings-ui-scale-title"><button type="button" data-ui-scale="0.5" aria-label="최소 (0.5배)">최소</button><button type="button" data-ui-scale="0.8" aria-label="작게 (0.8배)">작게</button><button type="button" data-ui-scale="1" aria-label="보통 (1.0배)">보통</button><button type="button" data-ui-scale="1.2" aria-label="크게 (1.2배)">크게</button><button type="button" data-ui-scale="1.5" aria-label="최대 (1.5배)">최대</button></fieldset>
                         </div>
-                        <div class="settings-field">
-                            <h4 id="settings-site-icon-scale-title">사이트 아이콘 크기</h4>
-                            <fieldset id="settings-site-icon-scale" class="settings-segments" aria-labelledby="settings-site-icon-scale-title"><button type="button" data-site-icon-scale="0.5">0.5</button><button type="button" data-site-icon-scale="0.8">0.8</button><button type="button" data-site-icon-scale="1">1.0</button><button type="button" data-site-icon-scale="1.2">1.2</button><button type="button" data-site-icon-scale="1.5">1.5</button></fieldset>
-                        </div>
+                        <hr class="settings-divider"><h3 class="settings-section-title settings-section-title-with-fields">색상</h3>
                         <div class="settings-field">
                             <h4 id="settings-fill-title">배경</h4>
-                            <fieldset id="settings-fill-mode" class="settings-segments settings-fill-mode" aria-labelledby="settings-fill-title"><button type="button" data-fill="solid" aria-pressed="false">단색</button><button type="button" data-fill="gradient" aria-pressed="false">그라데이션</button><button type="button" data-fill="tile" aria-pressed="true">타일</button><button type="button" data-fill="photo" aria-pressed="false">사진</button></fieldset>
+                            <fieldset id="settings-fill-mode" class="settings-segments settings-fill-mode" aria-labelledby="settings-fill-title"><button type="button" data-fill="solid" aria-pressed="false">단색</button><button type="button" data-fill="gradient" aria-pressed="true">그라데이션</button><button type="button" data-fill="tile" aria-pressed="false">타일</button><button type="button" data-fill="photo" aria-pressed="false">사진</button></fieldset>
                             <fieldset id="settings-tile-kind" class="settings-segments settings-tile-kind" aria-label="타일 종류" hidden><button type="button" data-tile="dirt" aria-pressed="true">흙</button><button type="button" data-tile="grass" aria-pressed="false">잔디</button><button type="button" data-tile="water" aria-pressed="false">물</button><button type="button" data-tile="mixed" aria-pressed="false">섞기</button></fieldset>
                             <div id="settings-solid" class="settings-solid" hidden><div id="settings-solid-preview" class="settings-fill-preview" role="img" aria-label="단색 미리보기"></div><button type="button" class="settings-color-button" data-fill-color="solidColor" aria-label="단색 배경 색상 선택" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-color-picker"><span class="settings-color-chip" aria-hidden="true"></span><span class="settings-color-hex"></span></button></div>
                             <div id="settings-gradient" class="settings-gradient" hidden>
@@ -169,6 +171,12 @@
                                 <div class="settings-angle-field"><label class="settings-angle-label" for="settings-gradient-angle">그라데이션 방향 <output id="settings-angle-value" for="settings-gradient-angle">90°</output></label><input id="settings-gradient-angle" class="settings-angle" type="range" min="0" max="360" value="90"></div>
                             </div>
                             <div id="settings-fill-photo" hidden><input id="settings-photo-file" class="settings-file-input" type="file" accept="image/jpeg,image/png,image/webp"><button id="settings-photo-upload" class="settings-upload" type="button"><img src="../assets/ui/settings/settings-upload.svg" width="24" height="24" alt=""><span id="settings-photo-upload-label" role="status">이미지를 선택하거나 이곳에 놓아 주세요</span><span class="settings-upload-hint">JPG, PNG, WEBP · 파일 선택</span></button><div id="settings-photo-preview" class="settings-photo-preview" hidden><img id="settings-photo-image" alt="선택한 배경 사진 미리보기"><button id="settings-photo-remove" type="button">사진 삭제</button></div></div>
+                        </div>
+                        <div class="settings-field settings-accent-field">
+                            <h4 id="settings-accent-title">기본 강조색</h4>
+                            <fieldset id="settings-accent-mode" class="settings-segments" aria-labelledby="settings-accent-title"><button type="button" data-accent="auto" aria-pressed="true">배경에서 자동 추출</button><button type="button" data-accent="manual" aria-pressed="false">직접 선택</button></fieldset>
+                            <p id="settings-accent-auto" class="settings-accent-auto"><span class="settings-accent-swatch" aria-hidden="true"></span><span>현재 배경에서 추출한 색을 버튼에 적용합니다.</span></p>
+                            <button id="settings-accent-manual" type="button" class="settings-color-button" aria-label="기본 강조색 직접 선택" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-color-picker" hidden><span class="settings-color-chip" aria-hidden="true"></span><span class="settings-color-hex"></span></button>
                         </div>
                         <hr class="settings-divider"><h3 class="settings-section-title">동작</h3>
                         <div class="settings-row settings-toggle-row"><div class="settings-label"><h4 id="settings-animation-title">도시 애니메이션</h4><button id="settings-animation-help" class="settings-help" type="button" aria-label="도시 애니메이션 설명" aria-expanded="false" aria-describedby="settings-animation-tooltip"><img src="../assets/ui/settings/settings-info.svg" width="16" height="16" alt=""></button><span id="settings-animation-tooltip" class="panel-help-tooltip settings-tooltip" role="tooltip"><img class="panel-help-tooltip-art" src="../assets/ui/tooltip/settings-animation-help.svg" alt=""><span>사람·차량 등 움직이는 요소를 재생합니다.</span></span></div><button id="settings-animation" class="settings-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="settings-animation-title"><img src="../assets/ui/settings/settings-switch-on.svg" width="42" height="24" alt=""></button></div>
@@ -183,7 +191,7 @@
                     </div>
                     <footer class="settings-actions"><button id="settings-cancel" class="settings-action" type="button">설정 취소</button><button id="settings-save" class="settings-action settings-action-primary" type="submit">설정 저장</button></footer>
                 </form>
-                <section id="settings-color-picker" class="category-color-picker" aria-label="배경 색상 선택" hidden></section>
+                <section id="settings-color-picker" class="category-color-picker" aria-label="색상 선택" hidden></section>
             </section>
 
             <section id="category-color-picker" class="category-color-picker card" aria-label="카테고리 색상 선택" hidden>
@@ -270,7 +278,7 @@
         <p id="bookmark-delete-status" class="field-error" role="status"></p>
         <div class="form-actions"><button id="cancel-bookmark-delete" class="action" type="button">취소</button><button id="confirm-bookmark-delete" class="action action-primary" type="button">삭제</button></div>
     </dialog>
-    <p id="toast" class="app-toast alert alert-success fade-popup" role="status" aria-live="polite" hidden></p>
+    <p id="toast" class="app-toast fade-popup" role="status" aria-live="polite" hidden></p>
     <script type="module" src="homepage.js"></script>
 </body>
 </html>

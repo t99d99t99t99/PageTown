@@ -78,6 +78,10 @@ button:disabled {
 .action:hover {
     filter: brightness(0.96);
 }
+.action-primary:hover {
+    filter: none;
+    box-shadow: var(--shadow-depth-1);
+}
 .action:active {
     transform: translateY(1px);
 }
@@ -190,6 +194,7 @@ a:hover {
     width: 100%;
     height: 100%;
     overflow: hidden;
+    background: var(--color-map-canvas);
 }
 .web-search {
     --web-search-width: 560px;
@@ -367,9 +372,9 @@ a:hover {
     left: 50%;
     width: var(--icon-button-size-default);
     height: var(--space-8);
-    border: var(--window-border-width) solid var(--color-primary);
+    border: var(--window-border-width) solid var(--color-action-border);
     border-radius: var(--radius-pill);
-    background-color: var(--color-primary);
+    background-color: var(--color-action-bg);
     background-image: var(--fx-noise);
     background-size: calc(var(--noise) * 33%);
     box-shadow: inset 0 2px 4px rgb(0 0 0 / 22%);
@@ -412,7 +417,7 @@ a:hover {
     top: 14.8px;
 }
 .top-nav-button:is([aria-pressed="true"], [aria-expanded="true"]) img {
-    filter: brightness(0) invert(1);
+    filter: var(--color-action-icon-filter);
 }
 .apps-dots {
     display: flex;
@@ -429,7 +434,7 @@ a:hover {
     width: var(--icon-button-size-default);
     height: var(--icon-button-size-default);
     padding: 0;
-    border: var(--window-border-width) solid #212924;
+    border: var(--window-border-width) solid var(--color-base-content);
     border-radius: var(--radius-pill);
     background: var(--color-base-100);
     box-shadow: var(--shadow-panel);

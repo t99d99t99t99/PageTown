@@ -71,6 +71,20 @@ const DATA_MIGRATIONS = [
             return changes;
         },
     },
+    {
+        version: 2,
+        async migrate() {
+            const data = await storage.get({ [SETTINGS_DB_KEY]: null });
+            const saved = data[SETTINGS_DB_KEY];
+            if (saved?.emptySpaceFill?.mode !== "none") return {};
+            return {
+                [SETTINGS_DB_KEY]: {
+                    ...saved,
+                    emptySpaceFill: { ...saved.emptySpaceFill, mode: "color", colorMode: "gradient" },
+                },
+            };
+        },
+    },
 ];
 
 // Run under the common write lock. Each migration returns changes for a single storage write.

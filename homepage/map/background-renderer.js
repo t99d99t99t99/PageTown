@@ -19,8 +19,8 @@ function load(src) {
     return images.get(src);
 }
 
-function paintFill(context, fill, width, height, photoImage) {
-    if (fill.mode === "none" || fill.mode === "tile") return;
+export function paintFill(context, fill, width, height, photoImage) {
+    if (fill.mode === "tile") return;
     if (fill.mode === "photo") {
         if (!photoImage) return;
         const scale = Math.max(width / photoImage.width, height / photoImage.height);

@@ -104,7 +104,7 @@
     line-height: 1.2;
     font-weight: var(--font-weight-bold);
 }
-.settings-section-title-first {
+.settings-section-title-with-fields {
     padding-bottom: var(--space-2);
 }
 .settings-field {
@@ -151,26 +151,41 @@
     font-weight: var(--font-weight-medium);
 }
 .settings-segments button[aria-pressed="true"] {
-    color: var(--color-primary-content);
-    background: var(--color-primary);
+    color: var(--color-action-content);
+    background: var(--color-action-bg);
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-action-border);
     font-weight: var(--font-weight-bold);
 }
-/* "배경": four 79x36 segments in a 40px track. */
+/* Four background choices share the 40px track. */
 .settings-fill-mode {
     height: var(--popup-control-height);
     gap: var(--border-width-emphasis);
 }
 .settings-fill-mode button {
     height: calc(var(--space-8) + var(--space-1));
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
 }
-/* Tile kinds (Figma "Settings / Tile Kind Selector"): smaller text, and the chosen one in a lighter
-   green than the background mode above it (#557b50 has no variable in Figma). */
+/* Tile kinds share the same selected fill as the other segmented controls. */
 .settings-tile-kind button {
     font-size: var(--font-size-label);
 }
-.settings-tile-kind button[aria-pressed="true"] {
-    background: #557b50;
+.settings-accent-field {
+    gap: var(--space-2);
+}
+.settings-accent-swatch {
+    width: var(--line-height-body);
+    height: var(--line-height-body);
+    flex: 0 0 var(--line-height-body);
+    border: var(--border-width) solid var(--color-action-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-action-bg);
+}
+#settings-accent-manual {
+    flex: none;
+    width: 100%;
+}
+.settings-toggle img[src$="settings-switch-on.svg"] {
+    filter: grayscale(1);
 }
 .settings-row {
     display: flex;
@@ -292,21 +307,33 @@
 .settings-solid .settings-fill-preview {
     flex: 0 0 164px;
 }
-.settings-color-button {
+.settings-color-button,
+.settings-accent-auto {
     display: flex;
-    flex: 1;
     align-items: center;
     gap: var(--space-2);
-    height: calc(var(--space-8) + var(--space-1));
     min-width: 0;
     padding: 0 var(--space-2);
     border: var(--border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-field);
     background: var(--color-base-100);
+}
+.settings-color-button {
+    flex: 1;
+    height: calc(var(--space-8) + var(--space-1));
     color: var(--color-base-content);
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-medium);
     text-align: left;
+}
+.settings-accent-auto {
+    width: 100%;
+    min-height: calc(var(--space-8) + var(--space-1));
+    margin: 0;
+    padding-block: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-sm);
 }
 .settings-color-button[aria-expanded="true"] {
     border: var(--border-width-emphasis) solid var(--color-primary);
@@ -341,23 +368,24 @@
     margin: 0;
     accent-color: var(--color-primary);
 }
-/* "표지판 크기": a 17px label row, 8px above the slider (Figma "Settings / Sign Size Slider"). */
-.settings-picket-field {
+/* Size sliders share the sign-size track and thumb (Figma "Settings / Sign Size Slider"). */
+.settings-range-field {
+    --settings-range-track-height: 6px;
     gap: var(--space-2);
 }
-.settings-picket-label {
+.settings-range-label {
     display: flex;
     align-items: center;
     justify-content: space-between;
     line-height: 1.2;
     font-weight: var(--font-weight-bold);
 }
-.settings-picket-label output {
+.settings-range-label output {
     color: var(--color-text-muted);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
 }
-.settings-picket-size {
+.settings-range-input {
     appearance: none;
     width: 100%;
     height: var(--space-4);
@@ -365,23 +393,46 @@
     background: transparent;
     cursor: pointer;
 }
-.settings-picket-size::-webkit-slider-runnable-track {
-    height: 6px;
+.settings-range-input::-webkit-slider-runnable-track {
+    height: var(--settings-range-track-height);
     border-radius: var(--radius-pill);
     background: linear-gradient(
         to right,
-        var(--color-primary) var(--picket-size-progress, 50%),
-        var(--color-base-300) var(--picket-size-progress, 50%)
+        var(--color-primary) var(--settings-range-progress, 50%),
+        var(--color-base-300) var(--settings-range-progress, 50%)
     );
 }
-.settings-picket-size::-webkit-slider-thumb {
+.settings-range-input::-webkit-slider-thumb {
     appearance: none;
     width: var(--space-4);
     height: var(--space-4);
-    margin-top: -5px;
+    margin-top: calc((var(--settings-range-track-height) - var(--space-4)) / 2);
     border: var(--border-width) solid var(--color-base-100);
     border-radius: var(--radius-pill);
     background: var(--color-primary);
+}
+.settings-scale-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin: calc(-1 * var(--space-1)) calc(var(--space-4) / 2) 0;
+    color: var(--color-text-muted);
+}
+.settings-scale-ticks span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--border-width-emphasis);
+    width: 0;
+}
+.settings-scale-ticks i {
+    width: var(--border-width);
+    height: var(--space-1);
+    background: var(--color-neutral-500);
+}
+.settings-scale-ticks small {
+    font-size: var(--font-size-2xs);
+    line-height: var(--line-height-compact);
+    white-space: nowrap;
 }
 .settings-upload {
     display: flex;

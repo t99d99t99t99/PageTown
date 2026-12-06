@@ -2,13 +2,18 @@
     /* Shared semantic colors not already represented by the daisyUI palette. */
     --color-surface-raised: #ffffff;
     --color-favicon-dark-surface: #3c3c3c;
-    --color-neutral-500: #858277;
+    --color-neutral-500: #7a858b;
     --color-selection-overlay: color-mix(in srgb, var(--color-neutral-500) 40%, transparent);
-    --color-text-muted: #6d776f;
-    --color-secondary-selected: #e4eaf2;
+    --color-text-muted: #66757d;
+    --color-secondary-selected: #e6eff4;
+    --color-map-canvas: #f2f4f5;
+    --color-action-bg: var(--color-primary);
+    --color-action-content: var(--color-primary-content);
+    --color-action-icon-filter: brightness(0) invert(1);
+    --color-action-border: color-mix(in srgb, var(--color-action-bg) 50%, var(--color-base-content));
     --zone-color: #a1baee;
     --color-link: #0090ff;
-    --color-backdrop: rgb(32 40 35 / 15%);
+    --color-backdrop: rgb(37 50 58 / 15%);
     --color-accent-blue: #8da9e8;
 
     /* Shared 4px spacing scale with an 8px primary rhythm */
@@ -60,10 +65,10 @@
     --border-width: 1px;
     --border-width-emphasis: 2px;
     --window-border-width: 1.5px;
-    --shadow-panel: 2px 4px 2px rgb(81 79 67 / 22%);
-    --shadow-card: 0 8px 20px rgb(32 40 35 / 14%);
+    --shadow-panel: 2px 4px 2px rgb(55 67 75 / 20%);
+    --shadow-card: 0 8px 20px rgb(37 50 58 / 14%);
     --shadow-dialog: var(--shadow-panel);
-    --shadow-control: 0 1px 2px rgb(32 40 35 / 10%);
+    --shadow-control: 0 1px 2px rgb(37 50 58 / 10%);
     /* Figma effect style: livingtaco/Depth 1 (also used by Depth + Noise). */
     --shadow-depth-1: 0 6px 16px rgb(0 0 0 / 12%);
 
