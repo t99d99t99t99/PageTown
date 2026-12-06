@@ -524,9 +524,10 @@
     max-width: calc(100vw - var(--space-8));
     margin: 0 auto;
     padding: var(--space-3) var(--space-5);
+    border: var(--border-width) solid var(--color-action-border);
     border-radius: var(--radius-field);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
     box-shadow: var(--shadow-card);
     font-size: var(--font-size-base);
     line-height: var(--line-height-sm);
@@ -546,8 +547,8 @@
 }
 /* Short notices use the same visual treatment as regular toasts; only their call-site semantics differ. */
 .app-toast.toast-subtle {
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
 }
 /* Action toasts keep the same container and add a 16px gap before the action. */
 .app-toast.toast-with-action {

@@ -78,7 +78,7 @@ export function themeTokensFromHex(hex) {
     }
     const strongHsl = { ...actionHsl };
     let strong = action;
-    // Text, focus outlines and selected controls use the same hue at a readable depth.
+    // Foreground text and focus outlines use the same hue at a readable depth.
     while (contrast(strong, "#ffffff") < 4.6 && strongHsl.lightness > 0.02) {
         strongHsl.lightness = Math.max(0, strongHsl.lightness - 0.02);
         strong = hexFromHsl(strongHsl);
@@ -217,6 +217,10 @@ export async function applyBackgroundTheme(settings, root = document.documentEle
     const { action, actionContent, strong } = themeTokensFromHex(sample);
     root.style.setProperty("--color-action-bg", action);
     root.style.setProperty("--color-action-content", actionContent);
+    root.style.setProperty(
+        "--color-action-icon-filter",
+        actionContent === "#000000" ? "brightness(0)" : "brightness(0) invert(1)",
+    );
     root.style.setProperty("--color-primary", strong);
     root.style.setProperty("--color-primary-content", "#ffffff");
 }

@@ -9,6 +9,7 @@
     --color-map-canvas: #f2f4f5;
     --color-action-bg: var(--color-primary);
     --color-action-content: var(--color-primary-content);
+    --color-action-icon-filter: brightness(0) invert(1);
     --color-action-border: color-mix(in srgb, var(--color-action-bg) 50%, var(--color-base-content));
     --zone-color: #a1baee;
     --color-link: #0090ff;
