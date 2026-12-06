@@ -83,7 +83,7 @@ export function themeTokensFromHex(hex) {
     }
     const strongHsl = { ...sourceHsl };
     let strong = hex.toLowerCase();
-    // Final actions, toasts, text and focus outlines use a depth readable with white.
+    // Final actions, toasts, colored widgets, text and focus outlines use a depth readable with white.
     while (contrast(strong, "#ffffff") < 4.6 && strongHsl.lightness > 0.02) {
         strongHsl.lightness = Math.max(0, strongHsl.lightness - 0.02);
         strong = hexFromHsl(strongHsl);

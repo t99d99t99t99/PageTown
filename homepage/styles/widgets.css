@@ -14,7 +14,7 @@
     border-radius: var(--radius-box);
     background: var(--color-base-100);
     color: var(--color-base-content);
-    box-shadow: var(--shadow-depth-1);
+    box-shadow: var(--shadow-panel);
     font-family: var(--font-family-category);
     zoom: var(--ui-scale, 1);
 }
@@ -185,10 +185,11 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    border: var(--window-border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-md);
-    background: var(--color-action-bg);
-    color: var(--color-action-content);
-    box-shadow: var(--shadow-card);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    box-shadow: var(--shadow-panel);
     font-family: var(--font-family-category);
     pointer-events: auto;
 }
@@ -670,8 +671,8 @@
     text-align: center;
 }
 .widget-fortune-front {
-    background: var(--color-action-bg);
-    color: var(--color-action-content);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
     font: inherit;
     cursor: pointer;
 }
