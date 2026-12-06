@@ -71,12 +71,16 @@ button:disabled {
     box-shadow: var(--shadow-control);
 }
 .action-primary {
-    background: var(--color-primary);
-    border: var(--border) solid var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--color-action-bg);
+    border: var(--border) solid var(--color-action-border);
+    color: var(--color-action-content);
 }
 .action:hover {
     filter: brightness(0.96);
+}
+.action-primary:hover {
+    filter: none;
+    box-shadow: var(--shadow-depth-1);
 }
 .action:active {
     transform: translateY(1px);
@@ -190,6 +194,7 @@ a:hover {
     width: 100%;
     height: 100%;
     overflow: hidden;
+    background: var(--color-map-canvas);
 }
 .web-search {
     --web-search-width: 560px;
@@ -429,7 +434,7 @@ a:hover {
     width: var(--icon-button-size-default);
     height: var(--icon-button-size-default);
     padding: 0;
-    border: var(--window-border-width) solid #212924;
+    border: var(--window-border-width) solid var(--color-base-content);
     border-radius: var(--radius-pill);
     background: var(--color-base-100);
     box-shadow: var(--shadow-panel);

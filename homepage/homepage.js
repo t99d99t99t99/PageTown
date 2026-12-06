@@ -15,6 +15,7 @@ import { element } from "./dom.js";
 import { trackHomepageSession } from "./homepage-session.js";
 import { createCityDragController } from "./interactions/city-drag-controller.js";
 import { createCityMutations } from "./interactions/city-mutations.js";
+import { applyBackgroundTheme } from "./map/background-theme.js";
 import { highlightedBuildingBounds } from "./map/building-appearance.js";
 import { assignCategoryColors, colors } from "./map/category-colors.js";
 import { createCityRenderCycle } from "./map/city-render-cycle.js";
@@ -300,6 +301,9 @@ const renderCycle = createCityRenderCycle({
     },
     setEmptySpaceFill: (value) => {
         emptySpaceFill = value;
+    },
+    applyTheme: (value) => {
+        void applyBackgroundTheme(value);
     },
     traffic,
     isBusy: () => buildingDrag.isDragging() || picketDrag.isDragging() || areaDrag.isDragging(),

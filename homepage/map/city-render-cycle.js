@@ -15,6 +15,7 @@ export function createCityRenderCycle({
     setWebSearchEnabled,
     setPicketSize,
     setEmptySpaceFill,
+    applyTheme,
     traffic,
     isBusy,
     setRenderWaiting,
@@ -55,6 +56,7 @@ export function createCityRenderCycle({
             setWebSearchEnabled(mapSettings.webSearchEnabled);
             setPicketSize(mapSettings.picketSize);
             setEmptySpaceFill(mapSettings.emptySpaceFill);
+            applyTheme(mapSettings);
             traffic.setEnabled(mapSettings.cityAnimation);
             if (isBusy()) {
                 setRenderWaiting(true);

@@ -399,9 +399,9 @@
 }
 
 .save-button {
-    border: var(--border) solid var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    border: var(--border) solid var(--color-action-border);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
 }
 
 .cancel-button:hover {
@@ -409,7 +409,7 @@
 }
 
 .save-button:hover {
-    filter: brightness(0.93);
+    box-shadow: var(--shadow-card);
 }
 
 .save-button:disabled {

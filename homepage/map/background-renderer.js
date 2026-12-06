@@ -19,7 +19,7 @@ function load(src) {
     return images.get(src);
 }
 
-function paintFill(context, fill, width, height, photoImage) {
+export function paintFill(context, fill, width, height, photoImage) {
     if (fill.mode === "none" || fill.mode === "tile") return;
     if (fill.mode === "photo") {
         if (!photoImage) return;

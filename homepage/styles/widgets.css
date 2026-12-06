@@ -157,10 +157,10 @@
     display: none;
     height: var(--icon-button-size-default);
     padding: 0 var(--space-5);
-    border: 0;
+    border: var(--border) solid var(--color-action-border);
     border-radius: var(--radius-pill);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
     box-shadow: var(--shadow-card);
     font-family: var(--font-family-category);
     font-size: var(--font-size-base);
@@ -172,7 +172,7 @@
     display: block;
 }
 .widget-done:hover {
-    background: color-mix(in srgb, var(--color-primary) 85%, var(--color-base-content));
+    box-shadow: var(--shadow-depth-1);
 }
 .widget-done:focus-visible {
     outline: var(--focus-ring-width) solid var(--color-link);
@@ -670,8 +670,8 @@
     text-align: center;
 }
 .widget-fortune-front {
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
     font: inherit;
     cursor: pointer;
 }

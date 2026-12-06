@@ -1,6 +1,7 @@
 import { Bookmark } from "../db/bookmark.js";
 import { Category, isGeneralCategory } from "../db/category.js";
-import { bookmarks, categories } from "../db/db.js";
+import { bookmarks, categories, settings } from "../db/db.js";
+import { applyBackgroundTheme } from "../homepage/map/background-theme.js";
 import { applyPreparedWallMask } from "../homepage/map/building-appearance.js";
 import { buildingTexture } from "../homepage/map/building-rules.js";
 import { assignCategoryColors, colors, wallColorAdjustments } from "../homepage/map/category-colors.js";
@@ -280,6 +281,7 @@ function loadSavedBookmark(bookmark) {
 async function initialize() {
     popupContent.inert = true;
     saveButton.disabled = true;
+    void settings.get().then(applyBackgroundTheme).catch(console.error);
     try {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         currentTab = tab;

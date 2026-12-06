@@ -383,10 +383,10 @@
     align-items: center;
     justify-content: center;
     padding: var(--space-1);
-    border: 1px solid #8cb8a9;
+    border: var(--border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-box);
     background: var(--color-base-100);
-    color: #35514e;
+    color: var(--color-base-content);
     font-size: var(--font-size-md);
     line-height: 1;
     pointer-events: none;

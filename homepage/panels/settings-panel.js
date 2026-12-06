@@ -28,6 +28,7 @@ export function createSettingsPanel({
     const confirmation = $("settings-reset-confirm");
     const help = $("settings-animation-help");
     const fillButtons = [...$("settings-fill-mode").querySelectorAll("button")];
+    const accentButtons = [...$("settings-accent-mode").querySelectorAll("button")];
     const tileButtons = [...$("settings-tile-kind").querySelectorAll("button")];
     const picketSize = $("settings-picket-size");
     // Segmented settings that save one value: [fieldset id, button data key, settings field].
@@ -94,6 +95,12 @@ export function createSettingsPanel({
     const picker = createColorPicker($("settings-color-picker"), {
         onChange(color) {
             if (!draft || !colorField) return;
+            if (colorField === "uiAccentColor") {
+                draft.uiAccentColor = color;
+                renderAccent();
+                applyDraft("uiAccentColor");
+                return;
+            }
             draft.emptySpaceFill[colorField] = color;
             renderFill();
             applyDraft("emptySpaceFill");
@@ -106,7 +113,7 @@ export function createSettingsPanel({
 
     function renderFill() {
         const fill = draft.emptySpaceFill;
-        // The four segments cover the saved `mode` + `colorMode`; a saved "none" matches no segment.
+        // The five segments cover the saved `mode` + `colorMode`, including transparent space.
         const shown = fill.mode === "color" ? fill.colorMode : fill.mode;
         for (const button of fillButtons) button.setAttribute("aria-pressed", String(button.dataset.fill === shown));
         $("settings-solid").hidden = shown !== "solid";
@@ -128,6 +135,18 @@ export function createSettingsPanel({
         $("settings-photo-preview").hidden = !fill.photoDataUrl;
         if (fill.photoDataUrl) $("settings-photo-image").src = fill.photoDataUrl;
         else $("settings-photo-image").removeAttribute("src");
+    }
+    function renderAccent() {
+        for (const button of accentButtons)
+            button.setAttribute("aria-pressed", String(button.dataset.accent === draft.uiAccentMode));
+        $("settings-accent-auto").hidden = draft.uiAccentMode !== "auto";
+        $("settings-accent-manual").hidden = draft.uiAccentMode !== "manual";
+        $("settings-accent-manual").querySelector(".settings-color-chip").style.backgroundColor = draft.uiAccentColor;
+        $("settings-accent-manual").querySelector(".settings-color-hex").textContent =
+            draft.uiAccentColor.toUpperCase();
+    }
+    function pickerColor() {
+        return colorField === "uiAccentColor" ? draft.uiAccentColor : draft.emptySpaceFill[colorField];
     }
     function renderPicketSize() {
         const { min, max } = PICKET_SIZE_RANGE;
@@ -152,6 +171,7 @@ export function createSettingsPanel({
         }
         renderPicketSize();
         renderFill();
+        renderAccent();
     }
     function queueWrite(values, message = "설정을 반영하지 못했습니다. 다시 시도해 주세요.") {
         const revision = ++writeRevision;
@@ -243,8 +263,11 @@ export function createSettingsPanel({
             busy();
             if (state?.color) {
                 colorField = state.color.field;
-                const anchor = panel.querySelector(`[data-fill-color="${CSS.escape(colorField)}"]`);
-                if (anchor) picker.open(draft.emptySpaceFill[colorField], anchor, state.color.picker);
+                const anchor =
+                    colorField === "uiAccentColor"
+                        ? $("settings-accent-manual")
+                        : panel.querySelector(`[data-fill-color="${CSS.escape(colorField)}"]`);
+                if (anchor) picker.open(pickerColor(), anchor, state.color.picker);
             }
             if (!state) $("settings-density").querySelector('[aria-pressed="true"]').focus();
             onSessionChange();
@@ -307,6 +330,21 @@ export function createSettingsPanel({
             renderFill();
             return applyDraft("emptySpaceFill");
         });
+    for (const button of accentButtons)
+        button.addEventListener("click", () => {
+            draft.uiAccentMode = button.dataset.accent;
+            picker.close();
+            renderAccent();
+            return applyDraft("uiAccentMode");
+        });
+    $("settings-accent-manual").addEventListener("click", () => {
+        if (colorField === "uiAccentColor" && picker.isOpen) {
+            picker.close();
+            return;
+        }
+        colorField = "uiAccentColor";
+        picker.open(pickerColor(), $("settings-accent-manual"));
+    });
     for (const button of panel.querySelectorAll("[data-fill-color]"))
         button.addEventListener("click", () => {
             if (colorField === button.dataset.fillColor && picker.isOpen) {

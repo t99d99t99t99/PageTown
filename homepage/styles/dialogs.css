@@ -398,9 +398,9 @@
     box-shadow: var(--shadow-depth-1);
 }
 .bookmark-editor .action-primary {
-    border: var(--window-border-width) solid var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    border: var(--window-border-width) solid var(--color-action-border);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
     font-weight: var(--font-weight-bold);
 }
 .category-delete {

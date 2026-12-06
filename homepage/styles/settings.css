@@ -155,22 +155,48 @@
     background: var(--color-primary);
     font-weight: var(--font-weight-bold);
 }
-/* "배경": four 79x36 segments in a 40px track. */
+/* Five background choices share the 40px track. */
 .settings-fill-mode {
     height: var(--popup-control-height);
     gap: var(--border-width-emphasis);
 }
 .settings-fill-mode button {
     height: calc(var(--space-8) + var(--space-1));
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
 }
-/* Tile kinds (Figma "Settings / Tile Kind Selector"): smaller text, and the chosen one in a lighter
-   green than the background mode above it (#557b50 has no variable in Figma). */
+/* Tile kinds use the current readable primary color. */
 .settings-tile-kind button {
     font-size: var(--font-size-label);
 }
 .settings-tile-kind button[aria-pressed="true"] {
-    background: #557b50;
+    background: var(--color-primary);
+}
+.settings-accent-field {
+    gap: var(--space-2);
+}
+.settings-accent-auto {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-sm);
+}
+.settings-accent-swatch {
+    width: var(--space-6);
+    height: var(--space-6);
+    flex: 0 0 var(--space-6);
+    border: var(--border-width) solid var(--color-action-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-action-bg);
+}
+#settings-accent-manual {
+    flex: none;
+    width: 100%;
+}
+.settings-toggle img[src$="settings-switch-on.svg"] {
+    filter: grayscale(1);
 }
 .settings-row {
     display: flex;
@@ -266,9 +292,9 @@
     font-weight: var(--font-weight-medium);
 }
 .settings-action-primary {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    border-color: var(--color-action-border);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
     font-weight: var(--font-weight-semibold);
 }
 .settings-status {
