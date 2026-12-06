@@ -172,15 +172,6 @@
 .settings-accent-field {
     gap: var(--space-2);
 }
-.settings-accent-auto {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-sm);
-}
 .settings-accent-swatch {
     width: var(--space-6);
     height: var(--space-6);
@@ -316,21 +307,33 @@
 .settings-solid .settings-fill-preview {
     flex: 0 0 164px;
 }
-.settings-color-button {
+.settings-color-button,
+.settings-accent-auto {
     display: flex;
-    flex: 1;
     align-items: center;
     gap: var(--space-2);
-    height: calc(var(--space-8) + var(--space-1));
     min-width: 0;
     padding: 0 var(--space-2);
     border: var(--border-width) solid var(--color-neutral-500);
     border-radius: var(--radius-field);
     background: var(--color-base-100);
+}
+.settings-color-button {
+    flex: 1;
+    height: calc(var(--space-8) + var(--space-1));
     color: var(--color-base-content);
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-medium);
     text-align: left;
+}
+.settings-accent-auto {
+    width: 100%;
+    min-height: calc(var(--space-8) + var(--space-1));
+    margin: 0;
+    padding-block: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-sm);
 }
 .settings-color-button[aria-expanded="true"] {
     border: var(--border-width-emphasis) solid var(--color-primary);
