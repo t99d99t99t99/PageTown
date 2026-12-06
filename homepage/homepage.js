@@ -1,3 +1,4 @@
+import { isGeneralCategory } from "../db/category.js";
 import {
     backfillMissingBookmarkIcons,
     bookmarks,
@@ -10,6 +11,7 @@ import {
 } from "../db/db.js";
 import { openHomepageSession } from "../db/homepage-session.js";
 import { DEFAULT_SETTINGS } from "../db/settings.js";
+import { applyActionColor } from "../shared/colors/ui-theme.js";
 import { attachCityDataSync } from "./city-data-sync.js";
 import { element } from "./dom.js";
 import { trackHomepageSession } from "./homepage-session.js";
@@ -80,6 +82,11 @@ const hoverBridge = $("bookmark-hover-bridge");
 const traffic = createTraffic($("traffic"));
 let scheduleSessionSave = () => {};
 const sessionChanged = () => scheduleSessionSave();
+let generalCategoryId = null;
+function paintCategoryAndAction(categoryId, color) {
+    cityRenderer.paintCategory(categoryId, color);
+    if (categoryId === generalCategoryId) applyActionColor(color);
+}
 
 // A building row in the category panel that opened the detail card, and the bookmark whose card
 // a click on such a row pinned (stays open until unpinned; see selectBuilding).
@@ -101,7 +108,7 @@ function setObstructedBuildings(next = new Set()) {
 const categoryColorEditor = createCategoryColorEditor({
     $,
     categories,
-    paintCategory: (...args) => cityRenderer.paintCategory(...args),
+    paintCategory: paintCategoryAndAction,
     toast,
     onSessionChange: sessionChanged,
 });
@@ -172,7 +179,7 @@ const categoryPanel = categoryManager({
     search: bookmarkSearch,
     openColorPicker,
     closeColorPicker: () => categoryColorEditor.picker.close(),
-    paintCategory: (...args) => cityRenderer.paintCategory(...args),
+    paintCategory: paintCategoryAndAction,
     highlightCategory: (id) => highlightCategory(id ?? categoryFocus.selectedCategory),
     toast,
     toggleCategory(id) {
@@ -310,6 +317,9 @@ const renderCycle = createCityRenderCycle({
     hideTooltip,
     setLastGroups: (value) => {
         lastGroups = value;
+        const general = value.find((group) => isGeneralCategory(group.category))?.category;
+        generalCategoryId = general?.id ?? null;
+        applyActionColor(general?.color);
     },
     setMapState: (value) => {
         mapState = value;

@@ -167,7 +167,7 @@
 }
 /* The app another one is being dragged onto: they trade places (google-launcher.js). */
 .google-grid a.drop-target {
-    outline: 2px solid var(--color-primary);
+    outline: var(--border-width-emphasis) solid var(--color-focus-ring);
     background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 /* The app being dragged: its place stays as a faded, dashed slot until it is dropped. */
@@ -220,7 +220,7 @@
     display: grid;
     place-items: center;
     font-size: var(--font-size-xl);
-    color: var(--color-primary);
+    color: var(--color-emphasis-ink);
     font-weight: var(--font-weight-semibold);
 }
 .account-fallback:empty::before {

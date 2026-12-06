@@ -14,7 +14,7 @@ button:disabled {
     opacity: 0.55;
 }
 :focus-visible {
-    outline: var(--focus-ring-width) solid var(--color-primary);
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 .field {
@@ -34,7 +34,7 @@ button:disabled {
     color: var(--color-text-muted);
 }
 .field:focus {
-    border-color: var(--color-primary);
+    border-color: var(--color-focus-ring);
 }
 .field[aria-invalid="true"] {
     border-color: var(--color-error);
@@ -71,12 +71,16 @@ button:disabled {
     box-shadow: var(--shadow-control);
 }
 .action-primary {
-    background: var(--color-primary);
-    border: var(--border) solid var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--color-action-bg);
+    border: var(--border) solid var(--color-action-border);
+    color: var(--color-action-content);
 }
 .action:hover {
     filter: brightness(0.96);
+}
+.action-primary:hover {
+    filter: none;
+    box-shadow: var(--shadow-depth-1);
 }
 .action:active {
     transform: translateY(1px);
@@ -190,6 +194,7 @@ a:hover {
     width: 100%;
     height: 100%;
     overflow: hidden;
+    background: var(--color-map-canvas);
 }
 .web-search {
     --web-search-width: 560px;
@@ -220,7 +225,7 @@ a:hover {
     object-fit: contain;
 }
 .web-search:focus-within {
-    border-color: var(--color-primary);
+    border-color: var(--color-focus-ring);
 }
 .web-search input {
     flex: 1;
@@ -309,7 +314,7 @@ a:hover {
     margin: var(--space-1) var(--space-2) 0 auto;
     padding: var(--space-2);
     border-radius: var(--radius-sm);
-    color: var(--color-primary);
+    color: var(--color-emphasis-ink);
     font-size: var(--font-size-xs);
 }
 .web-search-clear-history:hover {
@@ -367,7 +372,7 @@ a:hover {
     left: 50%;
     width: var(--icon-button-size-default);
     height: var(--space-8);
-    border: var(--window-border-width) solid var(--color-primary);
+    border: var(--window-border-width) solid var(--color-action-border);
     border-radius: var(--radius-pill);
     background-color: var(--color-primary);
     background-image: var(--fx-noise);
@@ -412,7 +417,7 @@ a:hover {
     top: 14.8px;
 }
 .top-nav-button:is([aria-pressed="true"], [aria-expanded="true"]) img {
-    filter: brightness(0) invert(1);
+    filter: brightness(0) invert(var(--color-primary-icon-invert));
 }
 .apps-dots {
     display: flex;
@@ -429,7 +434,7 @@ a:hover {
     width: var(--icon-button-size-default);
     height: var(--icon-button-size-default);
     padding: 0;
-    border: var(--window-border-width) solid #212924;
+    border: var(--window-border-width) solid var(--color-base-content);
     border-radius: var(--radius-pill);
     background: var(--color-base-100);
     box-shadow: var(--shadow-panel);

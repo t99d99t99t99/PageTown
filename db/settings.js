@@ -10,7 +10,7 @@ export const UI_SCALES = Object.freeze([0.5, 0.8, 1, 1.2, 1.5]);
 // Ground kinds under "타일" (homepage/map/background.js).
 export const TILE_KINDS = ["dirt", "grass", "water", "mixed"];
 export const DEFAULT_EMPTY_SPACE_FILL = Object.freeze({
-    mode: "tile",
+    mode: "none",
     colorMode: "solid",
     solidColor: "#d7e9c8",
     gradientStart: "#d7e9c8",

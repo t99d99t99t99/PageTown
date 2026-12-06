@@ -2,13 +2,21 @@
     /* Shared semantic colors not already represented by the daisyUI palette. */
     --color-surface-raised: #ffffff;
     --color-favicon-dark-surface: #3c3c3c;
-    --color-neutral-500: #858277;
+    --color-neutral-500: #858585;
     --color-selection-overlay: color-mix(in srgb, var(--color-neutral-500) 40%, transparent);
-    --color-text-muted: #6d776f;
-    --color-secondary-selected: #e4eaf2;
+    --color-text-muted: #666666;
+    --color-secondary-selected: #eeeeee;
+    --color-map-canvas: #f4f4f4;
+    /* The General category supplies primary fills; neutral ink keeps text and focus visible. */
+    --color-emphasis-ink: var(--color-base-content);
+    --color-focus-ring: var(--color-base-content);
+    --color-primary-icon-invert: 1;
+    --color-action-bg: var(--color-primary);
+    --color-action-content: var(--color-primary-content);
+    --color-action-border: color-mix(in srgb, var(--color-action-bg) 50%, var(--color-base-content));
     --zone-color: #a1baee;
     --color-link: #0090ff;
-    --color-backdrop: rgb(32 40 35 / 15%);
+    --color-backdrop: rgb(36 36 36 / 15%);
     --color-accent-blue: #8da9e8;
 
     /* Shared 4px spacing scale with an 8px primary rhythm */
@@ -60,10 +68,10 @@
     --border-width: 1px;
     --border-width-emphasis: 2px;
     --window-border-width: 1.5px;
-    --shadow-panel: 2px 4px 2px rgb(81 79 67 / 22%);
-    --shadow-card: 0 8px 20px rgb(32 40 35 / 14%);
+    --shadow-panel: 2px 4px 2px rgb(48 48 48 / 20%);
+    --shadow-card: 0 8px 20px rgb(36 36 36 / 14%);
     --shadow-dialog: var(--shadow-panel);
-    --shadow-control: 0 1px 2px rgb(32 40 35 / 10%);
+    --shadow-control: 0 1px 2px rgb(36 36 36 / 10%);
     /* Figma effect style: livingtaco/Depth 1 (also used by Depth + Noise). */
     --shadow-depth-1: 0 6px 16px rgb(0 0 0 / 12%);
 

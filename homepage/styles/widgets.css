@@ -157,10 +157,10 @@
     display: none;
     height: var(--icon-button-size-default);
     padding: 0 var(--space-5);
-    border: 0;
+    border: var(--border) solid var(--color-action-border);
     border-radius: var(--radius-pill);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
     box-shadow: var(--shadow-card);
     font-family: var(--font-family-category);
     font-size: var(--font-size-base);
@@ -172,7 +172,7 @@
     display: block;
 }
 .widget-done:hover {
-    background: color-mix(in srgb, var(--color-primary) 85%, var(--color-base-content));
+    box-shadow: var(--shadow-depth-1);
 }
 .widget-done:focus-visible {
     outline: var(--focus-ring-width) solid var(--color-link);
@@ -323,7 +323,7 @@
     position: absolute;
     z-index: 2;
     pointer-events: none;
-    border: var(--border-width-emphasis) dashed var(--color-primary);
+    border: var(--border-width-emphasis) dashed var(--color-action-border);
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--color-primary) 15%, transparent);
 }
@@ -368,8 +368,8 @@
 }
 .widget-calendar-today {
     border-radius: var(--radius-pill);
-    background: var(--color-primary-content);
-    color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
     font-weight: var(--font-weight-bold);
 }
 
@@ -704,7 +704,7 @@
     font-size: var(--font-size-2xs);
 }
 .widget-fortune-grade {
-    color: var(--color-primary);
+    color: var(--color-emphasis-ink);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-sm);

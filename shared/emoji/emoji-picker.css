@@ -87,7 +87,7 @@
     cursor: pointer;
 }
 .emoji-category-control:focus-within {
-    outline: var(--focus-ring-width) solid var(--color-primary);
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
     outline-offset: 1px;
 }
 .emoji-use-site {
@@ -100,7 +100,7 @@
     cursor: pointer;
 }
 .emoji-use-site:hover {
-    color: var(--color-primary);
+    color: var(--color-emphasis-ink);
     text-decoration: underline;
 }
 .emoji-grid {
@@ -157,7 +157,7 @@
     background: var(--color-base-300);
 }
 .emoji-picker :focus-visible {
-    outline: var(--focus-ring-width) solid var(--color-primary);
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
     outline-offset: 1px;
 }
 .emoji-empty {

@@ -7,6 +7,7 @@ import { assignCategoryColors, colors, wallColorAdjustments } from "../homepage/
 import { BUILDING_DESIGNS, buildingDesignById } from "../shared/buildings/building-designs.js";
 import { categorySelect } from "../shared/category-select.js";
 import { createColorPicker } from "../shared/colors/color-picker.js";
+import { applyActionColor } from "../shared/colors/ui-theme.js";
 import { isBookmarkEmoji } from "../shared/emoji/emoji-data.js";
 import { createEmojiPicker } from "../shared/emoji/emoji-picker.js";
 import {
@@ -209,6 +210,7 @@ function renderDesigns() {
 
 async function loadCategories(selectedId = "") {
     savedCategories = assignCategoryColors(await categories.get()).categories;
+    applyActionColor(savedCategories.find(isGeneralCategory)?.color);
     categoryPicker.setItems(savedCategories, selectedId || savedCategories.find(isGeneralCategory)?.id);
     updateColor();
 }

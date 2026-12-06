@@ -99,7 +99,7 @@
 .settings-section-title {
     margin: 0;
     padding-top: var(--space-1);
-    color: var(--color-primary);
+    color: var(--color-emphasis-ink);
     font-size: var(--font-size-base);
     line-height: 1.2;
     font-weight: var(--font-weight-bold);
@@ -153,24 +153,24 @@
 .settings-segments button[aria-pressed="true"] {
     color: var(--color-primary-content);
     background: var(--color-primary);
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-action-border);
     font-weight: var(--font-weight-bold);
 }
-/* "배경": four 79x36 segments in a 40px track. */
+/* Five background choices share the 40px track. */
 .settings-fill-mode {
     height: var(--popup-control-height);
     gap: var(--border-width-emphasis);
 }
 .settings-fill-mode button {
     height: calc(var(--space-8) + var(--space-1));
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
 }
-/* Tile kinds (Figma "Settings / Tile Kind Selector"): smaller text, and the chosen one in a lighter
-   green than the background mode above it (#557b50 has no variable in Figma). */
+/* Tile kinds (Figma "Settings / Tile Kind Selector") share the selected button color. */
 .settings-tile-kind button {
     font-size: var(--font-size-label);
 }
 .settings-tile-kind button[aria-pressed="true"] {
-    background: #557b50;
+    background: var(--color-primary);
 }
 .settings-row {
     display: flex;
@@ -213,6 +213,7 @@
     display: block;
 }
 .settings-toggle {
+    position: relative;
     flex-shrink: 0;
     width: 42px;
     height: var(--space-6);
@@ -220,6 +221,23 @@
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
+}
+.settings-toggle[aria-checked="true"] {
+    background: var(--color-primary);
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-action-border);
+}
+.settings-toggle[aria-checked="true"] img {
+    visibility: hidden;
+}
+.settings-toggle[aria-checked="true"]::after {
+    position: absolute;
+    top: var(--border-width-emphasis);
+    right: var(--border-width-emphasis);
+    width: calc(var(--space-6) - 2 * var(--border-width-emphasis));
+    height: calc(var(--space-6) - 2 * var(--border-width-emphasis));
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-content);
+    content: "";
 }
 .settings-sync {
     display: grid;
@@ -266,9 +284,9 @@
     font-weight: var(--font-weight-medium);
 }
 .settings-action-primary {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    border-color: var(--color-action-border);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
     font-weight: var(--font-weight-semibold);
 }
 .settings-status {
@@ -309,7 +327,7 @@
     text-align: left;
 }
 .settings-color-button[aria-expanded="true"] {
-    border: var(--border-width-emphasis) solid var(--color-primary);
+    border: var(--border-width-emphasis) solid var(--color-focus-ring);
 }
 .settings-color-chip {
     width: var(--line-height-body);
@@ -379,7 +397,7 @@
     width: var(--space-4);
     height: var(--space-4);
     margin-top: -5px;
-    border: var(--border-width) solid var(--color-base-100);
+    border: var(--border-width) solid var(--color-action-border);
     border-radius: var(--radius-pill);
     background: var(--color-primary);
 }
@@ -400,12 +418,12 @@
     font-weight: var(--font-weight-medium);
 }
 .settings-upload-hint {
-    color: var(--color-primary);
+    color: var(--color-text-muted);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-regular);
 }
 .settings-upload.drag-over {
-    border-color: var(--color-primary);
+    border-color: var(--color-focus-ring);
 }
 .settings-file-input {
     display: none;

@@ -106,7 +106,7 @@ export function createSettingsPanel({
 
     function renderFill() {
         const fill = draft.emptySpaceFill;
-        // The four segments cover the saved `mode` + `colorMode`; a saved "none" matches no segment.
+        // The five segments cover the saved `mode` + `colorMode`, including transparent space.
         const shown = fill.mode === "color" ? fill.colorMode : fill.mode;
         for (const button of fillButtons) button.setAttribute("aria-pressed", String(button.dataset.fill === shown));
         $("settings-solid").hidden = shown !== "solid";

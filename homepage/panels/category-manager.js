@@ -435,7 +435,12 @@ export function categoryManager({
             const color = node("button", "category-color");
             color.type = "button";
             color.append(categoryTiles());
-            color.setAttribute("aria-label", `${category.name || "새 카테고리"} 색상 변경`);
+            color.setAttribute(
+                "aria-label",
+                isGeneralCategory(category)
+                    ? "카테고리 일반 색상 변경, 기본 버튼에도 적용"
+                    : `${category.name || "새 카테고리"} 색상 변경`,
+            );
             color.addEventListener("click", () => {
                 if (category.id !== "new" && editing !== category.id && !isGeneralCategory(category)) {
                     startEdit(category, groups);
