@@ -31,14 +31,12 @@ export function createSettingsPanel({
     const accentButtons = [...$("settings-accent-mode").querySelectorAll("button")];
     const tileButtons = [...$("settings-tile-kind").querySelectorAll("button")];
     const picketSize = $("settings-picket-size");
+    const siteIconScale = $("settings-site-icon-scale");
     // Segmented settings that save one value: [fieldset id, button data key, settings field].
     const choices = [
         ["settings-density", "density", "decorationDensity"],
         ["settings-spacing", "spacing", "landSpacing"],
-    ];
-    const scaleSliders = [
-        ["settings-ui-scale", "uiScale"],
-        ["settings-site-icon-scale", "siteIconScale"],
+        ["settings-ui-scale", "uiScale", "uiScale"],
     ];
     let initial;
     let draft;
@@ -159,16 +157,13 @@ export function createSettingsPanel({
         picketSize.style.setProperty("--settings-range-progress", `${((size - min) / (max - min)) * 100}%`);
         $("settings-picket-value").value = label;
     }
-    function renderScaleSliders() {
-        for (const [id, field] of scaleSliders) {
-            const slider = $(id);
-            const index = UI_SCALES.indexOf(draft[field]);
-            const label = `${draft[field].toFixed(1)}배`;
-            slider.value = String(index);
-            slider.setAttribute("aria-valuetext", label);
-            slider.style.setProperty("--settings-range-progress", `${(index / (UI_SCALES.length - 1)) * 100}%`);
-            $(`${id}-value`).value = label;
-        }
+    function renderSiteIconScale() {
+        const index = UI_SCALES.indexOf(draft.siteIconScale);
+        const label = `${draft.siteIconScale.toFixed(1)}배`;
+        siteIconScale.value = String(index);
+        siteIconScale.setAttribute("aria-valuetext", label);
+        siteIconScale.style.setProperty("--settings-range-progress", `${(index / (UI_SCALES.length - 1)) * 100}%`);
+        $("settings-site-icon-scale-value").value = label;
     }
     function render() {
         onUiScaleChange(draft.uiScale);
@@ -183,7 +178,7 @@ export function createSettingsPanel({
                 `../assets/ui/settings/settings-switch-${draft[field] ? "on" : "off"}.svg`;
         }
         renderPicketSize();
-        renderScaleSliders();
+        renderSiteIconScale();
         renderFill();
         renderAccent();
     }
@@ -308,18 +303,17 @@ export function createSettingsPanel({
     for (const [id, key, field] of choices)
         for (const button of $(id).querySelectorAll("button"))
             button.addEventListener("click", () => {
-                draft[field] = button.dataset[key];
+                draft[field] = field === "uiScale" ? Number(button.dataset[key]) : button.dataset[key];
                 render();
                 return applyDraft(field);
             });
-    for (const [id, field] of scaleSliders)
-        $(id).addEventListener("input", (event) => {
-            const value = UI_SCALES[event.currentTarget.valueAsNumber];
-            if (value === draft[field]) return;
-            draft[field] = value;
-            render();
-            return applyDraft(field);
-        });
+    siteIconScale.addEventListener("input", () => {
+        const value = UI_SCALES[siteIconScale.valueAsNumber];
+        if (value === draft.siteIconScale) return;
+        draft.siteIconScale = value;
+        render();
+        return applyDraft("siteIconScale");
+    });
     for (const button of tileButtons)
         button.addEventListener("click", () => {
             draft.emptySpaceFill.tileKind = button.dataset.tile;
