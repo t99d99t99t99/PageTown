@@ -69,16 +69,21 @@ function hexFromHsl({ hue, saturation, lightness }) {
 
 export function themeTokensFromHex(hex) {
     if (!/^#[\da-f]{6}$/i.test(hex ?? "")) hex = FALLBACK_ACCENT;
-    const actionHsl = hslFromRgb(rgbFromHex(hex));
-    let action = hex.toLowerCase();
-    // A near-white sampled color needs enough separation from the white panel.
-    while (contrast(action, "#ffffff") < 1.5 && actionHsl.lightness > 0.05) {
-        actionHsl.lightness = Math.max(0, actionHsl.lightness - 0.02);
-        action = hexFromHsl(actionHsl);
+    const sourceHsl = hslFromRgb(rgbFromHex(hex));
+    const softHsl = {
+        ...sourceHsl,
+        saturation: Math.min(sourceHsl.saturation, 0.55),
+        lightness: Math.max(sourceHsl.lightness, 0.78),
+    };
+    let action = hexFromHsl(softHsl);
+    // Keep the soft tint visible against a white panel, including near-white input colors.
+    while (contrast(action, "#ffffff") < 1.5 && softHsl.lightness > 0.05) {
+        softHsl.lightness = Math.max(0, softHsl.lightness - 0.02);
+        action = hexFromHsl(softHsl);
     }
-    const strongHsl = { ...actionHsl };
-    let strong = action;
-    // Foreground text and focus outlines use the same hue at a readable depth.
+    const strongHsl = { ...sourceHsl };
+    let strong = hex.toLowerCase();
+    // Final actions, toasts, text and focus outlines use a depth readable with white.
     while (contrast(strong, "#ffffff") < 4.6 && strongHsl.lightness > 0.02) {
         strongHsl.lightness = Math.max(0, strongHsl.lightness - 0.02);
         strong = hexFromHsl(strongHsl);

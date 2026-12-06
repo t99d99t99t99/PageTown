@@ -157,10 +157,10 @@
     display: none;
     height: var(--icon-button-size-default);
     padding: 0 var(--space-5);
-    border: var(--border) solid var(--color-action-border);
+    border: var(--border) solid var(--color-primary);
     border-radius: var(--radius-pill);
-    background: var(--color-action-bg);
-    color: var(--color-action-content);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
     box-shadow: var(--shadow-card);
     font-family: var(--font-family-category);
     font-size: var(--font-size-base);
@@ -186,8 +186,8 @@
     flex-direction: column;
     overflow: hidden;
     border-radius: var(--radius-md);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--color-action-bg);
+    color: var(--color-action-content);
     box-shadow: var(--shadow-card);
     font-family: var(--font-family-category);
     pointer-events: auto;

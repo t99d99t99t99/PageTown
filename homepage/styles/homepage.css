@@ -71,9 +71,9 @@ button:disabled {
     box-shadow: var(--shadow-control);
 }
 .action-primary {
-    background: var(--color-action-bg);
-    border: var(--border) solid var(--color-action-border);
-    color: var(--color-action-content);
+    background: var(--color-primary);
+    border: var(--border) solid var(--color-primary);
+    color: var(--color-primary-content);
 }
 .action:hover {
     filter: brightness(0.96);
