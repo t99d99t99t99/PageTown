@@ -150,20 +150,19 @@ camera = createMapCamera({
         sessionChanged();
         cityViewport.backgroundView = view;
         if (!$("bookmark-editor").open && (bookmarkTooltip.activeLink || !tooltip.hidden)) hideTooltip();
-        // Keep the cached background during a gesture and rasterise once the camera settles. Repaint
-        // right away when the zoom changes (a zoom-out shows more than the canvas covers) or half of the
-        // overscan is used up, so the unpainted area never comes into view.
+        // Reuse the cached background while it still covers the viewport. A zoom-in always fits,
+        // and a zoom-out only needs a repaint when the cached canvas reaches a screen edge.
         const repaint = () => {
             const background = document.querySelector("#ground > .background-tiles");
             if (background) drawBackground(background);
         };
         clearTimeout(cameraBackgroundTimer);
-        if (
-            cityViewport.paintedView &&
-            (view.zoom !== cityViewport.paintedView.zoom ||
-                Math.max(Math.abs(view.x - cityViewport.paintedView.x), Math.abs(view.y - cityViewport.paintedView.y)) >
-                    cityViewport.backgroundOverscan / 2)
-        )
+        const cached = document.querySelector("#ground > .background-tiles > canvas");
+        const left = view.x + Number.parseFloat(cached?.style.left) * view.zoom;
+        const top = view.y + Number.parseFloat(cached?.style.top) * view.zoom;
+        const right = left + Number.parseFloat(cached?.style.width) * view.zoom;
+        const bottom = top + Number.parseFloat(cached?.style.height) * view.zoom;
+        if (!cached || left > 0 || top > 0 || right < $("canvas").offsetWidth || bottom < $("canvas").offsetHeight)
             repaint();
         else cameraBackgroundTimer = setTimeout(repaint, 120);
     },

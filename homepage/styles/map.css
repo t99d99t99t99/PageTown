@@ -8,6 +8,8 @@
     left: 0;
     top: 0;
     transform-origin: 0 0;
+    /* Keep the map composited so a direct pinch transform reaches the next frame promptly. */
+    will-change: transform;
     /* Pressing and moving on a building must pick it up, not select label text. */
     user-select: none;
 }
@@ -18,7 +20,10 @@
     transition: none;
 }
 #world.camera-controlled.camera-zooming {
-    transition: transform 0.16s ease-out;
+    transition: transform 0.2s ease;
+}
+#world.camera-controlled.camera-smooth-zooming {
+    transition: transform 0.08s linear;
 }
 #city.camera-pannable {
     cursor: grab;
