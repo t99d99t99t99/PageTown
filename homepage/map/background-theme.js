@@ -157,7 +157,6 @@ function canvasSample(canvas, weight = 1) {
 }
 
 async function sampleBackground(fill) {
-    if (fill.mode === "none") return FALLBACK_ACCENT;
     if (fill.mode === "color" && fill.colorMode === "solid") return fill.solidColor;
     if (fill.mode === "tile") {
         // Fixed world coordinates keep the chosen color stable while the map pans or zooms.
@@ -184,7 +183,6 @@ async function sampleBackground(fill) {
 
 function sameSample(first, second) {
     if (!first || !second || first.mode !== second.mode) return false;
-    if (first.mode === "none") return true;
     if (first.mode === "tile") return first.tileKind === second.tileKind;
     if (first.mode === "photo") return first.photoDataUrl === second.photoDataUrl;
     if (first.colorMode !== second.colorMode) return false;
