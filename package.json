@@ -1,5 +1,5 @@
 {
-  "name": "webprg-groupg-final",
+  "name": "pagetown",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -8,16 +8,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/t99d99t99t99/WebPrg-GroupG-Final.git"
+    "url": "git+https://github.com/t99d99t99t99/PageTown.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/t99d99t99t99/WebPrg-GroupG-Final/issues"
+    "url": "https://github.com/t99d99t99t99/PageTown/issues"
   },
-  "homepage": "https://github.com/t99d99t99t99/WebPrg-GroupG-Final#readme",
+  "homepage": "https://github.com/t99d99t99t99/PageTown#readme",
   "devDependencies": {
     "@biomejs/biome": "2.6.3",
     "@types/chrome": "^0.3.7"

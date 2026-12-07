@@ -22,7 +22,7 @@
 | 경로 | 책임 |
 |---|---|
 | `BUILDING_FAMILIES.md` | 사용 중인 5개 건물 계열, 성장 단계별 에셋, 통합·미사용 목록, 이미지·마스크 파일명 규칙 |
-| `manifest.json` | 확장 설정(Manifest V3). 새 탭·팝업·모듈 서비스 워커를 연결하고 권한(`storage`, `activeTab`, `bookmarks`, `favicon`, `tabs`, `search`)과 Google 추천 전용 호스트 권한을 선언 |
+| `manifest.json` | 페이지타운 확장 설정(Manifest V3). Chrome에 표시할 이름을 정하고 새 탭·팝업·모듈 서비스 워커를 연결하며 권한(`storage`, `activeTab`, `bookmarks`, `favicon`, `tabs`, `search`)과 Google 추천 전용 호스트 권한을 선언 |
 | `background.js` | 탭의 파비콘 변경·활성화를 감지해 북마크 아이콘 URL을 갱신하고 Chrome 북마크 이벤트를 모아 자동 동기화를 실행. 닫힌 탭의 홈페이지 세션을 정리 |
 | `assets/icons/` | 확장 프로그램 아이콘 PNG 4종(16·32px 단독 집, 48·128px 건물 모음)과 `source/`의 수정 가능한 SVG 원본. `manifest.json`에서 크기별로 연결하며 새 탭 파비콘은 16px 아이콘을 사용 |
 | `db/` | 저장소 계층. `chrome.storage.local`과 `chrome.storage.session`을 직접 다루는 유일한 곳. 설정에는 UI 크기(`uiScale`)와 사이트 아이콘 크기(`siteIconScale`, 각각 기본 1.0)가 저장되며, 기존 북마크의 아이콘 주소 1회 보정도 담당 |
